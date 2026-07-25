@@ -4,6 +4,8 @@ RUN apt-get update && apt-get install -y \
     python3 \
     make \
     g++ \
+    git \
+    git-lfs \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -15,13 +17,15 @@ RUN npm ci
 COPY gamepulse/ ./
 COPY gamepulse.db ../gamepulse.db
 
+RUN ls -lh ../gamepulse.db || echo "WARNING: gamepulse.db not found"
+
 RUN npx prisma generate
 
 RUN npm run build
 
-EXPOSE 3000
+EXPOSE 8080
 
 ENV NODE_ENV=production
-ENV PORT=3000
+ENV PORT=8080
 
 CMD ["npm", "run", "start"]
