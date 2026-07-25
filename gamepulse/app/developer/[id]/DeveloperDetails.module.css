@@ -1,0 +1,461 @@
+.container {
+  min-height: 100vh;
+  background-color: #0a0a0f;
+  color: #f3f4f6;
+  font-family: sans-serif;
+  padding-bottom: 80px;
+}
+
+.loadingScreen, .errorScreen {
+  min-height: 100vh;
+  background-color: #0a0a0f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.spinner {
+  width: 64px;
+  height: 64px;
+  border: 2px solid #6366f1;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.errorTitle {
+  font-size: 1.5rem;
+  color: white;
+}
+
+/* Header */
+.header {
+  position: relative;
+  height: 256px;
+  background: linear-gradient(to right, #312e81, #581c87, #312e81);
+  overflow: hidden;
+}
+
+.headerOverlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.headerContent {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 32px;
+}
+
+.backLink {
+  color: #d1d5db;
+  text-decoration: none;
+  margin-bottom: 16px;
+  transition: color 0.2s;
+}
+
+.backLink:hover {
+  color: white;
+}
+
+.profileRow {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.profileAvatar {
+  width: 96px;
+  height: 96px;
+  background: linear-gradient(to bottom right, #6366f1, #9333ea);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.25rem;
+  font-weight: 700;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+}
+
+.profileInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.profileName {
+  font-size: 3rem;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  color: white;
+  margin: 0 0 8px 0;
+}
+
+.profileMeta {
+  display: flex;
+  gap: 16px;
+  font-size: 0.875rem;
+  color: #d1d5db;
+}
+
+.profileLink {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.profileLink:hover {
+  color: #818cf8;
+}
+
+/* Main Layout */
+.mainContent {
+  max-width: 1280px;
+  margin: 32px auto 0;
+  padding: 0 24px;
+}
+
+/* KPI Grid */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+@media (min-width: 768px) {
+  .kpiGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.kpiCard {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 24px;
+  backdrop-filter: blur(24px);
+}
+
+.kpiLabel {
+  color: #9ca3af;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin: 0 0 4px 0;
+}
+
+.kpiValue {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: white;
+  margin: 0;
+}
+
+.kpiValueRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.kpiValueSub {
+  color: #6b7280;
+  margin: 0 0 4px 0;
+}
+
+.kpiValueGradientGreen {
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+  background-image: linear-gradient(to right, #4ade80, #059669);
+}
+
+.kpiValueYellow {
+  color: #facc15;
+}
+
+.kpiValueIndigo {
+  color: #818cf8;
+}
+
+.kpiBadge {
+  padding: 4px 8px;
+  background: rgba(99, 102, 241, 0.2);
+  color: #a5b4fc;
+  font-size: 0.75rem;
+  border-radius: 9999px;
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Two Column Layout */
+.columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+}
+
+@media (min-width: 1024px) {
+  .columns {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.columnLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.columnRight {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Panel / Cards */
+.panel {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 32px;
+  backdrop-filter: blur(24px);
+}
+
+.panelTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: white;
+  margin: 0 0 24px 0;
+}
+
+.panelTitleSmall {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: white;
+  margin: 0 0 16px 0;
+}
+
+/* Lists */
+.listContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.listItem:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.listItemRank {
+  font-weight: 700;
+  color: #6b7280;
+  width: 16px;
+}
+
+.listItemIcon {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  object-fit: cover;
+}
+
+.listItemInfo {
+  flex: 1;
+}
+
+.listItemTitle {
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: #f3f4f6;
+  margin: 0;
+}
+
+.listItemSub {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  margin: 0;
+}
+
+.listItemRight {
+  text-align: right;
+}
+
+.metricGreen {
+  font-weight: 700;
+  color: #4ade80;
+  margin: 0;
+}
+
+.metricLabel {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* Ranking History */
+.rankingContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rankingItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.rankingItemLeft {
+  display: flex;
+  align-items: center;
+}
+
+.rankingItemTitle {
+  color: white;
+  font-weight: 500;
+  margin: 0;
+}
+
+.rankingItemDivider {
+  margin: 0 8px;
+  color: #4b5563;
+}
+
+.rankingItemCollection {
+  color: #a5b4fc;
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.rankingItemRight {
+  text-align: right;
+}
+
+.rankingItemRank {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #34d399;
+  margin: 0;
+}
+
+.rankingItemDate {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.italicText {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+/* Sidebar Lists */
+.sidebarList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebarPubItem {
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  text-decoration: none;
+  display: block;
+  transition: border-color 0.2s;
+}
+
+.sidebarPubItem:hover {
+  border-color: rgba(99, 102, 241, 0.5);
+}
+
+.sidebarPubTitle {
+  font-weight: 500;
+  color: #a5b4fc;
+  margin: 0;
+}
+
+.sidebarPubShare {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.emptyText {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.sidebarGameItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+  transition: background-color 0.2s;
+  text-decoration: none;
+  margin: 0 -8px;
+}
+
+.sidebarGameItem:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sidebarGameIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.sidebarGameTitle {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #e5e7eb;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sidebarGameDate {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0;
+}

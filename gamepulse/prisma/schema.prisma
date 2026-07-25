@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "sqlite" 
+}
+
+model Game {
+  id             String    @id @default(uuid())
+  appId          String    @unique // Google Play Unique ID (e.g., com.kiloo.subwaysurf)
+  title          String
+  description    String?
+  icon           String?
+  headerImage    String?   // Banner
+  screenshots    String?   // JSON string of screenshot URLs
+  score          Float?
+  ratingCount    BigInt?
+  installs       BigInt?
+  price          Float?
+  isFree         Boolean   @default(true)
+  offersIAP      Boolean   @default(false)
+  adSupported    Boolean   @default(false)
+  version        String?
+  contentRating  String?
+  lastUpdated    DateTime?
+  releasedAt     DateTime?
+  
+  // Relations
+  developerId    String
+  developer      Developer @relation(fields: [developerId], references: [id])
+  
+  publisherId    String?
+  publisher      Publisher? @relation(fields: [publisherId], references: [id])
+
+  categoryId     String
+  category       Category  @relation(fields: [categoryId], references: [id])
+
+  // System
+  deletedAt      DateTime? // Soft delete
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // 1-to-Many & 1-to-1 Relations
+  rankingHistory RankingHistory[]
+  snapshots      Snapshot[]
+  reviews        Review[]
+  aiAnalysis     AIAnalysis?
+  trendScores    TrendScore[]
+  
+  similarGames   SimilarGame[] @relation("GameToSimilar")
+  similarTo      SimilarGame[] @relation("SimilarToGame")
+
+  @@index([appId])
+  @@index([categoryId])
+  @@index([deletedAt])
+  @@index([installs(sort: Desc)])
+  @@index([score(sort: Desc)])
+  @@index([deletedAt, releasedAt(sort: Desc)])
+  @@index([deletedAt, lastUpdated(sort: Desc)])
+}
+
+model Developer {
+  id          String    @id @default(uuid())
+  name        String
+  website     String?
+  email       String?
+  
+  games       Game[]
+  
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([name])
+}
+
+model Publisher {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  marketShare Float?
+  
+  games       Game[]
+  
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([name])
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  playStoreId String    @unique // e.g., GAME_ACTION
+  name        String
+  
+  games       Game[]
+  
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Country {
+  id          String    @id @default(uuid())
+  code        String    @unique // e.g., US, GB, JP
+  name        String
+  
+  rankings    RankingHistory[]
+  
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Snapshot {
+  id          String    @id @default(uuid())
+  timestamp   DateTime  @default(now()) // Time the snapshot was taken
+  // Historical Metrics
+  gameId      String
+  game        Game      @relation(fields: [gameId], references: [id])
+  
+  downloads   BigInt?
+  rating      Float?
+  reviewCount BigInt?
+  ranking     Int?
+  version     String?
+  updateDate  DateTime?
+  
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([timestamp])
+  @@index([gameId, timestamp])
+}
+
+model RankingHistory {
+  id          String    @id @default(uuid())
+  date        DateTime  // Day of the rank
+  collection  String    // e.g., TOP_FREE
+  rank        Int
+  
+  gameId      String
+  game        Game      @relation(fields: [gameId], references: [id])
+
+  countryId   String
+  country     Country   @relation(fields: [countryId], references: [id])
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Enforce unique rank per game/country/collection/date
+  @@unique([gameId, countryId, collection, date])
+  @@index([gameId, date])
+}
+
+model Review {
+  id          String    @id @default(uuid())
+  playStoreId String    @unique // Play Store review ID
+  userName    String
+  score       Int
+  text        String
+  date        DateTime
+  
+  gameId      String
+  game        Game      @relation(fields: [gameId], references: [id])
+
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([gameId, date])
+}
+
+model AIAnalysis {
+  id              String    @id @default(uuid())
+  
+  // Deep Breakdown
+  genre           String?
+  subGenre        String?
+  mechanics       String?
+  artStyle        String?
+  cameraType      String?
+  controls        String?
+  monetization    String?
+  targetAudience  String?
+  keywords        String?
+  sessionLength   String?
+  difficulty      String?
+
+  // AI Summaries
+  summary         String?
+  drivingDownloads String?
+  whyTrending     String?
+  trajectory      String?
+  
+  sentimentScore  Float?     // 0.0 to 100.0
+  
+  gameId          String    @unique
+  game            Game      @relation(fields: [gameId], references: [id])
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model TrendScore {
+  id               String    @id @default(uuid())
+  date             DateTime  @default(now())
+  
+  // Growth Metrics
+  dailyGrowth      BigInt?   // Diff vs 24 hours ago
+  weeklyGrowth     BigInt?   // Diff vs 7 days ago
+  monthlyGrowth    BigInt?   // Diff vs 30 days ago
+  growthPercentage Float?    // % increase in downloads
+  
+  // Velocity Metrics
+  installVelocity  Float?    // Installs per hour
+  reviewVelocity   Float?    // Reviews per hour
+  ratingVelocity   Float?    // Rating change per hour
+  
+  // Final Score
+  trendScore       Float     // Overall algorithm score
+
+  gameId           String
+  game             Game      @relation(fields: [gameId], references: [id])
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([gameId, date])
+  @@index([date, trendScore(sort: Desc)])
+  @@index([date, growthPercentage(sort: Desc)])
+}
+
+model SimilarGame {
+  id              String    @id @default(uuid())
+  
+  sourceGameId    String
+  sourceGame      Game      @relation("GameToSimilar", fields: [sourceGameId], references: [id])
+  
+  targetGameId    String
+  targetGame      Game      @relation("SimilarToGame", fields: [targetGameId], references: [id])
+
+  similarityScore Float?
+
+  createdAt       DateTime  @default(now())
+  
+  @@unique([sourceGameId, targetGameId])
+  @@index([sourceGameId])
+}
+
+model Job {
+  id           String   @id @default(uuid())
+  type         String   // e.g. "IMAGE_DOWNLOAD", "SCRAPE_GAME", "SNAPSHOT"
+  payload      String   // JSON payload string
+  status       String   @default("PENDING") // PENDING, RUNNING, COMPLETED, FAILED
+  attempts     Int      @default(0)
+  maxAttempts  Int      @default(3)
+  lastError    String?
+  runAt        DateTime @default(now())
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status, runAt])
+  @@index([type])
+}

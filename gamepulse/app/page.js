@@ -1,0 +1,406 @@
+"use client";
+
+import { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Hash, Search } from 'lucide-react';
+import FilterBar from '@/components/FilterBar';
+import DailyRadarView from '@/components/DailyRadarView';
+import TrendingKeywordsStrip from '@/components/TrendingKeywordsStrip';
+import styles from './page.module.css';
+
+function DashboardContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  const defaultFilters = {
+    store: 'playstore',
+    mode: 'games',
+    category: 'All Games',
+    country: 'global',
+    range: '30d',
+    customStart: '',
+    customEnd: ''
+  };
+
+  const [activeTab, setActiveTab] = useState('trending');
+  const [filters, setFilters] = useState(defaultFilters);
+  const [selectedKeyword, setSelectedKeyword] = useState('');
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Restore tab and filters from URL or SessionStorage after client mount (prevents SSR hydration mismatch)
+  useEffect(() => {
+    setIsMounted(true);
+    const urlTab = searchParams?.get('tab');
+    const urlMode = searchParams?.get('mode');
+    const urlCategory = searchParams?.get('category');
+    const urlCountry = searchParams?.get('country');
+    const urlRange = searchParams?.get('range');
+    const urlStore = searchParams?.get('store');
+    const urlCustomStart = searchParams?.get('customStart');
+    const urlCustomEnd = searchParams?.get('customEnd');
+
+    if (urlTab) {
+      setActiveTab(urlTab);
+    } else {
+      try {
+        const saved = sessionStorage.getItem('gamepulse_dashboard_state');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.activeTab) setActiveTab(parsed.activeTab);
+        }
+      } catch (e) {}
+    }
+
+    if (urlMode || urlCategory || urlCountry || urlRange || urlStore) {
+      setFilters({
+        store: urlStore || defaultFilters.store,
+        mode: urlMode || defaultFilters.mode,
+        category: urlCategory || defaultFilters.category,
+        country: urlCountry || defaultFilters.country,
+        range: urlRange || defaultFilters.range,
+        customStart: urlCustomStart || '',
+        customEnd: urlCustomEnd || ''
+      });
+    } else {
+      try {
+        const saved = sessionStorage.getItem('gamepulse_dashboard_state');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.filters) setFilters(parsed.filters);
+        }
+      } catch (e) {}
+    }
+  }, []);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
+  // Sync state to URL & SessionStorage after component is mounted
+  useEffect(() => {
+    if (!isMounted) return;
+
+    const params = new URLSearchParams({
+      tab: activeTab,
+      mode: filters.mode || 'games',
+      category: filters.category || 'All Games',
+      country: filters.country || 'global',
+      range: filters.range || '30d',
+      store: filters.store || 'playstore'
+    });
+
+    if (filters.customStart) params.set('customStart', filters.customStart);
+    if (filters.customEnd) params.set('customEnd', filters.customEnd);
+
+    const newUrl = `/?${params.toString()}`;
+    window.history.replaceState(null, '', newUrl);
+
+    try {
+      sessionStorage.setItem('gamepulse_dashboard_state', JSON.stringify({ activeTab, filters }));
+    } catch (e) {}
+  }, [activeTab, filters, isMounted]);
+
+  // Fetch API data when tab, filters, or keyword change
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    
+    const params = new URLSearchParams({
+      tab: activeTab,
+      mode: filters.mode,
+      range: filters.range,
+      store: filters.store,
+      category: filters.category,
+      country: filters.country,
+      customStart: filters.customStart,
+      customEnd: filters.customEnd
+    });
+
+    if (selectedKeyword) {
+      params.set('keyword', selectedKeyword);
+    }
+
+    fetch(`/api/dashboard/tab?${params.toString()}`, { 
+      cache: 'no-store',
+      signal: controller.signal
+    })
+      .then(async res => {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          return { error: 'Server error parsing dashboard tab data' };
+        }
+        return res.json();
+      })
+      .then(d => {
+        setData(d);
+        setLoading(false);
+      })
+      .catch(err => {
+        if (err.name === 'AbortError') return;
+        console.warn('Dashboard fetch handled:', err.message);
+        setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [activeTab, filters, selectedKeyword]);
+
+  const formatNumber = (num) => {
+    if (!num) return '0';
+    const n = Number(num);
+    if (n >= 1000000000) return (n / 1000000000).toFixed(1) + 'B';
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return n.toLocaleString();
+  };
+
+  const renderGameCard = (game, primaryMetric = 'installs', index = 0) => (
+    <Link href={`/app/${game.appId}`} key={`${game.id}-${index}`}>
+      <div className={styles.gameCard}>
+        <div className={styles.gameCardHeader}>
+          <img src={game.icon || '/placeholder.png'} alt="" className={styles.gameIcon} />
+          <div className={styles.gameInfo}>
+            <h4 className={styles.gameTitle} title={game.title}>{game.title}</h4>
+            <p className={styles.gameDeveloper}>{game.developer?.name || 'Developer'}</p>
+          </div>
+        </div>
+        
+        <div className={styles.gameMetrics}>
+          <div className={styles.metricBox}>
+            <p className={styles.metricLabel}>Downloads</p>
+            <p className={`${styles.metricValue} ${styles.valGreen}`}>{formatNumber(game.installs)}</p>
+          </div>
+          <div className={styles.metricBox}>
+            {primaryMetric === 'trend' && (
+              <>
+                <p className={styles.metricLabel}>Trend Score</p>
+                <p className={`${styles.metricValue} ${styles.valFuchsia}`}>{game.trendScores?.[0]?.trendScore?.toFixed(0) || 0} TS</p>
+              </>
+            )}
+            {primaryMetric === 'growth' && (
+              <>
+                <p className={styles.metricLabel}>Growth</p>
+                <p className={`${styles.metricValue} ${styles.valEmerald}`}>+{game.trendScores?.[0]?.growthPercentage?.toFixed(1) || 0}%</p>
+              </>
+            )}
+            {primaryMetric === 'rating' && (
+              <>
+                <p className={styles.metricLabel}>Rating</p>
+                <p className={`${styles.metricValue} ${styles.valYellow}`}>★ {game.score?.toFixed(1) || 'N/A'}</p>
+              </>
+            )}
+            {primaryMetric === 'date' && (
+              <>
+                <p className={styles.metricLabel}>Date</p>
+                <p className={`${styles.metricValue} ${styles.valIndigo}`}>{new Date(game.releasedAt || game.lastUpdated).toLocaleDateString()}</p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+
+  const tabs = [
+    { id: 'trending', label: 'Trending', icon: <Flame size={20} /> },
+    { id: 'fastestGrowing', label: 'Fastest Growing', icon: <TrendingUp size={20} /> },
+    { id: 'dailyRadar', label: 'Daily Radar', icon: <Target size={20} /> },
+    { id: 'newestGames', label: filters.mode === 'apps' ? 'Newest Apps' : 'Newest Games', icon: <Sparkles size={20} /> },
+    { id: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={20} /> },
+  ];
+
+  const getMetricForTab = (tab) => {
+    switch (tab) {
+      case 'trending': return 'trend';
+      case 'fastestGrowing': return 'growth';
+      case 'dailyRadar': return 'rating';
+      case 'newestGames': return 'date';
+      case 'recentlyUpdated': return 'date';
+      default: return 'installs';
+    }
+  };
+
+  return (
+    <div className={styles.container}>
+      
+      {/* Hero Header */}
+      <header className={styles.hero}>
+        <div className={styles.heroGlow}></div>
+        <div className={styles.heroContent}>
+          <h1 className={styles.heroTitle}>
+            Market <span className="gradient-text">Intelligence</span>
+          </h1>
+          <p className={styles.heroSubtitle}>
+            Real-time analytics, daily radar tracking, and deep historical insights for the mobile gaming ecosystem.
+          </p>
+          <div className={styles.heroActions}>
+            <form onSubmit={handleSearch} className={styles.searchForm}>
+              <Search className={styles.searchIcon} size={24} />
+              <input 
+                type="text" 
+                placeholder="Search games, apps, publishers..." 
+                className={styles.searchInput}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <button type="submit" className={styles.searchButton}>
+                Explore
+              </button>
+            </form>
+          </div>
+          
+          <div className={styles.modeToggle} style={{display: 'none'}}>
+            {/* Kept hidden just in case, removed visually as it is now in the FilterBar */}
+          </div>
+        </div>
+      </header>
+
+      <main className={styles.dashboard}>
+        <FilterBar 
+          onApply={(newFilters) => setFilters(newFilters)} 
+          initialFilters={filters}
+          totalItems={data?.items?.length || 0}
+        />
+        
+        <TrendingKeywordsStrip 
+          selectedKeyword={selectedKeyword} 
+          onSelectKeyword={(kw) => setSelectedKeyword(kw)} 
+        />
+        
+        <div className={styles.bentoLayout}>
+          
+          {/* Left Sidebar Menu */}
+          <aside className={styles.leftSidebar}>
+            {tabs.map(tab => (
+              <button 
+                key={tab.id}
+                className={`${styles.menuItem} ${activeTab === tab.id ? styles.menuItemActive : ''}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                <span className={activeTab === tab.id ? "text-indigo-400" : ""}>{tab.icon}</span>
+                {tab.label}
+              </button>
+            ))}
+          </aside>
+
+          {/* Main Content Column */}
+          <div className={styles.mainColumn}>
+            
+            <div className={styles.contentHeader}>
+              <div className={styles.sectionTitleGroup}>
+                {tabs.find(t => t.id === activeTab)?.icon}
+                <h2 className={styles.sectionTitle}>{tabs.find(t => t.id === activeTab)?.label}</h2>
+              </div>
+            </div>
+
+            {loading ? (
+              <div className={styles.centered} style={{ minHeight: '300px' }}>
+                <div className="spinner"></div>
+              </div>
+            ) : !data || data.error ? (
+              <div className={styles.centered} style={{ minHeight: '300px' }}>
+                <h2 className={styles.errorTitle}>No Data Available</h2>
+              </div>
+            ) : activeTab === 'dailyRadar' ? (
+              <DailyRadarView datesData={data.dailyRadarDates} />
+            ) : (
+              <div className={styles.cardGrid}>
+                {data.items?.length > 0 ? (
+                  data.items.map((g, idx) => renderGameCard(g, getMetricForTab(activeTab), idx))
+                ) : (
+                  <div className={styles.centered} style={{ gridColumn: '1 / -1', minHeight: '200px' }}>
+                    <p className={styles.errorSubtitle}>No items found for this time range.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+          </div>
+
+          {/* Right Sidebar Column */}
+          <aside className={styles.sidebarColumn}>
+            
+            {data?.topDevelopers && (
+              <section className={styles.sidebarSection}>
+                <h2 className={styles.sidebarTitle}>
+                  <UserCircle2 color="var(--accent-cyan)" size={20} />
+                  Top Developers
+                </h2>
+                <div>
+                  {data.topDevelopers.map((dev, i) => (
+                    <Link href={`/developer/${dev.id}`} key={dev.id}>
+                      <div className={styles.listRow}>
+                        <span className={styles.listRank}>{i + 1}</span>
+                        <span className={styles.listName}>{dev.name}</span>
+                        <span className={`${styles.listStat} ${styles.statBlue}`}>{dev._count.games} Games</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {data?.topPublishers && (
+              <section className={styles.sidebarSection}>
+                <h2 className={styles.sidebarTitle}>
+                  <Building2 color="var(--accent-fuchsia)" size={20} />
+                  Top Publishers
+                </h2>
+                <div>
+                  {data.topPublishers.map((pub, i) => (
+                    <Link href={`/publisher/${encodeURIComponent(pub.name)}`} key={pub.id}>
+                      <div className={styles.listRow}>
+                        <span className={styles.listRank}>{i + 1}</span>
+                        <span className={styles.listName}>{pub.name}</span>
+                        <span className={`${styles.listStat} ${styles.statPurple}`}>{pub._count.games} Titles</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {data?.popularCategories && (
+              <section className={styles.sidebarSection}>
+                <h2 className={styles.sidebarTitle}>
+                  <Hash color="var(--accent-indigo)" size={20} />
+                  Popular Genres
+                </h2>
+                <div className={styles.tagsContainer}>
+                  {data.popularCategories.map(cat => (
+                    <Link href={`/search?genre=${encodeURIComponent(cat.genre)}`} key={cat.genre}>
+                      <div className={styles.tag}>
+                        <span>{cat.genre}</span>
+                        <span className={styles.tagCount}>{cat._count.genre}</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={
+      <div className={styles.centered} style={{ minHeight: '100vh' }}>
+        <div className="spinner"></div>
+      </div>
+    }>
+      <DashboardContent />
+    </Suspense>
+  );
+}

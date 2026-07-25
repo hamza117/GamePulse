@@ -1,0 +1,86 @@
+'use client';
+import { useState, useEffect } from 'react';
+import { Star, Download, Bookmark } from 'lucide-react';
+import Link from 'next/link';
+import { getResizedImage } from '@/lib/image';
+
+export default function AppCard({ app }) {
+  const [isWatched, setIsWatched] = useState(false);
+
+  useEffect(() => {
+    const watchlist = JSON.parse(localStorage.getItem('gamepulse_watchlist') || '[]');
+    setIsWatched(watchlist.includes(app.appId));
+  }, [app.appId]);
+
+  const toggleWatchlist = (e) => {
+    e.preventDefault(); // Prevent navigating to app details
+    const watchlist = JSON.parse(localStorage.getItem('gamepulse_watchlist') || '[]');
+    let newWatchlist;
+    if (watchlist.includes(app.appId)) {
+      newWatchlist = watchlist.filter(id => id !== app.appId);
+      setIsWatched(false);
+    } else {
+      newWatchlist = [...watchlist, app.appId];
+      setIsWatched(true);
+    }
+    localStorage.setItem('gamepulse_watchlist', JSON.stringify(newWatchlist));
+    // Dispatch event so other components can sync
+    window.dispatchEvent(new Event('watchlist_updated'));
+  };
+  // Try to parse large numbers
+  const formatInstalls = (installs) => {
+    if (!installs) return 'N/A';
+    if (typeof installs === 'number') {
+      if (installs > 1000000) return (installs / 1000000).toFixed(1) + 'M+';
+      if (installs > 1000) return (installs / 1000).toFixed(1) + 'K+';
+    }
+    return installs;
+  };
+
+  return (
+    <Link href={`/app/${app.appId}`}>
+      <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', height: '100%', cursor: 'pointer', animation: 'fadeIn 0.5s ease forwards', position: 'relative' }}>
+        
+        <button 
+          onClick={toggleWatchlist}
+          style={{ position: 'absolute', top: '12px', right: '12px', background: 'transparent', border: 'none', cursor: 'pointer', color: isWatched ? '#10b981' : 'var(--text-secondary)', zIndex: 2 }}
+        >
+          <Bookmark size={24} fill={isWatched ? '#10b981' : 'none'} />
+        </button>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
+          <img 
+            src={getResizedImage(app.icon, '=s512')} 
+            alt={app.title} 
+            referrerPolicy="no-referrer"
+            style={{ width: '64px', height: '64px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }} 
+          />
+          <div style={{ flex: 1, overflow: 'hidden' }}>
+            <h3 style={{ margin: '0 0 4px 0', fontSize: '1.1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {app.title}
+            </h3>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {app.developer}
+            </p>
+          </div>
+        </div>
+        
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#FFD700' }}>
+            <Star size={16} fill="currentColor" />
+            <span style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 'bold' }}>
+              {app.scoreText || app.score?.toFixed(1) || 'N/A'}
+            </span>
+          </div>
+          
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
+            <Download size={16} />
+            <span style={{ fontSize: '0.9rem' }}>
+              {formatInstalls(app.installs)}
+            </span>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
