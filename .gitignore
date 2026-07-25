@@ -6,8 +6,10 @@ node_modules/
 out/
 build/
 
-# databases (too large for GitHub)
+# databases
 *.db
+# but track the main DB via Git LFS
+!gamepulse.db
 
 # env files
 .env

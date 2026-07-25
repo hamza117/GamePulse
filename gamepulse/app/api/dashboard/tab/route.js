@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import prisma from '@/lib/prisma';
 import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 
-const adapter = new PrismaBetterSqlite3({ url: 'file:../gamepulse.db' });
-const prisma = new PrismaClient({ adapter });
 
 export const dynamic = 'force-dynamic';
 
