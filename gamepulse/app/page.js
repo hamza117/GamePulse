@@ -3,8 +3,9 @@
 import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Globe, Download, Trophy, Search, Building2, UserCircle2, Hash } from 'lucide-react';
+import { Flame, TrendingUp, Sparkles, Clock, Target, Download, Trophy, Search, Building2, UserCircle2, Hash } from 'lucide-react';
 import FilterBar from '@/components/FilterBar';
+import DailyRadarView from '@/components/DailyRadarView';
 import TrendingKeywordsStrip from '@/components/TrendingKeywordsStrip';
 import AppCard from '@/components/AppCard';
 import styles from './page.module.css';
@@ -27,6 +28,7 @@ function DashboardContent() {
     customEnd: ''
   };
 
+  const [activeTab, setActiveTab] = useState('trending');
   const [filters, setFilters] = useState(defaultFilters);
   const [selectedKeyword, setSelectedKeyword] = useState('');
   const [isMounted, setIsMounted] = useState(false);
@@ -34,6 +36,7 @@ function DashboardContent() {
   // Sync state from URL query parameters whenever searchParams changes
   useEffect(() => {
     setIsMounted(true);
+    const urlTab = searchParams?.get('tab');
     const urlMode = searchParams?.get('mode');
     const urlCategory = searchParams?.get('category');
     const urlCountry = searchParams?.get('country');
@@ -41,6 +44,10 @@ function DashboardContent() {
     const urlStore = searchParams?.get('store');
     const urlCustomStart = searchParams?.get('customStart');
     const urlCustomEnd = searchParams?.get('customEnd');
+
+    if (urlTab) {
+      setActiveTab(urlTab);
+    }
 
     if (urlMode || urlCategory || urlCountry || urlRange || urlStore) {
       setFilters(prev => ({
@@ -67,6 +74,7 @@ function DashboardContent() {
     if (!isMounted) return;
 
     const params = new URLSearchParams({
+      tab: activeTab,
       mode: filters.mode || 'games',
       category: filters.category || (filters.mode === 'apps' ? 'All Apps' : 'All Games'),
       country: filters.country || 'global',
@@ -81,18 +89,18 @@ function DashboardContent() {
     window.history.replaceState(null, '', newUrl);
 
     try {
-      sessionStorage.setItem('gamepulse_dashboard_state', JSON.stringify({ filters }));
+      sessionStorage.setItem('gamepulse_dashboard_state', JSON.stringify({ activeTab, filters }));
     } catch (e) {}
-  }, [filters, isMounted]);
+  }, [activeTab, filters, isMounted]);
 
-  // Fetch API data when filters or keyword change
+  // Fetch API data when activeTab, filters, or keyword change
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     
     const categoryParam = filters.category || (filters.mode === 'apps' ? 'All Apps' : 'All Games');
     const params = new URLSearchParams({
-      tab: 'trending',
+      tab: activeTab,
       mode: filters.mode,
       range: filters.range,
       store: filters.store,
@@ -128,10 +136,18 @@ function DashboardContent() {
       });
 
     return () => controller.abort();
-  }, [filters, selectedKeyword]);
+  }, [activeTab, filters, selectedKeyword]);
 
   const totalDownloads = data?.items?.reduce((sum, g) => sum + (g.installs || 0), 0) || 0;
   const dominantPublisher = data?.topPublishers?.[0]?.name || 'OpenAI';
+
+  const tabs = [
+    { id: 'trending', label: 'Trending', icon: <Flame size={18} />, badge: 'MOMENTUM' },
+    { id: 'fastestGrowing', label: 'Fastest Growing', icon: <TrendingUp size={18} />, badge: 'VELOCITY' },
+    { id: 'dailyRadar', label: 'Daily Radar', icon: <Target size={18} />, badge: 'SNAPSHOT' },
+    { id: 'newestGames', label: filters.mode === 'apps' ? 'Newest Apps' : 'Newest Games', icon: <Sparkles size={18} />, badge: 'RELEASES' },
+    { id: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={18} />, badge: 'UPDATES' },
+  ];
 
   return (
     <div className={styles.container}>
@@ -144,7 +160,7 @@ function DashboardContent() {
             Market <span className="gradient-text">Overview</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Analyze macro-trends, total downloads, and top publishers across entire categories in real-time.
+            Analyze macro-trends, daily radar tracking, and top publishers across entire categories in real-time.
           </p>
           <div className={styles.heroActions}>
             <form onSubmit={handleSearch} className={styles.searchForm}>
@@ -177,8 +193,36 @@ function DashboardContent() {
           mode={filters.mode}
         />
 
+        {/* Intelligence Sub-Category Tabs */}
+        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', marginBottom: '20px', paddingBottom: '4px' }}>
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 16px',
+                borderRadius: '100px',
+                background: activeTab === tab.id ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(217, 70, 239, 0.2))' : 'rgba(255, 255, 255, 0.04)',
+                border: activeTab === tab.id ? '1px solid rgba(99, 102, 241, 0.45)' : '1px solid var(--border-subtle)',
+                color: activeTab === tab.id ? '#ffffff' : 'var(--text-secondary)',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                flexShrink: 0
+              }}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
         {/* KPI Cards (Clean Market Overview Metrics) */}
-        {!loading && data && (
+        {!loading && data && activeTab !== 'dailyRadar' && (
           <div className={styles.kpiRow}>
             <div className={styles.kpiCard}>
               <div className={styles.kpiIconWrapper}>
@@ -209,9 +253,9 @@ function DashboardContent() {
             
             <div className={styles.contentHeader}>
               <div className={styles.sectionTitleGroup}>
-                <Globe size={22} color="var(--accent-indigo)" />
+                {tabs.find(t => t.id === activeTab)?.icon || <Globe size={22} color="var(--accent-indigo)" />}
                 <h2 className={styles.sectionTitle}>
-                  {filters.mode === 'apps' ? 'Top Apps in Category' : 'Top Games in Category'}
+                  {tabs.find(t => t.id === activeTab)?.label || (filters.mode === 'apps' ? 'Top Apps' : 'Top Games')}
                 </h2>
               </div>
             </div>
@@ -224,6 +268,8 @@ function DashboardContent() {
               <div className={styles.centered} style={{ minHeight: '300px' }}>
                 <h2 className={styles.errorTitle}>No Data Available</h2>
               </div>
+            ) : activeTab === 'dailyRadar' ? (
+              <DailyRadarView datesData={data.dailyRadarDates} />
             ) : (
               <div className={styles.cardGrid}>
                 {data.items?.length > 0 ? (
@@ -243,44 +289,63 @@ function DashboardContent() {
           {/* Right Sidebar Column */}
           <aside className={styles.sidebarColumn}>
             
-
-            {data?.topPublishers && (
-              <section className={styles.sidebarSection}>
-                <h2 className={styles.sidebarTitle}>
-                  <Building2 color="var(--accent-fuchsia)" size={20} />
-                  Top Publishers
-                </h2>
-                <div>
-                  {data.topPublishers.map((pub, i) => (
-                    <Link href={`/publisher/${encodeURIComponent(pub.name)}`} key={pub.id}>
-                      <div className={styles.listRow}>
-                        <span className={styles.listRank}>{i + 1}</span>
-                        <span className={styles.listName}>{pub.name}</span>
-                        <span className={`${styles.listStat} ${styles.statPurple}`}>{pub._count.games} Titles</span>
+            {/* Top Developers Card */}
+            {data?.topDevelopers && (
+              <div className={styles.sidebarCard}>
+                <h3 className={styles.sidebarTitle}>
+                  <UserCircle2 size={18} className="text-emerald-400" />
+                  Top Developers
+                </h3>
+                <div className={styles.rankingList}>
+                  {data.topDevelopers.map((dev, idx) => (
+                    <Link href={`/developer/${encodeURIComponent(dev.id)}`} key={dev.id} className={styles.rankingItem}>
+                      <span className={styles.rankBadge}>{idx + 1}</span>
+                      <div className={styles.itemMeta}>
+                        <p className={styles.itemName}>{dev.name}</p>
+                        <p className={styles.itemSub}>{dev._count?.games || 0} Apps listed</p>
                       </div>
                     </Link>
                   ))}
                 </div>
-              </section>
+              </div>
             )}
 
-            {data?.popularCategories && (
-              <section className={styles.sidebarSection}>
-                <h2 className={styles.sidebarTitle}>
-                  <Hash color="var(--accent-indigo)" size={20} />
-                  Popular Genres
-                </h2>
-                <div className={styles.tagsContainer}>
-                  {data.popularCategories.map(cat => (
-                    <Link href={`/search?genre=${encodeURIComponent(cat.genre)}`} key={cat.genre}>
-                      <div className={styles.tag}>
-                        <span>{cat.genre}</span>
-                        <span className={styles.tagCount}>{cat._count.genre}</span>
+            {/* Top Publishers Card */}
+            {data?.topPublishers && (
+              <div className={styles.sidebarCard}>
+                <h3 className={styles.sidebarTitle}>
+                  <Building2 size={18} className="text-indigo-400" />
+                  Top Publishers
+                </h3>
+                <div className={styles.rankingList}>
+                  {data.topPublishers.map((pub, idx) => (
+                    <Link href={`/publisher/${encodeURIComponent(pub.id)}`} key={pub.id} className={styles.rankingItem}>
+                      <span className={styles.rankBadge}>{idx + 1}</span>
+                      <div className={styles.itemMeta}>
+                        <p className={styles.itemName}>{pub.name}</p>
+                        <p className={styles.itemSub}>{pub._count?.games || 0} Published</p>
                       </div>
                     </Link>
                   ))}
                 </div>
-              </section>
+              </div>
+            )}
+
+            {/* Popular Genres Card */}
+            {data?.popularCategories && (
+              <div className={styles.sidebarCard}>
+                <h3 className={styles.sidebarTitle}>
+                  <Hash size={18} className="text-cyan-400" />
+                  Popular Genres
+                </h3>
+                <div className={styles.genreTags}>
+                  {data.popularCategories.map((cat) => (
+                    <span key={cat.genre} className={styles.genreTag}>
+                      {cat.genre}
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
 
           </aside>
@@ -293,7 +358,7 @@ function DashboardContent() {
 export default function Home() {
   return (
     <Suspense fallback={
-      <div className={styles.centered} style={{ minHeight: '100vh' }}>
+      <div style={{ padding: '60px', textAlign: 'center' }}>
         <div className="spinner"></div>
       </div>
     }>

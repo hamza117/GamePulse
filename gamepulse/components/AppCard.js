@@ -37,8 +37,13 @@ export default function AppCard({ app }) {
     return installs;
   };
 
+  const appId = app.appId || app.id || '';
+  const devName = typeof app.developer === 'object' 
+    ? (app.developer?.name || app.developerName || 'Unknown') 
+    : (app.developer || app.developerName || 'Unknown');
+
   return (
-    <Link href={`/app/${app.appId}`}>
+    <Link href={`/app/${encodeURIComponent(appId)}`}>
       <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', height: '100%', cursor: 'pointer', animation: 'fadeIn 0.5s ease forwards', position: 'relative' }}>
         
         <button 
@@ -51,16 +56,16 @@ export default function AppCard({ app }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
           <img 
             src={getResizedImage(app.icon, '=s512')} 
-            alt={app.title} 
+            alt={app.title || ''} 
             referrerPolicy="no-referrer"
             style={{ width: '64px', height: '64px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }} 
           />
           <div style={{ flex: 1, overflow: 'hidden' }}>
             <h3 style={{ margin: '0 0 4px 0', fontSize: '1.1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {app.title}
+              {app.title || 'Untitled App'}
             </h3>
             <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {app.developer}
+              {devName}
             </p>
           </div>
         </div>
