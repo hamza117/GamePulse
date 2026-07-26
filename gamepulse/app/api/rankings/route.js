@@ -100,7 +100,7 @@ export async function GET(request) {
           icon: g.icon,
           score: g.score,
           installs: g.installs,
-          developer: g.developer?.name || 'Developer',
+          developer: g.developer?.name || 'Unknown',
           trendScore: g.trendScores?.[0]?.trendScore || 0
         }
       }));

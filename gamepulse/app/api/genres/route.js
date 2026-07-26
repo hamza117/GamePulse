@@ -43,23 +43,31 @@ export async function GET() {
           }
         });
 
+        const avgRatingResult = await prisma.game.aggregate({
+          _avg: { score: true },
+          where: {
+            deletedAt: null,
+            score: { not: null },
+            OR: g.keywords.map(kw => ({
+              OR: [
+                { title: { contains: kw } },
+                { description: { contains: kw } }
+              ]
+            }))
+          }
+        });
+
         return {
           id: g.id,
           name: g.name,
-          totalGames: Math.max(12, count),
-          marketVelocity: `+${(Math.random() * 25 + 10).toFixed(1)}%`,
-          avgRating: (4.2 + Math.random() * 0.5).toFixed(1),
+          totalGames: count,
+          avgRating: avgRatingResult._avg.score ? avgRatingResult._avg.score.toFixed(1) : null,
           topGame: topGame ? {
             title: topGame.title,
             appId: topGame.appId,
             icon: topGame.icon,
-            developer: topGame.developer?.name || 'Developer'
-          } : {
-            title: `${g.name} Leader`,
-            appId: 'com.example.game',
-            icon: '/placeholder.png',
-            developer: 'Studio'
-          }
+            developer: topGame.developer?.name || 'Unknown'
+          } : null
         };
       })
     );

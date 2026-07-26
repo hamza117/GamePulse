@@ -120,11 +120,11 @@ export default function DailyRadarView({ datesData }) {
               <div className={styles.statusBadgesRow}>
                 <div className={styles.badgePill}>
                   <MessageSquare size={10} color="#fbbf24" />
-                  <span>{dateObj.stats?.commentsCount || 1}</span>
+                  <span>{dateObj.stats?.commentsCount || 0}</span>
                 </div>
                 <div className={styles.badgePill}>
                   <Zap size={10} color="#38bdf8" />
-                  <span>{dateObj.stats?.ratingAvg || '4.5'}</span>
+                  <span>{dateObj.stats?.ratingAvg || 'N/A'}</span>
                 </div>
                 <div className={styles.badgePill}>
                   <Trophy size={10} color="#f43f5e" />
@@ -178,7 +178,7 @@ export default function DailyRadarView({ datesData }) {
                     <div className={styles.devLeft}>
                       <Star size={11} fill="#eab308" color="#eab308" />
                       <span className={styles.devName} title={game.developer?.name || game.developerName}>
-                        {game.developer?.name || game.developerName || 'Studio'}
+                        {game.developer?.name || game.developerName || 'Unknown'}
                       </span>
                     </div>
                     <Filter size={11} className={styles.filterIcon} />

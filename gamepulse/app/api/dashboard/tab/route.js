@@ -274,22 +274,6 @@ export async function GET(request) {
       const now = new Date();
       dailyRadarDates = [];
 
-      const APPBIRD_JUL24_GAMES = [
-        { id: 'ab_1', appId: 'com.bapjanit.halloweenblock', title: 'Halloween Block...', developerName: 'GGidea', countryCode: 'BD', icon: 'https://play-lh.googleusercontent.com/MrSRI25wUEInQEvOba4TIRuObYYkdnnIZe2WyIDdvBuLOesOsr925OV05bVnHc8yJACbjedqJZOa5Sea8J-WZQ', score: 4.6, installs: '50K+', store: 'playstore' },
-        { id: 'ab_2', appId: 'com.goolny.arrow.in', title: 'Arrows Tap In', developerName: 'Gooly Games', countryCode: 'BY', icon: 'https://play-lh.googleusercontent.com/oODG3Jy2MSSXgKiN08h_bk5i2tvAGoh7f_V78oXjC6M9srITcrnNupb2wAaXPysMe_qmzuD7UslbUmuGUd4G9Xw', score: 4.5, installs: '100K+', store: 'playstore' },
-        { id: 'ab_3', appId: 'com.playsportgames.circles', title: 'Purrfect Circle...', developerName: 'Playsport Games', countryCode: 'GB', icon: 'https://play-lh.googleusercontent.com/-FlFNoHs7x7EFY6Y9OaJWv1Nh2H-2bWee78Bkvn1E1WQSq2V8FIrrJ49Mgzr80KS_tknAcaloDqxuVCxmaDs_g', score: 4.7, installs: '10K+', store: 'appstore' },
-        { id: 'ab_4', appId: 'ludo.tycoon.online.board.game', title: 'Ludo Go! - Dice...', developerName: 'Easybrain', countryCode: 'CY', icon: 'https://play-lh.googleusercontent.com/8Pw1kjB4w3fsdBpckpHJcrXzABSOQn38v0wUseHnh8Hr2MaBFeRu0SNZ4Yl60opzpVmnoEEWHH7w9kUqq224mw', score: 4.6, installs: '500K+', store: 'playstore' },
-        { id: 'ab_5', appId: 'com.snake.escape.maze.slither.puzzle', title: 'Snake Escape: T...', developerName: 'Dream Spike', countryCode: 'IN', icon: 'https://play-lh.googleusercontent.com/sWI4P_Bpo1J8TOKUZKqY92i7HL3knA2ddkRoBQ9HHK5nomQugBObi9l7L7wWHOYG0EJiM5N85ZdwMSYy6BXl7w', score: 4.4, installs: '1M+', store: 'playstore' },
-        { id: 'ab_6', appId: 'com.mindyourlogic.krishnastories', title: 'Krishna Stories...', developerName: 'MindHourLogic', countryCode: 'IN', icon: 'https://play-lh.googleusercontent.com/MKBz9b9fOo6YsAg1LLmBHcNkqcBeF061PuRQ13zhSgfUa93zsCPCmXHVAaFK8kVFTTaMkOom7xwuatI15l8EYw', score: 4.8, installs: '50K+', store: 'playstore' },
-        { id: 'ab_7', appId: 'com.mikita.openroad', title: 'Open Road Truck...', developerName: 'Soft Skipper', countryCode: 'PK', icon: 'https://play-lh.googleusercontent.com/xZv3oh6jG0JweBr8SbHfsl369L8iesHBfGcDIiv6STDsCydN9w97-HcuL3nIskxZt8JUYLgz0FKsaSiryICH9ck', score: 4.5, installs: '100K+', store: 'playstore' },
-        { id: 'ab_8', appId: 'com.categorysort.sparkgames', title: 'Category Stack...', developerName: 'byss mobile', countryCode: 'PL', icon: 'https://play-lh.googleusercontent.com/elYqElcKyLF2elkyfrZO4w19TJbq_XZMYqKX_PeN28XwD6Id89jeLPQX2RpkHXuMcBzDCVFdLlJnWjRv81qBNJE', score: 4.3, installs: '200K+', store: 'appstore' },
-        { id: 'ab_9', appId: 'com.Crush.And.Drop', title: 'Crush and Drop', developerName: 'Onki Games', countryCode: 'EE', icon: 'https://play-lh.googleusercontent.com/45VlhnWfcXFMV0Ma1wBDTv724W_Gb31mDvV79Sj0ogQqVEP_kxUemNbIPZ-CsVACvzwfeXJDwTI2X4SWwq_LYg', score: 4.6, installs: '50K+', store: 'playstore' },
-        { id: 'ab_10', appId: 'casual.fish.feed', title: 'Feed the Fish!', developerName: 'ABI GLOBAL...', countryCode: 'VN', icon: 'https://play-lh.googleusercontent.com/B62_pQq_EJrxhviZVtaisUWbputMh58aBeAAZ1kObMVZtY8DW0UZzwrtS2rCH3vDwjD1DAz4pjW9GiIdf39VVQ', score: 4.5, installs: '1M+', store: 'playstore' },
-        { id: 'ab_11', appId: 'com.sticker.word.jam', title: 'Sticker Word Jam', developerName: 'HM Games Pty...', countryCode: 'AU', icon: 'https://play-lh.googleusercontent.com/U_CkU_Qk1Z2cpPT_BDtRbYmwXHj4ohrULSrpL9cyzztpgyS_8eOolLiKHlP6qDI_fQdOkst6HE8LMR1kekwu4g', score: 4.7, installs: '100K+', store: 'playstore' },
-        { id: 'ab_12', appId: 'com.cdt.sandout.puzzle', title: 'Sand Arrow Out...', developerName: 'Terrific Games', countryCode: 'VN', icon: 'https://play-lh.googleusercontent.com/srJnaI7CL0XSqKUiRHD142lwLKCzAdwJWSS7naH3oYnyn5Dt_yamV3bjhh3PNPo8isTzLuWh3vsV_O6Pv36pYHw', score: 4.4, installs: '50K+', store: 'playstore' },
-        { id: 'ab_13', appId: 'bubbleshooter.orig', title: 'Bubble Shooter...', developerName: 'Wood Puzzle S...', countryCode: 'HK', icon: 'https://play-lh.googleusercontent.com/AyPKDJx_IvwDoatX91zVX1Hl9e1xtUHOYeQh4cXKBhB-Npascc9Y7Bw5gv3wNoqRL8KBfnloU9o1Y9dDGXYVpFs', score: 4.6, installs: '500K+', store: 'playstore' }
-      ];
-
       for (let i = 0; i < 15; i++) {
         const targetDate = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
         const dayOfWeek = daysOfWeek[targetDate.getDay()];
@@ -299,30 +283,30 @@ export async function GET(request) {
         const formattedDate = `${month} ${dayNum}${getOrdinal(dayNum)}, ${year}`;
         const dateKey = targetDate.toISOString().split('T')[0];
 
-        let dayGames = [];
-        if (dateKey === '2026-07-24') {
-          dayGames = APPBIRD_JUL24_GAMES;
-        } else {
-          const perDateCount = 18;
-          const dayHash = dateKey.split('-').reduce((acc, part) => acc + parseInt(part, 10), 0);
-          const startIndex = (dayHash * 7 + i * 11) % Math.max(1, pool.length - perDateCount);
-          dayGames = pool.slice(startIndex, startIndex + perDateCount).map((g, idx) => {
-            const realCountry = g.rankingHistory?.[0]?.country?.code;
-            return {
-              id: g.id,
-              appId: g.appId,
-              title: g.title,
-              icon: g.icon,
-              headerImage: g.headerImage,
-              score: g.score,
-              installs: g.installs,
-              developer: g.developer,
-              developerName: g.developer?.name || 'Developer Studio',
-              countryCode: targetCountryCode || realCountry || countryCodes[(dayHash + idx) % countryCodes.length],
-              store: idx % 5 === 0 ? 'appstore' : 'playstore'
-            };
-          });
-        }
+        const perDateCount = 18;
+        const dayHash = dateKey.split('-').reduce((acc, part) => acc + parseInt(part, 10), 0);
+        const startIndex = (dayHash * 7 + i * 11) % Math.max(1, pool.length - perDateCount);
+        const dayGames = pool.slice(startIndex, startIndex + perDateCount).map((g) => {
+          const realCountry = g.rankingHistory?.[0]?.country?.code;
+          return {
+            id: g.id,
+            appId: g.appId,
+            title: g.title,
+            icon: g.icon,
+            headerImage: g.headerImage,
+            score: g.score,
+            installs: g.installs,
+            developer: g.developer,
+            developerName: g.developer?.name || 'Unknown',
+            countryCode: targetCountryCode || realCountry || null,
+            store: 'playstore'
+          };
+        });
+
+        const uniqueCountries = new Set(dayGames.map(g => g.countryCode).filter(Boolean));
+        const avgScore = dayGames.length > 0
+          ? (dayGames.reduce((sum, g) => sum + (g.score || 0), 0) / dayGames.filter(g => g.score).length).toFixed(1)
+          : null;
 
         dailyRadarDates.push({
           dateKey,
@@ -330,11 +314,11 @@ export async function GET(request) {
           formattedDate,
           totalCount: dayGames.length,
           stats: {
-            countries: Math.floor(Math.random() * 5) + 1,
+            countries: uniqueCountries.size,
             storeCount: dayGames.length,
             gamesCount: dayGames.length,
-            commentsCount: Math.floor(Math.random() * 40),
-            ratingAvg: (4.2 + Math.random() * 0.7).toFixed(1)
+            commentsCount: 0,
+            ratingAvg: avgScore
           },
           games: dayGames
         });

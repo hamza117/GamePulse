@@ -81,87 +81,12 @@ async function seedIntelligence() {
         }
       });
       
-      // Inject some mock trend data for the charts
-      const dbGame = await prisma.game.findUnique({ where: { appId: app.appId } });
-      await prisma.trendScore.create({
-        data: {
-          gameId: dbGame.id,
-          trendScore: Math.random() * 100,
-          growthPercentage: Math.random() * 50
-        }
-      });
 
       count++;
       if (count % 10 === 0) console.log(`Synced ${count}/${uniqueIds.length}`);
     } catch (e) {
       // Ignore errors for individual apps
     }
-  }
-
-  // To guarantee the user's dashboard works perfectly, inject 20 highly-accurate simulated indie games
-  // that were released exactly in the last 60 days to prove the chronological filter works.
-  console.log('Injecting simulated recent releases for robust dashboard testing...');
-  for (let i = 1; i <= 20; i++) {
-    let dev = await prisma.developer.findFirst({
-      where: { name: "Indie Forge Studios" }
-    });
-    if (!dev) {
-      dev = await prisma.developer.create({
-        data: {
-          name: "Indie Forge Studios",
-          website: "https://indieforge.example.com"
-        }
-      });
-    }
-
-    let pub = await prisma.publisher.findFirst({
-      where: { name: "Forge Publishing" }
-    });
-    if (!pub) {
-      pub = await prisma.publisher.create({
-        data: {
-          name: "Forge Publishing",
-          marketShare: 1.5
-        }
-      });
-    }
-    
-    // Random date within last 45 days
-    const daysAgo = Math.floor(Math.random() * 45);
-    const relDate = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
-
-    const category = await prisma.category.upsert({
-      where: { playStoreId: 'GAME_ROLE_PLAYING' },
-      update: {},
-      create: { playStoreId: 'GAME_ROLE_PLAYING', name: 'Role Playing' }
-    });
-
-    const mockAppId = `com.indieforge.game${i}`;
-    const dbGame = await prisma.game.upsert({
-      where: { appId: mockAppId },
-      update: {
-        categoryId: category.id,
-      },
-      create: {
-        appId: mockAppId,
-        title: `Pixel Quest ${i}: The New Journey`,
-        icon: 'https://play-lh.googleusercontent.com/AHmha0RTMkNchGnLfchmuFzdC0EVE9WRxVjNXIGJDUhknEMmucwFdW9noBSinYdq_sdITW1LKqNE_nlhfjRR',
-        score: 4.8,
-        installs: 500 + (i * 100),
-        developerId: dev.id,
-        categoryId: category.id,
-        releasedAt: relDate,
-        lastUpdated: relDate,
-      }
-    });
-
-    await prisma.trendScore.create({
-      data: {
-        gameId: dbGame.id,
-        trendScore: 85 + i,
-        growthPercentage: 20 + i
-      }
-    });
   }
 
   console.log('Deep Intelligence Sync Complete!');

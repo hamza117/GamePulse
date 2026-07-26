@@ -243,55 +243,78 @@ async function processJobs() {
       
     } else if (job.type === 'ANALYZE_GAME') {
       const { gameId, appId } = payload;
-      console.log(`[AI ENGINE] Analyzing game ${appId}...`);
-      
-      const game = await prisma.game.findUnique({ where: { id: gameId }, include: { category: true } });
+      console.log(`[ANALYSIS ENGINE] Analyzing game ${appId}...`);
+
+      const game = await prisma.game.findUnique({ where: { id: gameId }, include: { category: true, reviews: { take: 100 } } });
       if (game) {
         const desc = (game.description || "").toLowerCase();
         const title = (game.title || "").toLowerCase();
-        
-        // Sophisticated Heuristic "AI" Simulation
-        const extract = (keywords) => keywords.find(k => desc.includes(k) || title.includes(k));
-        
-        const mechanics = extract(['match-3', 'rpg', 'pvp', 'idle', 'clicker', 'sandbox', 'battle royale', 'gacha', 'crafting', 'tycoon']) || 'Casual Progression';
-        const artStyle = extract(['pixel art', '3d', 'anime', 'realistic', 'low poly', 'cel-shaded', 'voxel']) || 'Stylized 2D';
-        const cameraType = extract(['first-person', 'third-person', 'top-down', 'isometric', 'side-scrolling']) || 'Dynamic';
-        const controls = extract(['tap', 'swipe', 'virtual joystick', 'tilt', 'point-and-click']) || 'Touch/Tap';
-        const monetization = game.isFree ? (game.offersIAP ? 'Free-to-Play with IAP' : 'Ad-Supported Free') : 'Premium';
-        const targetAudience = extract(['kids', 'adults', 'mature', 'everyone', 'teens', 'hardcore']) || 'General Audience';
-        const sessionLength = extract(['quick', 'long', 'endless', 'short']) || 'Medium (5-15 mins)';
-        const difficulty = extract(['hardcore', 'easy', 'challenging', 'relaxing', 'casual']) || 'Progressive Curve';
-        
-        const genre = game.category?.name || 'Unknown';
-        const keywordsStr = `${mechanics}, ${artStyle}, ${monetization}`;
 
-        // Mock AI Summaries
-        const summary = `A ${genre} game featuring ${mechanics} mechanics and ${artStyle} visuals. Designed for ${targetAudience} with a ${sessionLength} session loop.`;
-        const drivingDownloads = "Organic discovery and highly addictive core loop mechanics.";
-        const whyTrending = "Strong retention metrics and localized viral marketing.";
-        const trajectory = "Stable growth with potential spikes during seasonal updates.";
+        const extract = (keywords) => keywords.find(k => desc.includes(k) || title.includes(k));
+
+        const mechanics = extract(['match-3', 'rpg', 'pvp', 'idle', 'clicker', 'sandbox', 'battle royale', 'gacha', 'crafting', 'tycoon']) || null;
+        const artStyle = extract(['pixel art', '3d', 'anime', 'realistic', 'low poly', 'cel-shaded', 'voxel']) || null;
+        const cameraType = extract(['first-person', 'third-person', 'top-down', 'isometric', 'side-scrolling']) || null;
+        const controls = extract(['tap', 'swipe', 'virtual joystick', 'tilt', 'point-and-click']) || null;
+        const monetization = game.isFree ? (game.offersIAP ? 'Free-to-Play with IAP' : 'Ad-Supported Free') : 'Premium';
+        const targetAudience = extract(['kids', 'adults', 'mature', 'everyone', 'teens', 'hardcore']) || null;
+        const sessionLength = extract(['quick', 'long', 'endless', 'short']) || null;
+        const difficulty = extract(['hardcore', 'easy', 'challenging', 'relaxing', 'casual']) || null;
+
+        const genre = game.category?.name || null;
+        const detectedKeywords = [mechanics, artStyle, monetization].filter(Boolean).join(', ');
+
+        const summary = genre && mechanics
+          ? `A ${genre} game featuring ${mechanics} mechanics. ${monetization}.`
+          : genre
+            ? `A ${genre} game. ${monetization}.`
+            : null;
+
+        // Compute sentiment from actual reviews
+        let sentimentScore = null;
+        if (game.reviews && game.reviews.length > 0) {
+          const totalScore = game.reviews.reduce((sum, r) => sum + r.score, 0);
+          sentimentScore = (totalScore / game.reviews.length) * 20; // scale 1-5 to 0-100
+        }
+
+        // Get real trend data for context
+        const latestTrend = await prisma.trendScore.findFirst({
+          where: { gameId },
+          orderBy: { date: 'desc' }
+        });
+
+        let drivingDownloads = null;
+        let whyTrending = null;
+        let trajectory = null;
+
+        if (latestTrend) {
+          const growth = latestTrend.growthPercentage;
+          if (growth > 10) drivingDownloads = `Downloads growing at ${growth.toFixed(1)}% based on tracked metrics.`;
+          if (latestTrend.trendScore > 50) whyTrending = `Trend score of ${latestTrend.trendScore.toFixed(0)} driven by install and review velocity.`;
+          if (latestTrend.installVelocity > 0) trajectory = `Current install velocity: ${latestTrend.installVelocity.toFixed(0)} installs/hour.`;
+        }
 
         await prisma.aIAnalysis.upsert({
           where: { gameId },
           update: {},
           create: {
             gameId,
-            genre: genre.charAt(0).toUpperCase() + genre.slice(1),
-            subGenre: mechanics.charAt(0).toUpperCase() + mechanics.slice(1),
-            mechanics: mechanics.charAt(0).toUpperCase() + mechanics.slice(1),
-            artStyle: artStyle.charAt(0).toUpperCase() + artStyle.slice(1),
-            cameraType: cameraType.charAt(0).toUpperCase() + cameraType.slice(1),
-            controls: controls.charAt(0).toUpperCase() + controls.slice(1),
+            genre: genre ? genre.charAt(0).toUpperCase() + genre.slice(1) : null,
+            subGenre: mechanics ? mechanics.charAt(0).toUpperCase() + mechanics.slice(1) : null,
+            mechanics: mechanics ? mechanics.charAt(0).toUpperCase() + mechanics.slice(1) : null,
+            artStyle: artStyle ? artStyle.charAt(0).toUpperCase() + artStyle.slice(1) : null,
+            cameraType: cameraType ? cameraType.charAt(0).toUpperCase() + cameraType.slice(1) : null,
+            controls: controls ? controls.charAt(0).toUpperCase() + controls.slice(1) : null,
             monetization,
-            targetAudience: targetAudience.charAt(0).toUpperCase() + targetAudience.slice(1),
-            keywords: keywordsStr,
-            sessionLength: sessionLength.charAt(0).toUpperCase() + sessionLength.slice(1),
-            difficulty: difficulty.charAt(0).toUpperCase() + difficulty.slice(1),
+            targetAudience: targetAudience ? targetAudience.charAt(0).toUpperCase() + targetAudience.slice(1) : null,
+            keywords: detectedKeywords || null,
+            sessionLength: sessionLength ? sessionLength.charAt(0).toUpperCase() + sessionLength.slice(1) : null,
+            difficulty: difficulty ? difficulty.charAt(0).toUpperCase() + difficulty.slice(1) : null,
             summary,
             drivingDownloads,
             whyTrending,
             trajectory,
-            sentimentScore: Math.floor(Math.random() * 20) + 80 // 80-100
+            sentimentScore
           }
         });
       }

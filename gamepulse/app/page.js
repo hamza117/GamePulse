@@ -168,7 +168,7 @@ function DashboardContent() {
           <img src={game.icon || '/placeholder.png'} alt="" className={styles.gameIcon} />
           <div className={styles.gameInfo}>
             <h4 className={styles.gameTitle} title={game.title}>{game.title}</h4>
-            <p className={styles.gameDeveloper}>{game.developer?.name || 'Developer'}</p>
+            <p className={styles.gameDeveloper}>{game.developer?.name || 'Unknown'}</p>
           </div>
         </div>
         

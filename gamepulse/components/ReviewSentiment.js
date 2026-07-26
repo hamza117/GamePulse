@@ -40,10 +40,10 @@ export default function ReviewSentiment({ reviews }) {
   return (
     <div className="glass-panel" style={{ padding: '32px', marginBottom: '32px' }}>
       <h3 style={{ fontSize: '1.5rem', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <MessageSquareText size={24} className="gradient-text" /> AI Review Sentiment Analysis
+        <MessageSquareText size={24} className="gradient-text" /> Review Sentiment Analysis
       </h3>
       <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
-        Analyzed {analysis.total} recent top reviews using natural language processing heuristics.
+        Analyzed {analysis.total} recent top reviews based on ratings and keyword matching.
       </p>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>

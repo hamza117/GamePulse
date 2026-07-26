@@ -52,7 +52,7 @@ export default function DailyTrending({ app }) {
             <div style={{ display: 'flex', gap: '24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Star size={20} fill="#FFD700" color="#FFD700" />
-                <span style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{app.scoreText || '4.5'}</span>
+                <span style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{app.scoreText || 'N/A'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Download size={20} color="var(--text-secondary)" />

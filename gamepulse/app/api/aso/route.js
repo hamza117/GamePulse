@@ -21,10 +21,7 @@ function extractKeywordsFromText(text) {
     .slice(0, 15)
     .map(([word, count]) => ({
       keyword: word,
-      frequency: count,
-      estVolume: Math.floor(Math.random() * 85000) + 5000,
-      difficulty: Math.floor(Math.random() * 60) + 20,
-      estRank: Math.floor(Math.random() * 15) + 1
+      frequency: count
     }));
 }
 
