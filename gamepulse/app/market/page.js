@@ -94,14 +94,6 @@ export default function MarketOverview() {
           <div className={styles.kpiGrid}>
             <div className={styles.kpiCard}>
               <div className={styles.kpiIconWrapper}>
-                <DollarSign size={32} color="var(--accent-emerald)" />
-              </div>
-              <div className={styles.kpiLabel}>Est. Monthly Revenue</div>
-              <div className={styles.kpiValue}>${data.totalRevenue.toLocaleString()}</div>
-            </div>
-            
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiIconWrapper}>
                 <Download size={32} color="var(--accent-cyan)" />
               </div>
               <div className={styles.kpiLabel}>24h Downloads (Top 100)</div>
@@ -116,36 +108,6 @@ export default function MarketOverview() {
               <div className={styles.kpiValue} title={data.topPublishers[0]?.name || 'N/A'}>
                 {data.topPublishers[0]?.name || 'N/A'}
               </div>
-            </div>
-          </div>
-
-          <div className={styles.chartCard}>
-            <h3 className={styles.chartTitle}>Revenue Market Share (Top Publishers)</h3>
-            <div className={styles.chartContainer}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie 
-                    data={data.topPublishers} 
-                    dataKey="revenue" 
-                    nameKey="name" 
-                    cx="50%" 
-                    cy="50%" 
-                    outerRadius={140} 
-                    innerRadius={80}
-                    paddingAngle={2}
-                    label
-                  >
-                    {data.topPublishers.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    formatter={(val) => `$${val.toLocaleString()}`} 
-                    contentStyle={{ background: 'var(--bg-panel)', border: '1px solid var(--border-subtle)', borderRadius: '12px' }} 
-                  />
-                  <Legend verticalAlign="bottom" height={36}/>
-                </PieChart>
-              </ResponsiveContainer>
             </div>
           </div>
 

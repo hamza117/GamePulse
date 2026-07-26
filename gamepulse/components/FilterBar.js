@@ -120,6 +120,20 @@ export default function FilterBar({ onApply, totalItems = 0, initialFilters }) {
     applyFilters();
   };
 
+  const handleModeSelect = (newMode) => {
+    setMode(newMode);
+    const newCategory = newMode === 'games' ? 'All Games' : newMode === 'apps' ? 'All Apps' : 'All';
+    setCategory(newCategory);
+    setOpenDropdown(null);
+    applyFilters({ mode: newMode, category: newCategory });
+  };
+
+  const handleCategorySelect = (newCategory) => {
+    setCategory(newCategory);
+    setOpenDropdown(null);
+    applyFilters({ category: newCategory });
+  };
+
   const DEFAULTS = { store: 'playstore', mode: 'games', category: 'All Games', country: 'global', range: '30d' };
 
   const isFiltersModified = store !== DEFAULTS.store || mode !== DEFAULTS.mode || category !== DEFAULTS.category || country !== DEFAULTS.country || range !== DEFAULTS.range;
@@ -188,9 +202,9 @@ export default function FilterBar({ onApply, totalItems = 0, initialFilters }) {
         </button>
         {openDropdown === 'mode' && (
           <div className={styles.dropdownMenu}>
-            <button className={`${styles.menuItem} ${mode === 'all' ? styles.menuItemActive : ''}`} onClick={() => { setMode('all'); setCategory('All'); setOpenDropdown(null); }}>All</button>
-            <button className={`${styles.menuItem} ${mode === 'games' ? styles.menuItemActive : ''}`} onClick={() => { setMode('games'); setCategory('All Games'); setOpenDropdown(null); }}>Games</button>
-            <button className={`${styles.menuItem} ${mode === 'apps' ? styles.menuItemActive : ''}`} onClick={() => { setMode('apps'); setCategory('All Apps'); setOpenDropdown(null); }}>Apps</button>
+            <button className={`${styles.menuItem} ${mode === 'games' ? styles.menuItemActive : ''}`} onClick={() => handleModeSelect('games')}>Games</button>
+            <button className={`${styles.menuItem} ${mode === 'apps' ? styles.menuItemActive : ''}`} onClick={() => handleModeSelect('apps')}>Apps</button>
+            <button className={`${styles.menuItem} ${mode === 'all' ? styles.menuItemActive : ''}`} onClick={() => handleModeSelect('all')}>All</button>
           </div>
         )}
       </div>
@@ -206,11 +220,11 @@ export default function FilterBar({ onApply, totalItems = 0, initialFilters }) {
         </button>
         {openDropdown === 'category' && (
           <div className={styles.dropdownMenu}>
-            {(mode === 'games' ? GAME_CATEGORIES : mode === 'apps' ? APP_CATEGORIES : ALL_CATEGORIES).map(cat => (
+            {(mode === 'apps' ? APP_CATEGORIES : GAME_CATEGORIES).map(cat => (
               <button 
                 key={cat} 
                 className={`${styles.menuItem} ${category === cat ? styles.menuItemActive : ''}`}
-                onClick={() => { setCategory(cat); setOpenDropdown(null); }}
+                onClick={() => handleCategorySelect(cat)}
               >
                 {cat}
               </button>
