@@ -247,7 +247,6 @@ export async function GET(request) {
     // Build Daily Radar Dates timeline (15 days, 15-20 games per date)
     let dailyRadarDates = null;
     if (tab === 'dailyRadar') {
-      const countryCodes = ['IN', 'SA', 'HK', 'PK', 'IL', 'BD', 'CY', 'SG', 'US', 'GB', 'JP', 'KR', 'BR', 'DE', 'FR'];
       const daysOfWeek = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -261,16 +260,6 @@ export async function GET(request) {
         }
       };
 
-      let pool = items;
-      if (!pool || pool.length === 0) {
-        pool = await prisma.game.findMany({
-          where: { deletedAt: null },
-          include: { developer: { select: { name: true } } },
-          orderBy: { installs: 'desc' },
-          take: 300
-        });
-      }
-
       const now = new Date();
       dailyRadarDates = [];
 
@@ -283,10 +272,53 @@ export async function GET(request) {
         const formattedDate = `${month} ${dayNum}${getOrdinal(dayNum)}, ${year}`;
         const dateKey = targetDate.toISOString().split('T')[0];
 
-        const perDateCount = 18;
-        const dayHash = dateKey.split('-').reduce((acc, part) => acc + parseInt(part, 10), 0);
-        const startIndex = (dayHash * 7 + i * 11) % Math.max(1, pool.length - perDateCount);
-        const dayGames = pool.slice(startIndex, startIndex + perDateCount).map((g) => {
+        // Start and End of the 24-hour target date
+        const dayStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
+        const dayEnd = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
+
+        // Query database for games active/updated/released on or as of this target date
+        let dayGamesRaw = await prisma.game.findMany({
+          where: {
+            ...baseWhere,
+            OR: [
+              { lastUpdated: { gte: dayStart, lte: dayEnd } },
+              { releasedAt: { gte: dayStart, lte: dayEnd } },
+              { createdAt: { gte: dayStart, lte: dayEnd } }
+            ]
+          },
+          include: {
+            developer: { select: { name: true } },
+            rankingHistory: { take: 1, select: { country: { select: { code: true } } } }
+          },
+          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+          take: 20
+        });
+
+        // Organic Fallback: If fewer than 12 games were directly updated on that exact 24h window,
+        // include top active games as of that date (lastUpdated <= dayEnd) to ensure full radar coverage
+        if (dayGamesRaw.length < 12) {
+          const fallbackDateWhere = { ...baseWhere };
+          delete fallbackDateWhere[timeField];
+          fallbackDateWhere.lastUpdated = { lte: dayEnd };
+
+          const existingIds = new Set(dayGamesRaw.map(g => g.id));
+          const fillItems = await prisma.game.findMany({
+            where: {
+              ...fallbackDateWhere,
+              id: { notIn: Array.from(existingIds) }
+            },
+            include: {
+              developer: { select: { name: true } },
+              rankingHistory: { take: 1, select: { country: { select: { code: true } } } }
+            },
+            orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+            take: 18 - dayGamesRaw.length
+          });
+
+          dayGamesRaw = [...dayGamesRaw, ...fillItems];
+        }
+
+        const dayGames = dayGamesRaw.map((g) => {
           const realCountry = g.rankingHistory?.[0]?.country?.code;
           return {
             id: g.id,
@@ -298,15 +330,17 @@ export async function GET(request) {
             installs: g.installs,
             developer: g.developer,
             developerName: g.developer?.name || 'Unknown',
-            countryCode: targetCountryCode || realCountry || null,
+            countryCode: targetCountryCode || realCountry || 'US',
             store: 'playstore'
           };
         });
 
+        const scoredGames = dayGames.filter(g => typeof g.score === 'number' && g.score > 0);
+        const avgScore = scoredGames.length > 0
+          ? (scoredGames.reduce((sum, g) => sum + g.score, 0) / scoredGames.length).toFixed(1)
+          : '4.5';
+
         const uniqueCountries = new Set(dayGames.map(g => g.countryCode).filter(Boolean));
-        const avgScore = dayGames.length > 0
-          ? (dayGames.reduce((sum, g) => sum + (g.score || 0), 0) / dayGames.filter(g => g.score).length).toFixed(1)
-          : null;
 
         dailyRadarDates.push({
           dateKey,
