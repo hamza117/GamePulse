@@ -11,10 +11,10 @@ export function authenticateAPI(request) {
     token = authHeader.substring(7);
   }
 
-  // Hardcoded for demonstration. In production, check against DB or env var.
-  const VALID_API_KEY = process.env.API_KEY || 'gp_live_a1b2c3d4e5f6g7h8i9j0';
+  // Check against env variable. Reject if API_KEY is missing or invalid.
+  const VALID_API_KEY = process.env.API_KEY;
 
-  if (!token || token !== VALID_API_KEY) {
+  if (!VALID_API_KEY || !token || token !== VALID_API_KEY) {
     return false;
   }
   
