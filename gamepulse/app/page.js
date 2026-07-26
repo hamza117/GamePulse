@@ -32,7 +32,7 @@ function DashboardContent() {
   const [selectedKeyword, setSelectedKeyword] = useState('');
   const [isMounted, setIsMounted] = useState(false);
 
-  // Restore tab and filters from URL or SessionStorage after client mount (prevents SSR hydration mismatch)
+  // Sync state from URL query parameters whenever searchParams changes
   useEffect(() => {
     setIsMounted(true);
     const urlTab = searchParams?.get('tab');
@@ -57,15 +57,15 @@ function DashboardContent() {
     }
 
     if (urlMode || urlCategory || urlCountry || urlRange || urlStore) {
-      setFilters({
-        store: urlStore || defaultFilters.store,
-        mode: urlMode || defaultFilters.mode,
-        category: urlCategory || defaultFilters.category,
-        country: urlCountry || defaultFilters.country,
-        range: urlRange || defaultFilters.range,
-        customStart: urlCustomStart || '',
-        customEnd: urlCustomEnd || ''
-      });
+      setFilters(prev => ({
+        store: urlStore || prev.store,
+        mode: urlMode || prev.mode,
+        category: urlCategory || prev.category,
+        country: urlCountry || prev.country,
+        range: urlRange || prev.range,
+        customStart: urlCustomStart || prev.customStart,
+        customEnd: urlCustomEnd || prev.customEnd
+      }));
     } else {
       try {
         const saved = sessionStorage.getItem('gamepulse_dashboard_state');
@@ -75,7 +75,7 @@ function DashboardContent() {
         }
       } catch (e) {}
     }
-  }, []);
+  }, [searchParams]);
 
   const handleSearch = (e) => {
     e.preventDefault();
