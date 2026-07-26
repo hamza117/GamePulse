@@ -275,21 +275,6 @@ function DashboardContent() {
           mode={filters.mode}
         />
         
-        {/* Top Category Navigation Bar */}
-        <nav className={styles.topCategoryBar} aria-label="Category tabs">
-          {tabs.map(tab => (
-            <button 
-              key={tab.id}
-              className={`${styles.categoryTab} ${activeTab === tab.id ? styles.categoryTabActive : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <span className={styles.categoryTabIcon}>{tab.icon}</span>
-              <span>{tab.label}</span>
-              {tab.badge && <span className={styles.categoryTabBadge}>{tab.badge}</span>}
-            </button>
-          ))}
-        </nav>
-
         <div className={styles.bentoLayout}>
           
           {/* Main Content Column */}

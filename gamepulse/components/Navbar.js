@@ -1,18 +1,24 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { Bell, Moon, Sun, Check, Sparkles, Menu, X } from 'lucide-react';
+import { useState, useEffect, useRef, Suspense } from 'react';
+import { 
+  Bell, Moon, Sun, Check, Sparkles, Menu, X, 
+  Flame, TrendingUp, Target, Clock, BarChart3, Trophy, GitCompare, Bookmark 
+} from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import styles from './Navbar.module.css';
 
-export default function Navbar() {
+function NavbarInner() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [showNotifications, setShowNotifications] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
   const [theme, setTheme] = useState('dark');
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef(null);
+
+  const currentTab = (pathname === '/' && searchParams?.get('tab')) ? searchParams.get('tab') : 'trending';
 
   const alerts = [
     { id: 1, text: "🚨 Roblox just dropped 2 spots in Top Grossing!", time: "10 mins ago" },
@@ -21,12 +27,20 @@ export default function Navbar() {
     { id: 4, text: "⚠️ New Negative Reviews detected for Candy Crush.", time: "6 hours ago" },
   ];
 
-  const navLinks = [
-    { href: '/watchlist', label: 'My Watchlist' },
-    { href: '/market', label: 'Market Overview' },
-    { href: '/rankings', label: 'Global Rankings' },
-    { href: '/compare', label: 'Compare Apps' },
-    { href: '/aso', label: 'ASO Intelligence' },
+  const intelligenceLinks = [
+    { href: '/?tab=trending', tabId: 'trending', label: 'Trending', icon: <Flame size={15} color="#f59e0b" /> },
+    { href: '/?tab=fastestGrowing', tabId: 'fastestGrowing', label: 'Fastest Growing', icon: <TrendingUp size={15} color="#10b981" /> },
+    { href: '/?tab=dailyRadar', tabId: 'dailyRadar', label: 'Daily Radar', icon: <Target size={15} color="#a855f7" /> },
+    { href: '/?tab=newestGames', tabId: 'newestGames', label: 'New Releases', icon: <Sparkles size={15} color="#38bdf8" /> },
+    { href: '/?tab=recentlyUpdated', tabId: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={15} color="#6366f1" /> },
+  ];
+
+  const toolLinks = [
+    { href: '/market', label: 'Market Overview', icon: <BarChart3 size={15} /> },
+    { href: '/rankings', label: 'Global Rankings', icon: <Trophy size={15} /> },
+    { href: '/compare', label: 'Compare Apps', icon: <GitCompare size={15} /> },
+    { href: '/aso', label: 'ASO Intelligence', icon: <Target size={15} /> },
+    { href: '/watchlist', label: 'My Watchlist', icon: <Bookmark size={15} /> },
   ];
 
   // Load and apply theme
@@ -57,7 +71,7 @@ export default function Navbar() {
   // Close mobile menu on route change
   useEffect(() => {
     setMobileOpen(false);
-  }, [pathname]);
+  }, [pathname, searchParams]);
 
   const handleMarkAsRead = () => {
     setHasUnread(false);
@@ -70,17 +84,46 @@ export default function Navbar() {
           Game<span className={styles.brandHighlight}>Pulse</span>
         </Link>
 
-        {/* Desktop Nav Links */}
-        <div className={styles.navLinks}>
-          {navLinks.map(link => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`${styles.navLink} ${pathname === link.href ? styles.navLinkActive : ''}`}
-            >
-              {link.label}
-            </Link>
-          ))}
+        {/* Category Group 1: Intelligence Tabs */}
+        <div className={styles.navGroup}>
+          <span className={styles.groupLabel}>INTELLIGENCE</span>
+          <div className={styles.groupLinks}>
+            {intelligenceLinks.map(link => {
+              const isActive = pathname === '/' && currentTab === link.tabId;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
+                >
+                  <span className={styles.navIcon}>{link.icon}</span>
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className={styles.groupDivider} />
+
+        {/* Category Group 2: Tools & Analytics */}
+        <div className={styles.navGroup}>
+          <span className={styles.groupLabel}>TOOLS & PAGES</span>
+          <div className={styles.groupLinks}>
+            {toolLinks.map(link => {
+              const isActive = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
+                >
+                  <span className={styles.navIcon}>{link.icon}</span>
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
 
         <div className={styles.spacer} />
@@ -146,18 +189,54 @@ export default function Navbar() {
 
       {/* Mobile Nav Drawer */}
       <div className={`${styles.mobileMenu} ${mobileOpen ? styles.mobileMenuOpen : ''}`}>
-        {navLinks.map(link => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={`${styles.mobileNavLink} ${pathname === link.href ? styles.mobileNavLinkActive : ''}`}
-            onClick={() => setMobileOpen(false)}
-          >
-            {link.label}
-          </Link>
-        ))}
+        <div className={styles.mobileCategoryTitle}>MARKET INTELLIGENCE</div>
+        {intelligenceLinks.map(link => {
+          const isActive = pathname === '/' && currentTab === link.tabId;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`}
+              onClick={() => setMobileOpen(false)}
+            >
+              <span style={{ display: 'inline-flex', marginRight: 10 }}>{link.icon}</span>
+              {link.label}
+            </Link>
+          );
+        })}
+
+        <div className={styles.mobileCategoryTitle} style={{ marginTop: 16 }}>TOOLS & ANALYTICS</div>
+        {toolLinks.map(link => {
+          const isActive = pathname === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`}
+              onClick={() => setMobileOpen(false)}
+            >
+              <span style={{ display: 'inline-flex', marginRight: 10 }}>{link.icon}</span>
+              {link.label}
+            </Link>
+          );
+        })}
       </div>
     </>
   );
 }
+
+export default function Navbar() {
+  return (
+    <Suspense fallback={
+      <nav className={styles.navbar}>
+        <Link href="/" className={styles.brand}>
+          Game<span className={styles.brandHighlight}>Pulse</span>
+        </Link>
+      </nav>
+    }>
+      <NavbarInner />
+    </Suspense>
+  );
+}
+
 

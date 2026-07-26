@@ -27,13 +27,78 @@
   color: var(--accent-fuchsia);
 }
 
-.navLinks {
+.navGroup {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* Hamburger button — only visible on mobile */
+.groupLabel {
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: var(--text-tertiary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding-left: 4px;
+}
+
+.groupLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.groupDivider {
+  width: 1px;
+  height: 28px;
+  background: var(--border-subtle);
+  margin: 0 4px;
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.navLink:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.navLinkActive {
+  color: #ffffff;
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.2);
+}
+
+.navIcon {
+  display: flex;
+  align-items: center;
+}
+
+.mobileCategoryTitle {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--text-tertiary);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 8px 12px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 4px;
+}
+
+/* Hamburger button — visible on smaller screens */
 .hamburger {
   display: none;
   background: transparent;
@@ -66,6 +131,8 @@
   padding: 16px 20px 24px;
   flex-direction: column;
   gap: 4px;
+  max-height: calc(100vh - 70px);
+  overflow-y: auto;
   z-index: 9999;
   animation: slideDown 0.2s ease;
 }
@@ -75,9 +142,10 @@
 }
 
 .mobileNavLink {
-  display: block;
-  padding: 14px 16px;
-  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-secondary);
   border-radius: var(--radius-md);
@@ -97,8 +165,11 @@
   border-color: rgba(99, 102, 241, 0.3);
 }
 
-@media (max-width: 768px) {
-  .navLinks {
+@media (max-width: 1280px) {
+  .navGroup {
+    display: none;
+  }
+  .groupDivider {
     display: none;
   }
   .hamburger {
@@ -108,22 +179,6 @@
     gap: 8px;
     padding: 12px 16px;
   }
-}
-
-.navLink {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  position: relative;
-  transition: color 0.2s ease;
-}
-
-.navLink:hover {
-  color: var(--text-primary);
-}
-
-.navLinkActive {
-  color: var(--accent-cyan);
 }
 
 .spacer {
