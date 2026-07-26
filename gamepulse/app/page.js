@@ -209,11 +209,11 @@ function DashboardContent() {
   );
 
   const tabs = [
-    { id: 'trending', label: 'Trending', icon: <Flame size={20} /> },
-    { id: 'fastestGrowing', label: 'Fastest Growing', icon: <TrendingUp size={20} /> },
-    { id: 'dailyRadar', label: 'Daily Radar', icon: <Target size={20} /> },
-    { id: 'newestGames', label: filters.mode === 'apps' ? 'Newest Apps' : 'Newest Games', icon: <Sparkles size={20} /> },
-    { id: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={20} /> },
+    { id: 'trending', label: 'Trending', icon: <Flame size={18} />, badge: 'MOMENTUM' },
+    { id: 'fastestGrowing', label: 'Fastest Growing', icon: <TrendingUp size={18} />, badge: 'VELOCITY' },
+    { id: 'dailyRadar', label: 'Daily Radar', icon: <Target size={18} />, badge: 'SNAPSHOT' },
+    { id: 'newestGames', label: filters.mode === 'apps' ? 'Newest Apps' : 'Newest Games', icon: <Sparkles size={18} />, badge: 'RELEASES' },
+    { id: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={18} />, badge: 'UPDATES' },
   ];
 
   const getMetricForTab = (tab) => {
@@ -275,22 +275,23 @@ function DashboardContent() {
           mode={filters.mode}
         />
         
+        {/* Top Category Navigation Bar */}
+        <nav className={styles.topCategoryBar} aria-label="Category tabs">
+          {tabs.map(tab => (
+            <button 
+              key={tab.id}
+              className={`${styles.categoryTab} ${activeTab === tab.id ? styles.categoryTabActive : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <span className={styles.categoryTabIcon}>{tab.icon}</span>
+              <span>{tab.label}</span>
+              {tab.badge && <span className={styles.categoryTabBadge}>{tab.badge}</span>}
+            </button>
+          ))}
+        </nav>
+
         <div className={styles.bentoLayout}>
           
-          {/* Left Sidebar Menu */}
-          <aside className={styles.leftSidebar}>
-            {tabs.map(tab => (
-              <button 
-                key={tab.id}
-                className={`${styles.menuItem} ${activeTab === tab.id ? styles.menuItemActive : ''}`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                <span className={activeTab === tab.id ? "text-indigo-400" : ""}>{tab.icon}</span>
-                {tab.label}
-              </button>
-            ))}
-          </aside>
-
           {/* Main Content Column */}
           <div className={styles.mainColumn}>
             
