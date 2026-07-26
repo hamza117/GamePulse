@@ -85,12 +85,34 @@
   line-height: 1.5;
 }
 
+@media (max-width: 640px) {
+  .hero {
+    padding: 24px 16px 20px;
+  }
+  .heroTitle {
+    font-size: 2rem;
+  }
+  .heroSubtitle {
+    font-size: 0.9rem;
+  }
+}
+
 .heroActions {
   display: flex;
   justify-content: center;
   gap: 16px;
   max-width: 600px;
   margin: 0 auto;
+}
+
+@media (max-width: 640px) {
+  .heroActions {
+    max-width: 100%;
+  }
+  .searchButton {
+    padding: 10px 14px;
+    font-size: 0.82rem;
+  }
 }
 
 .searchForm {
@@ -203,11 +225,17 @@
 .dashboard {
   max-width: 1920px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 16px;
   display: flex;
   flex-direction: column;
   gap: 24px;
   animation: fadeIn 0.8s ease-out forwards;
+}
+
+@media (min-width: 640px) {
+  .dashboard {
+    padding: 0 24px;
+  }
 }
 
 /* Section Headers */
@@ -280,6 +308,28 @@
   height: fit-content;
 }
 
+/* On mobile: horizontal scrollable tab strip */
+@media (max-width: 1023px) {
+  .leftSidebar {
+    flex-direction: row;
+    overflow-x: auto;
+    position: static;
+    gap: 8px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .leftSidebar::-webkit-scrollbar { display: none; }
+  .menuItem {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 10px 16px;
+    font-size: 0.82rem;
+  }
+  .menuItem:hover {
+    transform: none;
+  }
+}
+
 .menuItem {
   display: flex;
   align-items: center;
@@ -349,6 +399,12 @@
   gap: 32px;
 }
 
+@media (max-width: 1023px) {
+  .sidebarColumn {
+    display: none;
+  }
+}
+
 .splitGrid {
   display: grid;
   grid-template-columns: 1fr;
@@ -366,6 +422,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
+}
+
+@media (max-width: 480px) {
+  .cardGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .cardGridCompact {

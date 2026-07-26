@@ -31,6 +31,20 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: 1.75rem;
+    gap: 10px;
+  }
+  .subtitle {
+    font-size: 0.92rem;
+  }
+  .container {
+    padding: 24px 16px 60px;
+  }
 }
 
 .subtitle {
@@ -56,10 +70,12 @@
   gap: 12px;
   max-width: 700px;
   margin: 0 auto;
+  flex-wrap: wrap;
 }
 
 .searchInput {
   flex: 1;
+  min-width: 0;
   padding: 14px 20px;
   border-radius: 100px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -73,11 +89,26 @@
   color: #ffffff;
   font-weight: 800;
   padding: 0 32px;
+  height: 52px;
   border-radius: 100px;
   border: none;
   cursor: pointer;
   box-shadow: 0 4px 16px rgba(168, 85, 247, 0.35);
   transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .searchForm {
+    flex-direction: column;
+  }
+  .searchInput {
+    width: 100%;
+  }
+  .searchBtn {
+    width: 100%;
+    padding: 14px;
+  }
 }
 
 .searchBtn:hover {
@@ -96,6 +127,20 @@
   gap: 28px;
   align-items: center;
   backdrop-filter: blur(12px);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .scoreCard {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+  }
+  .scoreMeter {
+    width: 80px;
+    height: 80px;
+    font-size: 1.6rem;
+  }
 }
 
 .scoreMeter {
@@ -158,6 +203,14 @@
   border-radius: 20px;
   padding: 24px;
   backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -4px;
+  padding: 0 4px;
 }
 
 .tableTitle {

@@ -1,7 +1,7 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
-import { Target, Search, Key, CheckCircle2, AlertTriangle, XCircle, TrendingUp, BarChart, Award } from 'lucide-react';
+import { Target, Key, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import styles from './ASO.module.css';
 
 export default function ASOPage() {
@@ -13,11 +13,12 @@ export default function ASOPage() {
   const fetchAsoData = (targetId) => {
     setLoading(true);
     setError('');
+    setAsoData(null);
     fetch(`/api/aso?appId=${encodeURIComponent(targetId)}`)
       .then(async res => {
         const contentType = res.headers.get('content-type') || '';
         if (!res.ok || !contentType.includes('application/json')) {
-          return { error: 'Failed to fetch ASO intelligence (server returned HTML/error)' };
+          return { error: 'Failed to fetch ASO intelligence (server returned an error)' };
         }
         return res.json();
       })
@@ -26,8 +27,8 @@ export default function ASOPage() {
         else setAsoData(data);
         setLoading(false);
       })
-      .catch(err => {
-        setError('Failed to fetch ASO intelligence');
+      .catch(() => {
+        setError('Failed to fetch ASO intelligence. Please check the package name and try again.');
         setLoading(false);
       });
   };
@@ -45,7 +46,7 @@ export default function ASOPage() {
 
   return (
     <div className={styles.container}>
-      
+
       {/* Hero Header */}
       <header className={styles.hero}>
         <div className={styles.heroGlow}></div>
@@ -54,16 +55,16 @@ export default function ASOPage() {
           ASO & Keyword <span className="gradient-text">Intelligence</span>
         </h1>
         <p className={styles.subtitle}>
-          Analyze App Store Optimization (ASO) metadata scores, extract organic keywords, estimate search volumes, and track ranking positions.
+          Analyze App Store Optimization scores, extract organic keywords, estimate search volumes, and track ranking positions for any Google Play app.
         </p>
       </header>
 
       {/* Search Bar */}
       <div className={styles.searchSection}>
         <form onSubmit={handleSearch} className={styles.searchForm}>
-          <input 
-            type="text" 
-            placeholder="Enter Play Store package name (e.g., com.roblox.client)..."
+          <input
+            type="text"
+            placeholder="Enter Play Store package ID (e.g., com.roblox.client)..."
             value={appIdInput}
             onChange={(e) => setAppIdInput(e.target.value)}
             className={styles.searchInput}
@@ -74,15 +75,41 @@ export default function ASOPage() {
         </form>
       </div>
 
-      {error && (
-        <div style={{ color: '#ef4444', textAlign: 'center', marginBottom: '24px', fontWeight: 'bold' }}>
+      {/* Loading State */}
+      {loading && (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
+          <div className="spinner"></div>
+        </div>
+      )}
+
+      {/* Error State */}
+      {error && !loading && (
+        <div style={{ color: '#ef4444', textAlign: 'center', marginBottom: '24px', fontWeight: 'bold', padding: '20px', background: 'rgba(239,68,68,0.08)', borderRadius: '12px', border: '1px solid rgba(239,68,68,0.2)' }}>
           {error}
         </div>
       )}
 
-      {asoData && (
+      {/* Results */}
+      {asoData && !loading && (
         <div>
-          
+
+          {/* App Info Header */}
+          {asoData.app && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px', padding: '16px 20px', background: 'rgba(18,22,34,0.5)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px' }}>
+              {asoData.app.icon && <img src={asoData.app.icon} alt="" style={{ width: 52, height: 52, borderRadius: 12 }} />}
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#fff' }}>{asoData.app.title}</div>
+                <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>{asoData.app.developer} Â· {asoData.app.genre}</div>
+              </div>
+              {asoData.app.score && (
+                <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#f59e0b' }}>â˜… {asoData.app.score.toFixed(1)}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Rating</div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Score Card */}
           <div className={styles.scoreCard}>
             <div className={styles.scoreMeter}>
@@ -90,10 +117,10 @@ export default function ASOPage() {
             </div>
             <div className={styles.scoreInfo}>
               <h2 className={styles.scoreTitle}>
-                ASO Optimization Score - {asoData.app?.title}
+                ASO Optimization Score
               </h2>
               <p className={styles.scoreDesc}>
-                Evaluated title length, promotional video assets, screenshot density, and search indexer coverage for organic store discovery.
+                Evaluated title length, promotional video assets, screenshot density, rating, and search indexer coverage for organic store discovery.
               </p>
             </div>
           </div>
@@ -116,28 +143,38 @@ export default function ASOPage() {
               <Key size={20} color="#a855f7" /> Organic Keywords & Estimated Search Ranking
             </h3>
 
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Keyword</th>
-                  <th>Frequency in Listing</th>
-                  <th>Est. Monthly Volume</th>
-                  <th>Difficulty (1-100)</th>
-                  <th>Estimated Rank</th>
-                </tr>
-              </thead>
-              <tbody>
-                {asoData.keywords.map((kw, kIdx) => (
-                  <tr key={kIdx}>
-                    <td style={{ fontWeight: 'bold', color: '#a5b4fc' }}>{kw.keyword}</td>
-                    <td>{kw.frequency}x</td>
-                    <td style={{ color: '#10b981', fontWeight: 'bold' }}>{kw.estVolume.toLocaleString()}</td>
-                    <td>{kw.difficulty}/100</td>
-                    <td style={{ color: '#38bdf8', fontWeight: 'bold' }}>#{kw.estRank}</td>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Keyword</th>
+                    <th>Frequency</th>
+                    <th>Est. Monthly Volume</th>
+                    <th>Difficulty (1â€“100)</th>
+                    <th>Est. Rank</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {asoData.keywords.map((kw, kIdx) => (
+                    <tr key={kIdx}>
+                      <td style={{ fontWeight: 'bold', color: '#a5b4fc' }}>{kw.keyword}</td>
+                      <td>{kw.frequency}Ã—</td>
+                      <td style={{ color: '#10b981', fontWeight: 'bold' }}>{kw.estVolume?.toLocaleString() ?? 'â€”'}</td>
+                      <td>
+                        <span style={{
+                          background: kw.difficulty >= 70 ? 'rgba(239,68,68,0.15)' : kw.difficulty >= 40 ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)',
+                          color: kw.difficulty >= 70 ? '#ef4444' : kw.difficulty >= 40 ? '#f59e0b' : '#10b981',
+                          padding: '2px 8px', borderRadius: 6, fontWeight: 700, fontSize: '0.85rem'
+                        }}>
+                          {kw.difficulty ?? 'â€”'}/100
+                        </span>
+                      </td>
+                      <td style={{ color: '#38bdf8', fontWeight: 'bold' }}>#{kw.estRank ?? 'â€”'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Bell, Moon, Sun, Check, Sparkles } from 'lucide-react';
+import { Bell, Moon, Sun, Check, Sparkles, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './Navbar.module.css';
@@ -11,13 +11,22 @@ export default function Navbar() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
   const [theme, setTheme] = useState('dark');
+  const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef(null);
-  
+
   const alerts = [
     { id: 1, text: "🚨 Roblox just dropped 2 spots in Top Grossing!", time: "10 mins ago" },
     { id: 2, text: "📈 Subway Surfers downloads spiked by 14% today.", time: "2 hours ago" },
     { id: 3, text: "🚀 Daily Radar updated with 18 new breakout games.", time: "4 hours ago" },
     { id: 4, text: "⚠️ New Negative Reviews detected for Candy Crush.", time: "6 hours ago" },
+  ];
+
+  const navLinks = [
+    { href: '/watchlist', label: 'My Watchlist' },
+    { href: '/market', label: 'Market Overview' },
+    { href: '/rankings', label: 'Global Rankings' },
+    { href: '/compare', label: 'Compare Apps' },
+    { href: '/aso', label: 'ASO Intelligence' },
   ];
 
   // Load and apply theme
@@ -45,103 +54,110 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
   const handleMarkAsRead = () => {
     setHasUnread(false);
   };
 
   return (
-    <nav className={styles.navbar}>
-      <Link href="/" className={styles.brand}>
-        Game<span className={styles.brandHighlight}>Pulse</span>
-      </Link>
-      
-      <div className={styles.navLinks}>
-        <Link 
-          href="/watchlist" 
-          className={`${styles.navLink} ${pathname === '/watchlist' ? styles.navLinkActive : ''}`}
-        >
-          My Watchlist
+    <>
+      <nav className={styles.navbar}>
+        <Link href="/" className={styles.brand}>
+          Game<span className={styles.brandHighlight}>Pulse</span>
         </Link>
-        <Link 
-          href="/market" 
-          className={`${styles.navLink} ${pathname === '/market' ? styles.navLinkActive : ''}`}
-        >
-          Market Overview
-        </Link>
-        <Link 
-          href="/rankings" 
-          className={`${styles.navLink} ${pathname === '/rankings' ? styles.navLinkActive : ''}`}
-        >
-          Global Rankings
-        </Link>
-        <Link 
-          href="/compare" 
-          className={`${styles.navLink} ${pathname === '/compare' ? styles.navLinkActive : ''}`}
-        >
-          Compare Apps
-        </Link>
-        <Link 
-          href="/aso" 
-          className={`${styles.navLink} ${pathname === '/aso' ? styles.navLinkActive : ''}`}
-        >
-          ASO Intelligence
-        </Link>
-      </div>
 
-      <div className={styles.spacer}></div>
-      
-      <div className={styles.actions} ref={dropdownRef}>
-        
-        {/* Notification Bell Button */}
-        <div style={{ position: 'relative' }}>
-          <button 
-            onClick={() => {
-              setShowNotifications(!showNotifications);
-            }}
-            className={styles.iconBtn}
-            title="Notifications & Watchlist Alerts"
-            aria-label="Notifications"
-          >
-            <Bell size={20} />
-            {hasUnread && <span className={styles.badge} />}
-          </button>
-
-          {showNotifications && (
-            <div className={styles.dropdown}>
-              <div className={styles.dropdownHeader}>
-                <h4 className={styles.dropdownTitle}>
-                  <Sparkles size={14} color="#818cf8" /> Market Alerts
-                </h4>
-                {hasUnread && (
-                  <button onClick={handleMarkAsRead} className={styles.markReadBtn}>
-                    <Check size={12} /> Mark read
-                  </button>
-                )}
-              </div>
-
-              <div className={styles.alertList}>
-                {alerts.map(alert => (
-                  <div key={alert.id} className={styles.alertItem}>
-                    <div className={styles.alertText}>{alert.text}</div>
-                    <div className={styles.alertTime}>{alert.time}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+        {/* Desktop Nav Links */}
+        <div className={styles.navLinks}>
+          {navLinks.map(link => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`${styles.navLink} ${pathname === link.href ? styles.navLinkActive : ''}`}
+            >
+              {link.label}
+            </Link>
+          ))}
         </div>
 
-        {/* Dark / Light Theme Toggle Button */}
-        <button 
-          onClick={toggleTheme}
-          className={styles.iconBtn}
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          aria-label="Toggle Theme"
-        >
-          {theme === 'dark' ? <Moon size={20} /> : <Sun size={20} color="#f59e0b" />}
-        </button>
+        <div className={styles.spacer} />
 
+        <div className={styles.actions} ref={dropdownRef}>
+
+          {/* Notification Bell */}
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowNotifications(!showNotifications)}
+              className={styles.iconBtn}
+              title="Notifications & Watchlist Alerts"
+              aria-label="Notifications"
+            >
+              <Bell size={20} />
+              {hasUnread && <span className={styles.badge} />}
+            </button>
+
+            {showNotifications && (
+              <div className={styles.dropdown}>
+                <div className={styles.dropdownHeader}>
+                  <h4 className={styles.dropdownTitle}>
+                    <Sparkles size={14} color="#818cf8" /> Market Alerts
+                  </h4>
+                  {hasUnread && (
+                    <button onClick={handleMarkAsRead} className={styles.markReadBtn}>
+                      <Check size={12} /> Mark read
+                    </button>
+                  )}
+                </div>
+                <div className={styles.alertList}>
+                  {alerts.map(alert => (
+                    <div key={alert.id} className={styles.alertItem}>
+                      <div className={styles.alertText}>{alert.text}</div>
+                      <div className={styles.alertTime}>{alert.time}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Theme Toggle */}
+          <button
+            onClick={toggleTheme}
+            className={styles.iconBtn}
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label="Toggle Theme"
+          >
+            {theme === 'dark' ? <Moon size={20} /> : <Sun size={20} color="#f59e0b" />}
+          </button>
+
+          {/* Hamburger — mobile only */}
+          <button
+            className={styles.hamburger}
+            onClick={() => setMobileOpen(o => !o)}
+            aria-label="Toggle menu"
+          >
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Nav Drawer */}
+      <div className={`${styles.mobileMenu} ${mobileOpen ? styles.mobileMenuOpen : ''}`}>
+        {navLinks.map(link => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className={`${styles.mobileNavLink} ${pathname === link.href ? styles.mobileNavLinkActive : ''}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            {link.label}
+          </Link>
+        ))}
       </div>
-    </nav>
+    </>
   );
 }
+

@@ -6,15 +6,23 @@
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px; /* Pill shape */
-  padding: 8px 16px;
-  gap: 10px;
+  border-radius: var(--radius-lg);
+  padding: 8px 12px;
+  gap: 8px;
   margin-bottom: 24px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
   font-family: var(--font-sans);
   position: relative;
   z-index: 50;
   flex-wrap: wrap;
+}
+
+@media (min-width: 640px) {
+  .filterBarContainer {
+    padding: 8px 16px;
+    border-radius: 9999px;
+    gap: 10px;
+  }
 }
 
 .filtersLabel {
@@ -134,11 +142,12 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  background-color: #121219; /* Solid dark color to prevent overlap bleeding */
+  background-color: #121219;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
   z-index: 150;
   width: 350px;
+  max-width: calc(100vw - 32px);
   padding: 20px;
   border-radius: var(--radius-lg);
 }
@@ -286,6 +295,15 @@
   font-weight: 600;
   color: var(--text-secondary);
   margin-right: 8px;
+}
+
+@media (max-width: 640px) {
+  .showingText {
+    display: none;
+  }
+  .filtersLabel {
+    display: none;
+  }
 }
 
 .resetButton {

@@ -1,7 +1,9 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Bookmark, AlertCircle } from 'lucide-react';
+import { Bookmark, AlertCircle, ArrowRight, TrendingUp } from 'lucide-react';
+import Link from 'next/link';
 import AppCard from '@/components/AppCard';
+import styles from './Watchlist.module.css';
 
 export default function WatchlistPage() {
   const [apps, setApps] = useState([]);
@@ -34,31 +36,72 @@ export default function WatchlistPage() {
   }, []);
 
   return (
-    <div className="container animate-fade-in" style={{ paddingTop: '60px', paddingBottom: '60px' }}>
-      <header style={{ textAlign: 'center', marginBottom: '40px' }}>
-        <h1 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
-          <Bookmark size={36} className="gradient-text" fill="#10b981" /> My Watchlist
+    <div className={styles.container}>
+
+      {/* Hero Header */}
+      <header className={styles.hero}>
+        <div className={styles.heroGlow}></div>
+        <h1 className={styles.heroTitle}>
+          <Bookmark size={36} color="#10b981" fill="rgba(16,185,129,0.2)" />
+          My <span className="gradient-text">Watchlist</span>
         </h1>
-        <p style={{ fontSize: '1.1rem', color: 'var(--text-secondary)' }}>Keep track of the download velocity and rank changes of your favorite games.</p>
+        <p className={styles.heroSubtitle}>
+          Track download velocity and rank changes for your favourite games and apps in real time.
+        </p>
       </header>
 
-      {error && <div style={{ textAlign: 'center', color: '#ff4d4d' }}>{error}</div>}
-
-      {!loading && apps.length === 0 && !error && (
-        <div className="glass-panel" style={{ padding: '60px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-          <AlertCircle size={48} style={{ margin: '0 auto 16px', opacity: 0.5 }} />
-          <h3>Your watchlist is empty</h3>
-          <p>Click the bookmark icon on any game card to track it here.</p>
+      {/* Stats Strip */}
+      {!loading && apps.length > 0 && (
+        <div className={styles.statsStrip}>
+          <div className={styles.statPill}>
+            <Bookmark size={14} color="#10b981" />
+            <span className={styles.statPillValue}>{apps.length}</span>
+            {apps.length === 1 ? 'App Tracked' : 'Apps Tracked'}
+          </div>
+          <div className={styles.statPill}>
+            <TrendingUp size={14} color="#6366f1" />
+            Live Data
+          </div>
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '24px' }}>
-        {apps.map((app, index) => (
-          <div key={app.appId} style={{ animationDelay: `${index * 0.05}s` }}>
-            <AppCard app={app} />
-          </div>
-        ))}
-      </div>
+      {/* Loading */}
+      {loading && (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0' }}>
+          <div className="spinner"></div>
+        </div>
+      )}
+
+      {/* Error */}
+      {error && !loading && (
+        <div className={styles.errorBox}>{error}</div>
+      )}
+
+      {/* Empty State */}
+      {!loading && apps.length === 0 && !error && (
+        <div className={styles.emptyState}>
+          <AlertCircle size={52} className={styles.emptyIcon} color="#6366f1" style={{ margin: '0 auto 20px', opacity: 0.5, display: 'block' }} />
+          <h3 className={styles.emptyTitle}>Your watchlist is empty</h3>
+          <p className={styles.emptySubtitle}>
+            Click the bookmark icon on any game or app card to start tracking it here.
+          </p>
+          <Link href="/" className={styles.emptyAction}>
+            Browse Top Games <ArrowRight size={16} />
+          </Link>
+        </div>
+      )}
+
+      {/* App Grid */}
+      {!loading && apps.length > 0 && (
+        <div className={styles.grid}>
+          {apps.map((app, index) => (
+            <div key={app.appId} style={{ animationDelay: `${index * 0.05}s` }}>
+              <AppCard app={app} />
+            </div>
+          ))}
+        </div>
+      )}
+
     </div>
   );
 }
