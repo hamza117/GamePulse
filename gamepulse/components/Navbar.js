@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { 
-  Bell, Moon, Sun, Check, Sparkles, Menu, X, 
+  Bell, Moon, Sun, Check, Sparkles, Menu, X, ChevronDown,
   Flame, TrendingUp, Target, Clock, BarChart3, Trophy, GitCompare, Bookmark 
 } from 'lucide-react';
 import Link from 'next/link';
@@ -13,10 +13,13 @@ function NavbarInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showIntelMenu, setShowIntelMenu] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
   const [theme, setTheme] = useState('dark');
   const [mobileOpen, setMobileOpen] = useState(false);
+  
   const dropdownRef = useRef(null);
+  const intelMenuRef = useRef(null);
 
   const currentTab = (pathname === '/' && searchParams?.get('tab')) ? searchParams.get('tab') : 'trending';
 
@@ -34,6 +37,8 @@ function NavbarInner() {
     { href: '/?tab=newestGames', tabId: 'newestGames', label: 'New Releases', icon: <Sparkles size={15} color="#38bdf8" /> },
     { href: '/?tab=recentlyUpdated', tabId: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={15} color="#6366f1" /> },
   ];
+
+  const activeIntelLink = intelligenceLinks.find(l => l.tabId === currentTab) || intelligenceLinks[0];
 
   const toolLinks = [
     { href: '/market', label: 'Market Overview', icon: <BarChart3 size={15} /> },
@@ -57,20 +62,24 @@ function NavbarInner() {
     document.documentElement.setAttribute('data-theme', newTheme);
   };
 
-  // Close dropdown on outside click
+  // Close dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setShowNotifications(false);
+      }
+      if (intelMenuRef.current && !intelMenuRef.current.contains(event.target)) {
+        setShowIntelMenu(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Close mobile menu on route change
+  // Close mobile menu & dropdowns on route change
   useEffect(() => {
     setMobileOpen(false);
+    setShowIntelMenu(false);
   }, [pathname, searchParams]);
 
   const handleMarkAsRead = () => {
@@ -84,46 +93,56 @@ function NavbarInner() {
           Game<span className={styles.brandHighlight}>Pulse</span>
         </Link>
 
-        {/* Category Group 1: Intelligence Tabs */}
-        <div className={styles.navGroup}>
-          <span className={styles.groupLabel}>INTELLIGENCE</span>
-          <div className={styles.groupLinks}>
-            {intelligenceLinks.map(link => {
-              const isActive = pathname === '/' && currentTab === link.tabId;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
-                >
-                  <span className={styles.navIcon}>{link.icon}</span>
-                  <span>{link.label}</span>
-                </Link>
-              );
-            })}
-          </div>
+        {/* Single Intelligence Dropdown Button */}
+        <div className={styles.intelDropdownContainer} ref={intelMenuRef}>
+          <button
+            onClick={() => setShowIntelMenu(prev => !prev)}
+            className={`${styles.intelDropdownBtn} ${pathname === '/' ? styles.intelDropdownBtnActive : ''}`}
+            title="Switch Dashboard View"
+          >
+            <span className={styles.navIcon}>{activeIntelLink.icon}</span>
+            <span>{activeIntelLink.label}</span>
+            <ChevronDown size={14} className={`${styles.chevron} ${showIntelMenu ? styles.chevronRotated : ''}`} />
+          </button>
+
+          {showIntelMenu && (
+            <div className={styles.intelDropdownMenu}>
+              <div className={styles.dropdownHeaderLabel}>MARKET INTELLIGENCE VIEWS</div>
+              {intelligenceLinks.map(link => {
+                const isActive = pathname === '/' && currentTab === link.tabId;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`${styles.intelMenuItem} ${isActive ? styles.intelMenuItemActive : ''}`}
+                    onClick={() => setShowIntelMenu(false)}
+                  >
+                    <span className={styles.navIcon}>{link.icon}</span>
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className={styles.groupDivider} />
 
-        {/* Category Group 2: Tools & Analytics */}
-        <div className={styles.navGroup}>
-          <span className={styles.groupLabel}>TOOLS & PAGES</span>
-          <div className={styles.groupLinks}>
-            {toolLinks.map(link => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
-                >
-                  <span className={styles.navIcon}>{link.icon}</span>
-                  <span>{link.label}</span>
-                </Link>
-              );
-            })}
-          </div>
+        {/* Tools & Analytics Pages */}
+        <div className={styles.navLinks}>
+          {toolLinks.map(link => {
+            const isActive = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
+              >
+                <span className={styles.navIcon}>{link.icon}</span>
+                <span>{link.label}</span>
+              </Link>
+            );
+          })}
         </div>
 
         <div className={styles.spacer} />
@@ -189,7 +208,7 @@ function NavbarInner() {
 
       {/* Mobile Nav Drawer */}
       <div className={`${styles.mobileMenu} ${mobileOpen ? styles.mobileMenuOpen : ''}`}>
-        <div className={styles.mobileCategoryTitle}>MARKET INTELLIGENCE</div>
+        <div className={styles.mobileCategoryTitle}>MARKET INTELLIGENCE VIEWS</div>
         {intelligenceLinks.map(link => {
           const isActive = pathname === '/' && currentTab === link.tabId;
           return (
