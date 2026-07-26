@@ -271,7 +271,8 @@ function DashboardContent() {
         
         <TrendingKeywordsStrip 
           selectedKeyword={selectedKeyword} 
-          onSelectKeyword={(kw) => setSelectedKeyword(kw)} 
+          onSelectKeyword={(kw) => setSelectedKeyword(kw)}
+          mode={filters.mode}
         />
         
         <div className={styles.bentoLayout}>
