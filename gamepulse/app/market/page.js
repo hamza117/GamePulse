@@ -45,31 +45,14 @@ export default function MarketOverview() {
       <div className={styles.selectWrapper}>
         <div className={styles.modeToggle}>
           <button 
-            className={`${styles.modeToggleBtn} ${category === 'GAME' || category.startsWith('GAME_') ? styles.modeToggleBtnActive : ''}`} 
+            className={`${styles.modeToggleBtn} ${category === 'GAME' ? styles.modeToggleBtnActive : ''}`} 
             onClick={() => setCategory('GAME')}
           >Games</button>
           <button 
-            className={`${styles.modeToggleBtn} ${category === 'APPLICATION' || (category !== 'GAME' && !category.startsWith('GAME_')) ? styles.modeToggleBtnActive : ''}`} 
+            className={`${styles.modeToggleBtn} ${category === 'APPLICATION' ? styles.modeToggleBtnActive : ''}`} 
             onClick={() => setCategory('APPLICATION')}
           >Apps</button>
         </div>
-
-        <select 
-          value={category} 
-          onChange={(e) => setCategory(e.target.value)}
-          className={styles.categorySelect}
-        >
-          <option disabled>─── Games ───</option>
-          <option value="GAME">All Games</option>
-          <option value="GAME_ACTION">Action</option>
-          <option value="GAME_SIMULATION">Simulation</option>
-          <option value="GAME_STRATEGY">Strategy</option>
-          <option disabled>─── Apps ───</option>
-          <option value="APPLICATION">All Apps</option>
-          <option value="BUSINESS">Business</option>
-          <option value="SOCIAL">Social</option>
-          <option value="DATING">Dating</option>
-        </select>
       </div>
 
       {loading && (
@@ -82,36 +65,16 @@ export default function MarketOverview() {
 
       {data && !loading && (
         <div className={styles.dashboard}>
-          
-          <div className={styles.kpiGrid}>
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiIconWrapper}>
-                <Download size={32} color="var(--accent-cyan)" />
-              </div>
-              <div className={styles.kpiLabel}>24h Downloads (Top 100)</div>
-              <div className={styles.kpiValue}>{data.totalDownloads.toLocaleString()}</div>
-            </div>
-            
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiIconWrapper}>
-                <Trophy size={32} color="var(--accent-yellow)" />
-              </div>
-              <div className={styles.kpiLabel}>Dominant Publisher</div>
-              <div className={styles.kpiValue} title={data.topPublishers[0]?.name || 'N/A'}>
-                {data.topPublishers[0]?.name || 'N/A'}
-              </div>
-            </div>
-          </div>
-
           <div>
-            <h3 className={styles.sectionTitle}>Top Apps in Category</h3>
+            <h3 className={styles.sectionTitle}>
+              {category === 'GAME' ? 'Top Games in Category' : 'Top Apps in Category'}
+            </h3>
             <div className={styles.gamesGrid}>
               {data.apps.map(app => (
                 <AppCard key={app.appId} app={app} />
               ))}
             </div>
           </div>
-
         </div>
       )}
     </div>
