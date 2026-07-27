@@ -2,68 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
-
-const gplay = require('google-play-scraper').default || require('google-play-scraper');
-
-async function autoIngestPlayStoreGames() {
-  try {
-    const categories = ['GAME_ACTION', 'GAME_ARCADE', 'GAME_CASUAL', 'GAME_PUZZLE', 'GAME_STRATEGY', 'GAME_SIMULATION', 'GAME_RACING', 'APPLICATION'];
-    const randomCat = categories[Math.floor(Math.random() * categories.length)];
-
-    const liveApps = await gplay.list({
-      category: randomCat,
-      collection: gplay.collection.TOP_FREE,
-      num: 25
-    }).catch(() => []);
-
-    for (const app of liveApps) {
-      if (!app || !app.appId) continue;
-
-      let dev = await prisma.developer.findFirst({ where: { name: app.developer || 'Unknown' } });
-      if (!dev) {
-        dev = await prisma.developer.create({ data: { name: app.developer || 'Unknown' } });
-      }
-
-      let category = await prisma.category.findUnique({ where: { playStoreId: app.genreId || 'GAME_ARCADE' } });
-      if (!category) {
-        category = await prisma.category.create({ data: { playStoreId: app.genreId || 'GAME_ARCADE', name: app.genre || 'Games' } });
-      }
-
-      const minInstalls = app.minInstalls || (app.installs ? parseInt(app.installs.replace(/[^0-9]/g, '')) : 10000) || 10000;
-      const now = new Date();
-
-      await prisma.game.upsert({
-        where: { appId: app.appId },
-        update: {
-          title: app.title,
-          icon: app.icon,
-          headerImage: app.headerImage || app.icon,
-          score: app.score || 4.5,
-          installs: BigInt(minInstalls),
-          description: app.summary || app.description || '',
-          developerId: dev.id,
-          categoryId: category.id
-        },
-        create: {
-          appId: app.appId,
-          title: app.title,
-          icon: app.icon,
-          headerImage: app.headerImage || app.icon,
-          score: app.score || 4.5,
-          installs: BigInt(minInstalls),
-          description: app.summary || app.description || '',
-          releasedAt: now,
-          lastUpdated: now,
-          createdAt: now,
-          developerId: dev.id,
-          categoryId: category.id
-        }
-      });
-    }
-  } catch (err) {
-    logger.warn('Live Play Store auto-ingest handled:', err.message);
-  }
-}
+import { crawlStarredPublishersAndNewReleases } from '@/lib/starredCrawler';
 
 export const dynamic = 'force-dynamic';
 
@@ -295,8 +234,8 @@ export async function GET(request) {
       return [];
     }
 
-    // Trigger background live Play Store auto-ingestion for organic continuous discovery
-    autoIngestPlayStoreGames().catch(() => {});
+    // Trigger background live Starred Publisher & New Release crawler engine
+    crawlStarredPublishersAndNewReleases().catch(() => {});
 
     let items = await fetchItems(baseWhere);
 
