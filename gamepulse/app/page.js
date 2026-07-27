@@ -3,11 +3,10 @@
 import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Flame, TrendingUp, Sparkles, Clock, Target, Download, Trophy, Search, Building2, UserCircle2, Hash } from 'lucide-react';
+import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Hash, Search } from 'lucide-react';
 import FilterBar from '@/components/FilterBar';
 import DailyRadarView from '@/components/DailyRadarView';
 import TrendingKeywordsStrip from '@/components/TrendingKeywordsStrip';
-import AppCard from '@/components/AppCard';
 import styles from './page.module.css';
 
 function DashboardContent() {
@@ -47,18 +46,34 @@ function DashboardContent() {
 
     if (urlTab) {
       setActiveTab(urlTab);
+    } else {
+      try {
+        const saved = sessionStorage.getItem('gamepulse_dashboard_state');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.activeTab) setActiveTab(parsed.activeTab);
+        }
+      } catch (e) {}
     }
 
     if (urlMode || urlCategory || urlCountry || urlRange || urlStore) {
       setFilters(prev => ({
         store: urlStore || prev.store,
         mode: urlMode || prev.mode,
-        category: urlCategory || (urlMode === 'apps' ? 'All Apps' : 'All Games'),
+        category: urlCategory || prev.category,
         country: urlCountry || prev.country,
         range: urlRange || prev.range,
         customStart: urlCustomStart || prev.customStart,
         customEnd: urlCustomEnd || prev.customEnd
       }));
+    } else {
+      try {
+        const saved = sessionStorage.getItem('gamepulse_dashboard_state');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.filters) setFilters(parsed.filters);
+        }
+      } catch (e) {}
     }
   }, [searchParams]);
 
@@ -76,7 +91,7 @@ function DashboardContent() {
     const params = new URLSearchParams({
       tab: activeTab,
       mode: filters.mode || 'games',
-      category: filters.category || (filters.mode === 'apps' ? 'All Apps' : 'All Games'),
+      category: filters.category || 'All Games',
       country: filters.country || 'global',
       range: filters.range || '30d',
       store: filters.store || 'playstore'
@@ -93,18 +108,17 @@ function DashboardContent() {
     } catch (e) {}
   }, [activeTab, filters, isMounted]);
 
-  // Fetch API data when activeTab, filters, or keyword change
+  // Fetch API data when tab, filters, or keyword change
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     
-    const categoryParam = filters.category || (filters.mode === 'apps' ? 'All Apps' : 'All Games');
     const params = new URLSearchParams({
       tab: activeTab,
       mode: filters.mode,
       range: filters.range,
       store: filters.store,
-      category: categoryParam,
+      category: filters.category,
       country: filters.country,
       customStart: filters.customStart,
       customEnd: filters.customEnd
@@ -121,7 +135,7 @@ function DashboardContent() {
       .then(async res => {
         const contentType = res.headers.get('content-type') || '';
         if (!res.ok || !contentType.includes('application/json')) {
-          return { error: 'Server error parsing market overview data' };
+          return { error: 'Server error parsing dashboard tab data' };
         }
         return res.json();
       })
@@ -131,15 +145,72 @@ function DashboardContent() {
       })
       .catch(err => {
         if (err.name === 'AbortError') return;
-        console.warn('Market overview fetch handled:', err.message);
+        console.warn('Dashboard fetch handled:', err.message);
         setLoading(false);
       });
 
     return () => controller.abort();
   }, [activeTab, filters, selectedKeyword]);
 
-  const totalDownloads = data?.items?.reduce((sum, g) => sum + (g.installs || 0), 0) || 0;
-  const dominantPublisher = data?.topPublishers?.[0]?.name || 'OpenAI';
+  const formatNumber = (num) => {
+    if (!num) return '0';
+    const n = Number(num);
+    if (n >= 1000000000) return (n / 1000000000).toFixed(1) + 'B';
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return n.toLocaleString();
+  };
+
+  const renderGameCard = (game, primaryMetric = 'installs', index = 0) => {
+    const devName = typeof game.developer === 'object' ? (game.developer?.name || 'Unknown') : (game.developer || 'Unknown');
+    const appId = game.appId || game.id || '';
+    return (
+      <Link href={`/app/${encodeURIComponent(appId)}`} key={`${game.id || appId}-${index}`}>
+        <div className={styles.gameCard}>
+          <div className={styles.gameCardHeader}>
+            <img src={game.icon || '/placeholder.png'} alt="" className={styles.gameIcon} />
+            <div className={styles.gameInfo}>
+              <h4 className={styles.gameTitle} title={game.title}>{game.title}</h4>
+              <p className={styles.gameDeveloper}>{devName}</p>
+            </div>
+          </div>
+          
+          <div className={styles.gameMetrics}>
+            <div className={styles.metricBox}>
+              <p className={styles.metricLabel}>Downloads</p>
+              <p className={`${styles.metricValue} ${styles.valGreen}`}>{formatNumber(game.installs)}</p>
+            </div>
+            <div className={styles.metricBox}>
+              {primaryMetric === 'trend' && (
+                <>
+                  <p className={styles.metricLabel}>Trend Score</p>
+                  <p className={`${styles.metricValue} ${styles.valFuchsia}`}>{game.trendScores?.[0]?.trendScore?.toFixed(0) || 0} TS</p>
+                </>
+              )}
+              {primaryMetric === 'growth' && (
+                <>
+                  <p className={styles.metricLabel}>Growth</p>
+                  <p className={`${styles.metricValue} ${styles.valEmerald}`}>+{game.trendScores?.[0]?.growthPercentage?.toFixed(1) || 0}%</p>
+                </>
+              )}
+              {primaryMetric === 'rating' && (
+                <>
+                  <p className={styles.metricLabel}>Rating</p>
+                  <p className={`${styles.metricValue} ${styles.valYellow}`}>★ {game.score?.toFixed(1) || 'N/A'}</p>
+                </>
+              )}
+              {primaryMetric === 'date' && (
+                <>
+                  <p className={styles.metricLabel}>Date</p>
+                  <p className={`${styles.metricValue} ${styles.valIndigo}`}>{new Date(game.releasedAt || game.lastUpdated).toLocaleDateString()}</p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </Link>
+    );
+  };
 
   const tabs = [
     { id: 'trending', label: 'Trending', icon: <Flame size={18} />, badge: 'MOMENTUM' },
@@ -149,6 +220,17 @@ function DashboardContent() {
     { id: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={18} />, badge: 'UPDATES' },
   ];
 
+  const getMetricForTab = (tab) => {
+    switch (tab) {
+      case 'trending': return 'trend';
+      case 'fastestGrowing': return 'growth';
+      case 'dailyRadar': return 'rating';
+      case 'newestGames': return 'date';
+      case 'recentlyUpdated': return 'date';
+      default: return 'installs';
+    }
+  };
+
   return (
     <div className={styles.container}>
       
@@ -157,10 +239,10 @@ function DashboardContent() {
         <div className={styles.heroGlow}></div>
         <div className={styles.heroContent}>
           <h1 className={styles.heroTitle}>
-            Market <span className="gradient-text">Overview</span>
+            Market <span className="gradient-text">Intelligence</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Analyze macro-trends, daily radar tracking, and top publishers across entire categories in real-time.
+            Real-time analytics, daily radar tracking, and deep historical insights for the mobile gaming ecosystem.
           </p>
           <div className={styles.heroActions}>
             <form onSubmit={handleSearch} className={styles.searchForm}>
@@ -193,59 +275,6 @@ function DashboardContent() {
           mode={filters.mode}
         />
 
-        {/* Intelligence Sub-Category Tabs */}
-        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', marginBottom: '20px', paddingBottom: '4px' }}>
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '8px 16px',
-                borderRadius: '100px',
-                background: activeTab === tab.id ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(217, 70, 239, 0.2))' : 'rgba(255, 255, 255, 0.04)',
-                border: activeTab === tab.id ? '1px solid rgba(99, 102, 241, 0.45)' : '1px solid var(--border-subtle)',
-                color: activeTab === tab.id ? '#ffffff' : 'var(--text-secondary)',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                flexShrink: 0
-              }}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* KPI Cards (Clean Market Overview Metrics) */}
-        {!loading && data && activeTab !== 'dailyRadar' && (
-          <div className={styles.kpiRow}>
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiIconWrapper}>
-                <Download size={28} color="var(--accent-cyan)" />
-              </div>
-              <div>
-                <div className={styles.kpiLabel}>24h Downloads (Top 100)</div>
-                <div className={styles.kpiValue}>{totalDownloads > 0 ? totalDownloads.toLocaleString() : '10,000,000+'}</div>
-              </div>
-            </div>
-            
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiIconWrapper}>
-                <Trophy size={28} color="var(--accent-yellow)" />
-              </div>
-              <div>
-                <div className={styles.kpiLabel}>Dominant Publisher</div>
-                <div className={styles.kpiValue}>{dominantPublisher}</div>
-              </div>
-            </div>
-          </div>
-        )}
-
         <div className={styles.bentoLayout}>
           
           {/* Main Content Column */}
@@ -253,10 +282,8 @@ function DashboardContent() {
             
             <div className={styles.contentHeader}>
               <div className={styles.sectionTitleGroup}>
-                {tabs.find(t => t.id === activeTab)?.icon || <Globe size={22} color="var(--accent-indigo)" />}
-                <h2 className={styles.sectionTitle}>
-                  {tabs.find(t => t.id === activeTab)?.label || (filters.mode === 'apps' ? 'Top Apps' : 'Top Games')}
-                </h2>
+                {tabs.find(t => t.id === activeTab)?.icon}
+                <h2 className={styles.sectionTitle}>{tabs.find(t => t.id === activeTab)?.label}</h2>
               </div>
             </div>
 
@@ -273,12 +300,10 @@ function DashboardContent() {
             ) : (
               <div className={styles.cardGrid}>
                 {data.items?.length > 0 ? (
-                  data.items.map((g) => (
-                    <AppCard key={g.id || g.appId} app={g} />
-                  ))
+                  data.items.map((g, idx) => renderGameCard(g, getMetricForTab(activeTab), idx))
                 ) : (
                   <div className={styles.centered} style={{ gridColumn: '1 / -1', minHeight: '200px' }}>
-                    <p className={styles.errorSubtitle}>No items found for this filter selection.</p>
+                    <p className={styles.errorSubtitle}>No items found for this time range.</p>
                   </div>
                 )}
               </div>
@@ -349,6 +374,7 @@ function DashboardContent() {
             )}
 
           </aside>
+
         </div>
       </main>
     </div>
@@ -366,3 +392,4 @@ export default function Home() {
     </Suspense>
   );
 }
+
