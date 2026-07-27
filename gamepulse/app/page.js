@@ -161,56 +161,52 @@ function DashboardContent() {
     return n.toLocaleString();
   };
 
-  const renderGameCard = (game, primaryMetric = 'installs', index = 0) => {
-    const devName = typeof game.developer === 'object' ? (game.developer?.name || 'Unknown') : (game.developer || 'Unknown');
-    const appId = game.appId || game.id || '';
-    return (
-      <Link href={`/app/${encodeURIComponent(appId)}`} key={`${game.id || appId}-${index}`}>
-        <div className={styles.gameCard}>
-          <div className={styles.gameCardHeader}>
-            <img src={game.icon || '/placeholder.png'} alt="" className={styles.gameIcon} />
-            <div className={styles.gameInfo}>
-              <h4 className={styles.gameTitle} title={game.title}>{game.title}</h4>
-              <p className={styles.gameDeveloper}>{devName}</p>
-            </div>
-          </div>
-          
-          <div className={styles.gameMetrics}>
-            <div className={styles.metricBox}>
-              <p className={styles.metricLabel}>Downloads</p>
-              <p className={`${styles.metricValue} ${styles.valGreen}`}>{formatNumber(game.installs)}</p>
-            </div>
-            <div className={styles.metricBox}>
-              {primaryMetric === 'trend' && (
-                <>
-                  <p className={styles.metricLabel}>Trend Score</p>
-                  <p className={`${styles.metricValue} ${styles.valFuchsia}`}>{game.trendScores?.[0]?.trendScore?.toFixed(0) || 0} TS</p>
-                </>
-              )}
-              {primaryMetric === 'growth' && (
-                <>
-                  <p className={styles.metricLabel}>Growth</p>
-                  <p className={`${styles.metricValue} ${styles.valEmerald}`}>+{game.trendScores?.[0]?.growthPercentage?.toFixed(1) || 0}%</p>
-                </>
-              )}
-              {primaryMetric === 'rating' && (
-                <>
-                  <p className={styles.metricLabel}>Rating</p>
-                  <p className={`${styles.metricValue} ${styles.valYellow}`}>★ {game.score?.toFixed(1) || 'N/A'}</p>
-                </>
-              )}
-              {primaryMetric === 'date' && (
-                <>
-                  <p className={styles.metricLabel}>Date</p>
-                  <p className={`${styles.metricValue} ${styles.valIndigo}`}>{new Date(game.releasedAt || game.lastUpdated).toLocaleDateString()}</p>
-                </>
-              )}
-            </div>
+  const renderGameCard = (game, primaryMetric = 'installs', index = 0) => (
+    <Link href={`/app/${game.appId}`} key={`${game.id}-${index}`}>
+      <div className={styles.gameCard}>
+        <div className={styles.gameCardHeader}>
+          <img src={game.icon || '/placeholder.png'} alt="" className={styles.gameIcon} />
+          <div className={styles.gameInfo}>
+            <h4 className={styles.gameTitle} title={game.title}>{game.title}</h4>
+            <p className={styles.gameDeveloper}>{game.developer?.name || 'Unknown'}</p>
           </div>
         </div>
-      </Link>
-    );
-  };
+        
+        <div className={styles.gameMetrics}>
+          <div className={styles.metricBox}>
+            <p className={styles.metricLabel}>Downloads</p>
+            <p className={`${styles.metricValue} ${styles.valGreen}`}>{formatNumber(game.installs)}</p>
+          </div>
+          <div className={styles.metricBox}>
+            {primaryMetric === 'trend' && (
+              <>
+                <p className={styles.metricLabel}>Trend Score</p>
+                <p className={`${styles.metricValue} ${styles.valFuchsia}`}>{game.trendScores?.[0]?.trendScore?.toFixed(0) || 0} TS</p>
+              </>
+            )}
+            {primaryMetric === 'growth' && (
+              <>
+                <p className={styles.metricLabel}>Growth</p>
+                <p className={`${styles.metricValue} ${styles.valEmerald}`}>+{game.trendScores?.[0]?.growthPercentage?.toFixed(1) || 0}%</p>
+              </>
+            )}
+            {primaryMetric === 'rating' && (
+              <>
+                <p className={styles.metricLabel}>Rating</p>
+                <p className={`${styles.metricValue} ${styles.valYellow}`}>★ {game.score?.toFixed(1) || 'N/A'}</p>
+              </>
+            )}
+            {primaryMetric === 'date' && (
+              <>
+                <p className={styles.metricLabel}>Date</p>
+                <p className={`${styles.metricValue} ${styles.valIndigo}`}>{new Date(game.releasedAt || game.lastUpdated).toLocaleDateString()}</p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
 
   const tabs = [
     { id: 'trending', label: 'Trending', icon: <Flame size={18} />, badge: 'MOMENTUM' },
@@ -259,6 +255,10 @@ function DashboardContent() {
               </button>
             </form>
           </div>
+          
+          <div className={styles.modeToggle} style={{display: 'none'}}>
+            {/* Kept hidden just in case, removed visually as it is now in the FilterBar */}
+          </div>
         </div>
       </header>
 
@@ -274,7 +274,7 @@ function DashboardContent() {
           onSelectKeyword={(kw) => setSelectedKeyword(kw)}
           mode={filters.mode}
         />
-
+        
         <div className={styles.bentoLayout}>
           
           {/* Main Content Column */}
@@ -314,67 +314,66 @@ function DashboardContent() {
           {/* Right Sidebar Column */}
           <aside className={styles.sidebarColumn}>
             
-            {/* Top Developers Card */}
             {data?.topDevelopers && (
-              <div className={styles.sidebarCard}>
-                <h3 className={styles.sidebarTitle}>
-                  <UserCircle2 size={18} className="text-emerald-400" />
+              <section className={styles.sidebarSection}>
+                <h2 className={styles.sidebarTitle}>
+                  <UserCircle2 color="var(--accent-cyan)" size={20} />
                   Top Developers
-                </h3>
-                <div className={styles.rankingList}>
-                  {data.topDevelopers.map((dev, idx) => (
-                    <Link href={`/developer/${encodeURIComponent(dev.id)}`} key={dev.id} className={styles.rankingItem}>
-                      <span className={styles.rankBadge}>{idx + 1}</span>
-                      <div className={styles.itemMeta}>
-                        <p className={styles.itemName}>{dev.name}</p>
-                        <p className={styles.itemSub}>{dev._count?.games || 0} Apps listed</p>
+                </h2>
+                <div>
+                  {data.topDevelopers.map((dev, i) => (
+                    <Link href={`/developer/${dev.id}`} key={dev.id}>
+                      <div className={styles.listRow}>
+                        <span className={styles.listRank}>{i + 1}</span>
+                        <span className={styles.listName}>{dev.name}</span>
+                        <span className={`${styles.listStat} ${styles.statBlue}`}>{dev._count.games} Games</span>
                       </div>
                     </Link>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* Top Publishers Card */}
             {data?.topPublishers && (
-              <div className={styles.sidebarCard}>
-                <h3 className={styles.sidebarTitle}>
-                  <Building2 size={18} className="text-indigo-400" />
+              <section className={styles.sidebarSection}>
+                <h2 className={styles.sidebarTitle}>
+                  <Building2 color="var(--accent-fuchsia)" size={20} />
                   Top Publishers
-                </h3>
-                <div className={styles.rankingList}>
-                  {data.topPublishers.map((pub, idx) => (
-                    <Link href={`/publisher/${encodeURIComponent(pub.id)}`} key={pub.id} className={styles.rankingItem}>
-                      <span className={styles.rankBadge}>{idx + 1}</span>
-                      <div className={styles.itemMeta}>
-                        <p className={styles.itemName}>{pub.name}</p>
-                        <p className={styles.itemSub}>{pub._count?.games || 0} Published</p>
+                </h2>
+                <div>
+                  {data.topPublishers.map((pub, i) => (
+                    <Link href={`/publisher/${encodeURIComponent(pub.name)}`} key={pub.id}>
+                      <div className={styles.listRow}>
+                        <span className={styles.listRank}>{i + 1}</span>
+                        <span className={styles.listName}>{pub.name}</span>
+                        <span className={`${styles.listStat} ${styles.statPurple}`}>{pub._count.games} Titles</span>
                       </div>
                     </Link>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* Popular Genres Card */}
             {data?.popularCategories && (
-              <div className={styles.sidebarCard}>
-                <h3 className={styles.sidebarTitle}>
-                  <Hash size={18} className="text-cyan-400" />
+              <section className={styles.sidebarSection}>
+                <h2 className={styles.sidebarTitle}>
+                  <Hash color="var(--accent-indigo)" size={20} />
                   Popular Genres
-                </h3>
-                <div className={styles.genreTags}>
-                  {data.popularCategories.map((cat) => (
-                    <span key={cat.genre} className={styles.genreTag}>
-                      {cat.genre}
-                    </span>
+                </h2>
+                <div className={styles.tagsContainer}>
+                  {data.popularCategories.map(cat => (
+                    <Link href={`/search?genre=${encodeURIComponent(cat.genre)}`} key={cat.genre}>
+                      <div className={styles.tag}>
+                        <span>{cat.genre}</span>
+                        <span className={styles.tagCount}>{cat._count.genre}</span>
+                      </div>
+                    </Link>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
           </aside>
-
         </div>
       </main>
     </div>
@@ -384,7 +383,7 @@ function DashboardContent() {
 export default function Home() {
   return (
     <Suspense fallback={
-      <div style={{ padding: '60px', textAlign: 'center' }}>
+      <div className={styles.centered} style={{ minHeight: '100vh' }}>
         <div className="spinner"></div>
       </div>
     }>
@@ -392,4 +391,3 @@ export default function Home() {
     </Suspense>
   );
 }
-
