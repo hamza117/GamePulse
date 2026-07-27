@@ -1,18 +1,15 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
-import { Globe, DollarSign, Download, Trophy } from 'lucide-react';
+import { Globe, Download, Trophy } from 'lucide-react';
 import AppCard from '@/components/AppCard';
 import styles from './Market.module.css';
-
-const COLORS = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
 export default function MarketOverview() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
-  const [category, setCategory] = useState('ALL');
+  const [category, setCategory] = useState('GAME');
   
   useEffect(() => {
     fetchMarketData();
@@ -40,7 +37,7 @@ export default function MarketOverview() {
             <Globe size={48} color="var(--accent-indigo)" /> Market Overview
           </h1>
           <p className={styles.heroSubtitle}>
-            Analyze macro-trends, total revenue, and top publishers across entire categories in real-time.
+            Analyze macro-trends, total downloads, and top publishers across entire categories in real-time.
           </p>
         </div>
       </header>
@@ -48,15 +45,11 @@ export default function MarketOverview() {
       <div className={styles.selectWrapper}>
         <div className={styles.modeToggle}>
           <button 
-            className={`${styles.modeToggleBtn} ${category === 'ALL' ? styles.modeToggleBtnActive : ''}`} 
-            onClick={() => setCategory('ALL')}
-          >All</button>
-          <button 
-            className={`${styles.modeToggleBtn} ${category === 'GAME' ? styles.modeToggleBtnActive : ''}`} 
+            className={`${styles.modeToggleBtn} ${category === 'GAME' || category.startsWith('GAME_') ? styles.modeToggleBtnActive : ''}`} 
             onClick={() => setCategory('GAME')}
           >Games</button>
           <button 
-            className={`${styles.modeToggleBtn} ${category === 'APPLICATION' ? styles.modeToggleBtnActive : ''}`} 
+            className={`${styles.modeToggleBtn} ${category === 'APPLICATION' || (category !== 'GAME' && !category.startsWith('GAME_')) ? styles.modeToggleBtnActive : ''}`} 
             onClick={() => setCategory('APPLICATION')}
           >Apps</button>
         </div>
@@ -66,7 +59,6 @@ export default function MarketOverview() {
           onChange={(e) => setCategory(e.target.value)}
           className={styles.categorySelect}
         >
-          <option value="ALL">All Categories</option>
           <option disabled>─── Games ───</option>
           <option value="GAME">All Games</option>
           <option value="GAME_ACTION">Action</option>
@@ -94,14 +86,6 @@ export default function MarketOverview() {
           <div className={styles.kpiGrid}>
             <div className={styles.kpiCard}>
               <div className={styles.kpiIconWrapper}>
-                <DollarSign size={32} color="var(--accent-emerald)" />
-              </div>
-              <div className={styles.kpiLabel}>Est. Monthly Revenue</div>
-              <div className={styles.kpiValue}>${data.totalRevenue.toLocaleString()}</div>
-            </div>
-            
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiIconWrapper}>
                 <Download size={32} color="var(--accent-cyan)" />
               </div>
               <div className={styles.kpiLabel}>24h Downloads (Top 100)</div>
@@ -116,36 +100,6 @@ export default function MarketOverview() {
               <div className={styles.kpiValue} title={data.topPublishers[0]?.name || 'N/A'}>
                 {data.topPublishers[0]?.name || 'N/A'}
               </div>
-            </div>
-          </div>
-
-          <div className={styles.chartCard}>
-            <h3 className={styles.chartTitle}>Revenue Market Share (Top Publishers)</h3>
-            <div className={styles.chartContainer}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie 
-                    data={data.topPublishers} 
-                    dataKey="revenue" 
-                    nameKey="name" 
-                    cx="50%" 
-                    cy="50%" 
-                    outerRadius={140} 
-                    innerRadius={80}
-                    paddingAngle={2}
-                    label
-                  >
-                    {data.topPublishers.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    formatter={(val) => `$${val.toLocaleString()}`} 
-                    contentStyle={{ background: 'var(--bg-panel)', border: '1px solid var(--border-subtle)', borderRadius: '12px' }} 
-                  />
-                  <Legend verticalAlign="bottom" height={36}/>
-                </PieChart>
-              </ResponsiveContainer>
             </div>
           </div>
 
