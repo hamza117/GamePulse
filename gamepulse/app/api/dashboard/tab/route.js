@@ -22,7 +22,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
     const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_v10:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_v11:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
 
     // 1. Build Base Where Clause
     const baseWhere = { deletedAt: null };
@@ -272,9 +272,9 @@ export async function GET(request) {
         const formattedDate = `${month} ${dayNum}${getOrdinal(dayNum)}, ${year}`;
         const dateKey = targetDate.toISOString().split('T')[0];
 
-        // Start and End of the 24-hour target date
-        const dayStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
-        const dayEnd = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
+        // Start and End of the 24-hour target date using UTC
+        const dayStart = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 0, 0, 0, 0));
+        const dayEnd = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 23, 59, 59, 999));
 
         // Query database for games active/updated/released on or as of this target date
         let dayGamesRaw = await prisma.game.findMany({
