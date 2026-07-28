@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { calculateEstimatedRevenue } from '@/lib/historyService';
+import { ensureDatabaseSeeded } from '@/lib/autoSeed';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
   try {
+    await ensureDatabaseSeeded(prisma);
     const { searchParams } = new URL(request.url);
 
     // Extract all 28+ filter parameters
