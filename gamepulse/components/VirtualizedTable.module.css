@@ -1,0 +1,121 @@
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--bg-surface-elevated, rgba(15, 23, 42, 0.6));
+  backdrop-filter: blur(12px);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.th {
+  position: sticky;
+  top: 0;
+  background: rgba(15, 23, 42, 0.95);
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 10;
+  backdrop-filter: blur(12px);
+  user-select: none;
+}
+
+[data-theme='light'] .th {
+  background: rgba(248, 250, 252, 0.95);
+  color: #64748b;
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+.tr {
+  transition: background 0.2s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+
+.tr:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme='light'] .tr:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.td {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-primary, #ffffff);
+  vertical-align: middle;
+}
+
+.gameCell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-primary, #ffffff);
+}
+
+.dev {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.metricPositive {
+  color: #34d399;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.metricNeutral {
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.metricNegative {
+  color: #f87171;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.breakoutBadge {
+  background: linear-gradient(135deg, #f43f5e 0%, #ef4444 100%);
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+}

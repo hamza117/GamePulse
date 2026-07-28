@@ -56,6 +56,7 @@ async function processJobs() {
       
     } else if (job.type === 'SNAPSHOT_GAME') {
       const app = await gplay.app({ appId: payload.appId });
+      const { recordGameHistorySnapshot } = require('../lib/historyService');
       await prisma.snapshot.create({
         data: {
           gameId: payload.gameId,
@@ -66,6 +67,26 @@ async function processJobs() {
           updateDate: app.updated ? new Date(app.updated) : null,
         }
       });
+      await recordGameHistorySnapshot({
+        packageName: app.appId,
+        gameName: app.title,
+        developer: app.developer || null,
+        publisher: app.developer || null,
+        genre: app.genre || null,
+        store: 'Google Play',
+        country: 'US',
+        collectionDate: new Date(),
+        estimatedDownloads: app.maxInstalls || app.minInstalls || null,
+        rating: app.score ? parseFloat(app.score) : null,
+        reviewCount: app.reviews ? BigInt(app.reviews) : null,
+        ratingCount: app.ratings ? BigInt(app.ratings) : null,
+        price: app.price || 0,
+        lastUpdated: app.updated ? new Date(app.updated) : null,
+        releaseDate: app.released ? new Date(app.released) : null,
+        version: app.version || null,
+        iconUrl: app.icon || null,
+        bannerUrl: app.headerImage || null
+      }, prisma);
       
     } else if (job.type === 'IMAGE_DOWNLOAD') {
       // Stub: Use fetch/axios to download and save to /public/images
@@ -84,76 +105,19 @@ async function processJobs() {
       console.log(`[COUNTRY UPDATER] Syncing country specific ranks...`);
       
     } else if (job.type === 'CALCULATE_TRENDS') {
-      const { gameId } = payload;
-      console.log(`[TREND ENGINE] Calculating trends for ${gameId}...`);
+      const { gameId, appId } = payload;
+      console.log(`[TREND ENGINE] Calculating trends for ${appId || gameId}...`);
       
-      const now = new Date();
-      const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-      // Get latest snapshot
-      const latest = await prisma.snapshot.findFirst({
-        where: { gameId },
-        orderBy: { timestamp: 'desc' }
-      });
-
-      if (latest) {
-        // Get historical snapshots closest to target times
-        const snap24h = await prisma.snapshot.findFirst({
-          where: { gameId, timestamp: { lte: oneDayAgo } },
-          orderBy: { timestamp: 'desc' }
-        });
-
-        const snap7d = await prisma.snapshot.findFirst({
-          where: { gameId, timestamp: { lte: sevenDaysAgo } },
-          orderBy: { timestamp: 'desc' }
-        });
-
-        const snap30d = await prisma.snapshot.findFirst({
-          where: { gameId, timestamp: { lte: thirtyDaysAgo } },
-          orderBy: { timestamp: 'desc' }
-        });
-
-        const dailyGrowth = snap24h && latest.downloads !== null && snap24h.downloads !== null
-          ? latest.downloads - snap24h.downloads : null;
-          
-        const weeklyGrowth = snap7d && latest.downloads !== null && snap7d.downloads !== null
-          ? latest.downloads - snap7d.downloads : null;
-
-        const monthlyGrowth = snap30d && latest.downloads !== null && snap30d.downloads !== null
-          ? latest.downloads - snap30d.downloads : null;
-
-        const growthPercentage = snap24h && snap24h.downloads > 0 && dailyGrowth !== null
-          ? (Number(dailyGrowth) / Number(snap24h.downloads)) * 100 : null;
-
-        const installVelocity = dailyGrowth !== null ? Number(dailyGrowth) / 24 : null;
-        
-        const reviewVelocity = snap24h && latest.reviewCount !== null && snap24h.reviewCount !== null
-          ? Number(latest.reviewCount - snap24h.reviewCount) / 24 : null;
-
-        const ratingVelocity = snap24h && latest.rating !== null && snap24h.rating !== null
-          ? (latest.rating - snap24h.rating) / 24 : null;
-
-        // Calculate a base trend score heavily weighted on daily install velocity and review velocity
-        let trendScore = 0;
-        if (installVelocity !== null && installVelocity > 0) trendScore += installVelocity * 0.5;
-        if (reviewVelocity !== null && reviewVelocity > 0) trendScore += reviewVelocity * 2.0;
-        if (ratingVelocity !== null && ratingVelocity > 0) trendScore += ratingVelocity * 100.0;
-
-        await prisma.trendScore.create({
-          data: {
-            gameId,
-            dailyGrowth,
-            weeklyGrowth,
-            monthlyGrowth,
-            growthPercentage,
-            installVelocity,
-            reviewVelocity,
-            ratingVelocity,
-            trendScore
-          }
-        });
+      const { calculateTrendScoreForGame } = require('../lib/trendEngine');
+      
+      let targetPkg = appId;
+      if (!targetPkg && gameId) {
+        const game = await prisma.game.findUnique({ where: { id: gameId }, select: { appId: true } });
+        if (game) targetPkg = game.appId;
+      }
+      
+      if (targetPkg) {
+        await calculateTrendScoreForGame(targetPkg, new Date(), prisma);
       }
       
     } else if (job.type === 'GENERATE_RANKINGS') {

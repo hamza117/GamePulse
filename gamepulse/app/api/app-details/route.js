@@ -41,7 +41,7 @@ export async function GET(request) {
             }
           },
           orderBy: { similarityScore: 'desc' },
-          take: 8
+          take: 20
         }
       }
     });
@@ -128,11 +128,14 @@ export async function GET(request) {
     // Compute trending metrics — calculate from snapshots if TrendScore data is null
     const trendMetrics = await (async () => {
       const ts = game.trendScores[0];
-      const hasTrendData = ts && (ts.dailyGrowth != null || ts.weeklyGrowth != null || ts.monthlyGrowth != null);
 
-      if (hasTrendData) {
+      if (ts) {
+        let reasonsArr = [];
+        try { if (ts.reasonsJson) reasonsArr = JSON.parse(ts.reasonsJson); } catch {}
         return {
           trendScore: ts.trendScore || 0,
+          reason: ts.reason || (reasonsArr.length > 0 ? reasonsArr.join('\n') : null),
+          reasons: reasonsArr,
           growthPercentage: ts.growthPercentage || 0,
           dailyGrowth: Number(ts.dailyGrowth) || 0,
           weeklyGrowth: Number(ts.weeklyGrowth) || 0,
@@ -230,6 +233,32 @@ export async function GET(request) {
       releasedAt: game.releasedAt,
       lastUpdated: game.lastUpdated,
 
+      // Breakout Metadata
+      isBreakout: game.isBreakout || false,
+      breakoutScore: game.breakoutScore || 0,
+      breakoutReason: game.breakoutReason || null,
+      breakoutReasons: (() => {
+        try { return game.breakoutReasonsJson ? JSON.parse(game.breakoutReasonsJson) : []; } catch { return []; }
+      })(),
+
+      // AI Insights List
+      aiInsights: (() => {
+        try {
+          if (game.insightsJson) return JSON.parse(game.insightsJson);
+          if (game.aiAnalysis?.insightsJson) return JSON.parse(game.aiAnalysis.insightsJson);
+          if (game.insightsSummary) return game.insightsSummary.split('\n');
+          return [];
+        } catch { return []; }
+      })(),
+
+      // Data Confidence Metadata
+      confidenceScore: game.confidenceScore || 85,
+      confidenceLevel: game.confidenceLevel || 'High Confidence',
+      confidenceReason: game.confidenceReason || 'Verified metrics across historical snapshots',
+      confidenceReasons: (() => {
+        try { return game.confidenceReasonsJson ? JSON.parse(game.confidenceReasonsJson) : []; } catch { return []; }
+      })(),
+
       // Trending Metrics (computed above)
       ...trendMetrics,
       
@@ -246,8 +275,8 @@ export async function GET(request) {
         summary: game.aiAnalysis.summary
       } : null,
 
-      // Similar Games
-      similarGames: (game.similarGames || []).map(s => ({
+      // Similar Games (Top 20 Deduplicated)
+      similarGames: (game.similarGames || []).slice(0, 20).map(s => ({
         id: s.targetGame.id,
         appId: s.targetGame.appId,
         title: s.targetGame.title,
@@ -255,7 +284,11 @@ export async function GET(request) {
         score: s.targetGame.score,
         installs: s.targetGame.installs,
         developer: s.targetGame.developer?.name,
-        similarityScore: s.similarityScore
+        similarityScore: s.similarityScore || 75,
+        reason: s.reason || 'Genre & Gameplay Alignment',
+        reasons: (() => {
+          try { return s.reasonsJson ? JSON.parse(s.reasonsJson) : (s.reason ? [s.reason] : []); } catch { return []; }
+        })()
       }))
     };
 

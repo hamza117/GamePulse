@@ -1,319 +1,318 @@
-"use strict";
-"use client";
+'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Search, SlidersHorizontal, Share2, RotateCcw, Zap, Flame, DollarSign, Download, Star, Sparkles, Check } from 'lucide-react';
 import styles from './FilterBar.module.css';
 
-const GAME_CATEGORIES = [
-  "All Games", "Action", "Adventure", "Arcade", "Board", "Card", 
-  "Casual", "Educational", "Hypercasual", "Music", "Puzzle", "Racing", 
-  "Roblox Style", "Role Playing", "Simulation", "Sports", "Strategy", "Trivia", "Word"
-];
+export default function FilterBar({ onFilterChange }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-const APP_CATEGORIES = [
-  "All Apps", "Art & Design", "Auto & Vehicles", "Beauty", "Books & Reference",
-  "Business", "Comics", "Communication", "Education", "Entertainment", "Events",
-  "Finance", "Food & Drink", "Health & Fitness", "House & Home", "Lifestyle",
-  "Maps & Navigation", "Medical", "Music & Audio", "News & Magazines", "Parenting",
-  "Personalization", "Photography", "Productivity", "Shopping", "Social", "Sports",
-  "Tools", "Travel & Local", "Video Players & Editors", "Weather"
-];
+  // State for all 28+ filters
+  const [filters, setFilters] = useState({
+    keyword: '',
+    released: '',      // 'today', 'week', 'month'
+    updated: '',       // 'today', 'week'
+    isBreakout: '',    // 'true'
+    sortBy: 'trending',// 'trending', 'revenue', 'downloads', 'growth', 'highestRated', 'lowestRated', 'highestReviews', 'lowestReviews', 'breakoutScore'
+    genre: 'All',
+    subGenre: 'All',
+    country: 'ALL',
+    developer: 'All',
+    publisher: 'All',
+    priceType: 'all',  // 'free', 'paid'
+    minPrice: '',
+    maxPrice: '',
+    containsAds: '',   // 'true'
+    containsIAP: '',   // 'true'
+    gameplay: '',      // 'offline', 'online'
+    earlyAccess: ''    // 'true'
+  });
 
-const ALL_CATEGORIES = [
-  "All", "Action", "Adventure", "Arcade", "Art & Design", "Auto & Vehicles", "Beauty",
-  "Board", "Books & Reference", "Business", "Card", "Casual", "Comics", "Communication",
-  "Education", "Educational", "Entertainment", "Events", "Finance", "Food & Drink",
-  "Health & Fitness", "House & Home", "Hypercasual", "Lifestyle", "Maps & Navigation",
-  "Medical", "Music", "Music & Audio", "News & Magazines", "Parenting", "Personalization",
-  "Photography", "Productivity", "Puzzle", "Racing", "Roblox Style", "Role Playing", "Shopping",
-  "Simulation", "Social", "Sports", "Strategy", "Tools", "Travel & Local", "Trivia",
-  "Video Players & Editors", "Weather", "Word"
-];
+  const [showDrawer, setShowDrawer] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-const COUNTRIES = [
-  { code: 'global', name: 'Global' },
-  { code: 'pk', name: 'Pakistan' },
-  { code: 'us', name: 'United States' },
-  { code: 'gb', name: 'United Kingdom' },
-  { code: 'de', name: 'Germany' },
-  { code: 'jp', name: 'Japan' },
-  { code: 'br', name: 'Brazil' },
-  { code: 'in', name: 'India' },
-  { code: 'ae', name: 'United Arab Emirates' },
-  { code: 'sa', name: 'Saudi Arabia' },
-  { code: 'eg', name: 'Egypt' },
-  { code: 'tr', name: 'Turkey' },
-  { code: 'vn', name: 'Vietnam' },
-  { code: 'kr', name: 'South Korea' },
-  { code: 'fr', name: 'France' },
-  { code: 'ca', name: 'Canada' },
-  { code: 'au', name: 'Australia' },
-  { code: 'sg', name: 'Singapore' },
-  { code: 'my', name: 'Malaysia' },
-  { code: 'mx', name: 'Mexico' },
-  { code: 'es', name: 'Spain' },
-  { code: 'it', name: 'Italy' },
-  { code: 'id', name: 'Indonesia' },
-  { code: 'th', name: 'Thailand' },
-  { code: 'ph', name: 'Philippines' },
-  { code: 'nl', name: 'Netherlands' },
-  { code: 'pl', name: 'Poland' },
-  { code: 'se', name: 'Sweden' },
-  { code: 'no', name: 'Norway' },
-  { code: 'dk', name: 'Denmark' },
-  { code: 'fi', name: 'Finland' },
-  { code: 'ch', name: 'Switzerland' },
-  { code: 'at', name: 'Austria' },
-  { code: 'be', name: 'Belgium' },
-  { code: 'pt', name: 'Portugal' },
-  { code: 'ng', name: 'Nigeria' },
-  { code: 'za', name: 'South Africa' },
-  { code: 'ar', name: 'Argentina' },
-  { code: 'co', name: 'Colombia' },
-  { code: 'tw', name: 'Taiwan' },
-  { code: 'hk', name: 'Hong Kong' }
-];
-
-export default function FilterBar({ onApply, totalItems = 0, initialFilters }) {
-  const [store, setStore] = useState(initialFilters?.store || 'playstore');
-  const [mode, setMode] = useState(initialFilters?.mode || 'games');
-  const [category, setCategory] = useState(initialFilters?.category || 'All Games');
-  const [country, setCountry] = useState(initialFilters?.country || 'global');
-  const [range, setRange] = useState(initialFilters?.range || '30d');
-  
-  // Custom range
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
-
-  // Dropdown states
-  const [openDropdown, setOpenDropdown] = useState(null);
-  const filterBarRef = useRef(null);
-
+  // Initialize filters from URL or localStorage on mount
   useEffect(() => {
-    function handleClickOutside(event) {
-      if (filterBarRef.current && !filterBarRef.current.contains(event.target)) {
-        setOpenDropdown(null);
-      }
+    const paramsObj = {};
+    searchParams.forEach((val, key) => {
+      paramsObj[key] = val;
+    });
+
+    let initialFilters = { ...filters };
+
+    // Check if URL has filters
+    if (Object.keys(paramsObj).length > 0) {
+      initialFilters = { ...initialFilters, ...paramsObj };
+    } else {
+      // Fallback to localStorage memory
+      try {
+        const saved = localStorage.getItem('gamepulse_filters');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          initialFilters = { ...initialFilters, ...parsed };
+        }
+      } catch (e) { /* ignore */ }
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+
+    setFilters(initialFilters);
+    if (onFilterChange) onFilterChange(initialFilters);
   }, []);
 
-  // Auto-apply: fire onApply whenever any filter value changes
-  const applyFilters = (overrides = {}) => {
-    setOpenDropdown(null);
-    const newFilters = {
-      store,
-      mode,
-      category,
-      country,
-      range,
-      customStart,
-      customEnd,
-      ...overrides
+  // Update URL & localStorage whenever filters change
+  const applyFilters = useCallback((newFilters) => {
+    setFilters(newFilters);
+
+    // Save to localStorage memory
+    try {
+      localStorage.setItem('gamepulse_filters', JSON.stringify(newFilters));
+    } catch (e) { /* ignore */ }
+
+    // Build URL Query String
+    const params = new URLSearchParams();
+    Object.entries(newFilters).forEach(([key, value]) => {
+      if (value && value !== 'All' && value !== 'ALL' && value !== 'all') {
+        params.set(key, value);
+      }
+    });
+
+    const queryString = params.toString();
+    const newUrl = queryString ? `/?${queryString}` : '/';
+    router.push(newUrl, { scroll: false });
+
+    if (onFilterChange) {
+      onFilterChange(newFilters);
+    }
+  }, [router, onFilterChange]);
+
+  const toggleChip = (key, val) => {
+    const nextVal = filters[key] === val ? '' : val;
+    applyFilters({ ...filters, [key]: nextVal });
+  };
+
+  const handleSelectChange = (key, val) => {
+    applyFilters({ ...filters, [key]: val });
+  };
+
+  const clearAllFilters = () => {
+    const reset = {
+      keyword: '',
+      released: '',
+      updated: '',
+      isBreakout: '',
+      sortBy: 'trending',
+      genre: 'All',
+      subGenre: 'All',
+      country: 'ALL',
+      developer: 'All',
+      publisher: 'All',
+      priceType: 'all',
+      minPrice: '',
+      maxPrice: '',
+      containsAds: '',
+      containsIAP: '',
+      gameplay: '',
+      earlyAccess: ''
     };
-    onApply(newFilters);
+    applyFilters(reset);
   };
 
-  const handleApply = () => {
-    applyFilters();
-  };
-
-  const DEFAULTS = { store: 'playstore', mode: 'games', category: 'All Games', country: 'global', range: '30d' };
-
-  const isFiltersModified = store !== DEFAULTS.store || mode !== DEFAULTS.mode || category !== DEFAULTS.category || country !== DEFAULTS.country || range !== DEFAULTS.range;
-
-  const handleReset = () => {
-    setStore(DEFAULTS.store);
-    setMode(DEFAULTS.mode);
-    setCategory(DEFAULTS.category);
-    setCountry(DEFAULTS.country);
-    setRange(DEFAULTS.range);
-    setCustomStart('');
-    setCustomEnd('');
-    setOpenDropdown(null);
-    onApply({ ...DEFAULTS, customStart: '', customEnd: '' });
-  };
-
-  const getRangeLabel = () => {
-    switch(range) {
-      case '1d': return 'Yesterday';
-      case '7d': return 'Last 7 days';
-      case '30d': return 'Last 30 days';
-      case 'this_month': return 'This month';
-      case 'last_month': return 'Last month';
-      case 'all': return 'All Time';
-      case 'custom': return 'Custom';
-      default: return 'Date Range';
+  const copyShareableUrl = () => {
+    if (typeof window !== 'undefined') {
+      navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
-  const getCountryName = (code) => {
-    return COUNTRIES.find(c => c.code === code)?.name || 'United States';
-  };
+  // Preset Filter Chips definitions
+  const chips = [
+    { label: '🔥 Trending', key: 'sortBy', val: 'trending' },
+    { label: '⚡ Breakout', key: 'isBreakout', val: 'true' },
+    { label: '🚀 Released Today', key: 'released', val: 'today' },
+    { label: '📅 Released This Week', key: 'released', val: 'week' },
+    { label: '🗓️ Released This Month', key: 'released', val: 'month' },
+    { label: '🔄 Updated Today', key: 'updated', val: 'today' },
+    { label: '🔄 Updated This Week', key: 'updated', val: 'week' },
+    { label: '💰 Top Revenue', key: 'sortBy', val: 'revenue' },
+    { label: '📥 Top Downloads', key: 'sortBy', val: 'downloads' },
+    { label: '📈 Fastest Growth', key: 'sortBy', val: 'growth' },
+    { label: '⭐ Highest Rated', key: 'sortBy', val: 'highestRated' },
+    { label: '⭐ Lowest Rated', key: 'sortBy', val: 'lowestRated' },
+    { label: '💬 Highest Reviews', key: 'sortBy', val: 'highestReviews' },
+    { label: '💬 Lowest Reviews', key: 'sortBy', val: 'lowestReviews' },
+    { label: '🎁 Free', key: 'priceType', val: 'free' },
+    { label: '💎 Paid', key: 'priceType', val: 'paid' },
+    { label: '📺 Contains Ads', key: 'containsAds', val: 'true' },
+    { label: '💳 Contains IAP', key: 'containsIAP', val: 'true' },
+    { label: '🔌 Offline', key: 'gameplay', val: 'offline' },
+    { label: '🌐 Online', key: 'gameplay', val: 'online' },
+    { label: '🎮 Early Access', key: 'earlyAccess', val: 'true' }
+  ];
+
+  // Active filter count calculation
+  const activeCount = Object.entries(filters).filter(([k, v]) => {
+    if (k === 'sortBy' && v === 'trending') return false;
+    return v && v !== 'All' && v !== 'ALL' && v !== 'all';
+  }).length;
 
   return (
-    <div className={styles.filterBarContainer} ref={filterBarRef}>
-      <span className={styles.filtersLabel}>FILTERS</span>
-      
-      {/* Store Dropdown */}
-      <div className={styles.dropdownContainer}>
-        <button 
-          className={styles.dropdownTrigger}
-          onClick={() => setOpenDropdown(openDropdown === 'store' ? null : 'store')}
-        >
-          <span className={styles.iconStore}>
-            {/* Play store icon SVG simplified */}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style={{marginRight: '6px'}}>
-              <path d="M4 3.5L20 12L4 20.5V3.5Z" fill="#34A853" />
-              <path d="M4 3.5L12 12L4 20.5" fill="#4285F4" />
-              <path d="M4 3.5L20 12L12 12" fill="#FBBC04" />
-              <path d="M4 20.5L20 12L12 12" fill="#EA4335" />
-            </svg>
-          </span>
-          Google Play
-          <ChevronDown className={styles.chevron} />
-        </button>
-      </div>
-
-      {/* Mode Dropdown */}
-      <div className={styles.dropdownContainer}>
-        <button 
-          className={`${styles.dropdownTrigger} ${openDropdown === 'mode' ? styles.dropdownTriggerActive : ''}`}
-          onClick={() => setOpenDropdown(openDropdown === 'mode' ? null : 'mode')}
-        >
-          {mode === 'games' ? 'Games' : mode === 'apps' ? 'Apps' : 'All'}
-          <ChevronDown className={styles.chevron} />
-        </button>
-        {openDropdown === 'mode' && (
-          <div className={styles.dropdownMenu}>
-            <button className={`${styles.menuItem} ${mode === 'all' ? styles.menuItemActive : ''}`} onClick={() => { setMode('all'); setCategory('All'); setOpenDropdown(null); }}>All</button>
-            <button className={`${styles.menuItem} ${mode === 'games' ? styles.menuItemActive : ''}`} onClick={() => { setMode('games'); setCategory('All Games'); setOpenDropdown(null); }}>Games</button>
-            <button className={`${styles.menuItem} ${mode === 'apps' ? styles.menuItemActive : ''}`} onClick={() => { setMode('apps'); setCategory('All Apps'); setOpenDropdown(null); }}>Apps</button>
-          </div>
-        )}
-      </div>
-
-      {/* Category Dropdown */}
-      <div className={styles.dropdownContainer}>
-        <button 
-          className={`${styles.dropdownTrigger} ${openDropdown === 'category' ? styles.dropdownTriggerActive : ''}`}
-          onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
-        >
-          {category}
-          <ChevronDown className={styles.chevron} />
-        </button>
-        {openDropdown === 'category' && (
-          <div className={styles.dropdownMenu}>
-            {(mode === 'games' ? GAME_CATEGORIES : mode === 'apps' ? APP_CATEGORIES : ALL_CATEGORIES).map(cat => (
-              <button 
-                key={cat} 
-                className={`${styles.menuItem} ${category === cat ? styles.menuItemActive : ''}`}
-                onClick={() => { setCategory(cat); setOpenDropdown(null); }}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Country Dropdown */}
-      <div className={styles.dropdownContainer}>
-        <button 
-          className={`${styles.dropdownTrigger} ${openDropdown === 'country' ? styles.dropdownTriggerActive : ''}`}
-          onClick={() => setOpenDropdown(openDropdown === 'country' ? null : 'country')}
-        >
-          <span className={styles.countryCode}>{country}</span> {getCountryName(country)}
-          <ChevronDown className={styles.chevron} />
-        </button>
-        {openDropdown === 'country' && (
-          <div className={styles.dropdownMenu} style={{minWidth: '220px'}}>
-            {COUNTRIES.map(c => (
-              <button 
-                key={c.code} 
-                className={`${styles.menuItem} ${country === c.code ? styles.menuItemActive : ''}`}
-                onClick={() => { setCountry(c.code); setOpenDropdown(null); }}
-              >
-                <span className={styles.countryCode}>{c.code}</span> {c.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Date Navigation */}
-      <div className={styles.dateNavBtns}>
-        <button className={styles.dateNavBtn}><ChevronLeft size={16} /></button>
-        
-        {/* Date Range Dropdown */}
-        <div className={styles.dropdownContainer}>
-          <button 
-            className={`${styles.dropdownTrigger} ${openDropdown === 'date' ? styles.dropdownTriggerActive : ''}`}
-            onClick={() => setOpenDropdown(openDropdown === 'date' ? null : 'date')}
-            style={{ borderRadius: '4px' }}
-          >
-            {getRangeLabel()}
-            <ChevronDown className={styles.chevron} />
-          </button>
-          {openDropdown === 'date' && (
-            <div className={styles.dateRangePicker}>
-              <div className={styles.dateSectionTitle}>QUICK RANGES</div>
-              <div className={styles.quickRanges}>
-                <button className={`${styles.quickRangeBtn} ${range === '1d' ? styles.quickRangeBtnActive : ''}`} onClick={() => setRange('1d')}>Yesterday</button>
-                <button className={`${styles.quickRangeBtn} ${range === '7d' ? styles.quickRangeBtnActive : ''}`} onClick={() => setRange('7d')}>Last 7 days</button>
-                <button className={`${styles.quickRangeBtn} ${range === '30d' ? styles.quickRangeBtnActive : ''}`} onClick={() => setRange('30d')}>Last 30 days</button>
-                <button className={`${styles.quickRangeBtn} ${range === 'this_month' ? styles.quickRangeBtnActive : ''}`} onClick={() => setRange('this_month')}>This month</button>
-                <button className={`${styles.quickRangeBtn} ${range === 'last_month' ? styles.quickRangeBtnActive : ''}`} onClick={() => setRange('last_month')}>Last month</button>
-                <button className={`${styles.quickRangeBtn} ${range === 'all' ? styles.quickRangeBtnActive : ''}`} onClick={() => setRange('all')}>All Time</button>
-              </div>
-
-              <div className={styles.dateSectionTitle}>CUSTOM RANGE</div>
-              <div className={styles.customRangeInputs}>
-                <div className={styles.inputGroup}>
-                  <label className={styles.inputLabel}>Start</label>
-                  <input 
-                    type="date" 
-                    className={styles.dateInput} 
-                    value={customStart}
-                    onChange={(e) => { setCustomStart(e.target.value); setRange('custom'); }}
-                  />
-                </div>
-                <div className={styles.inputGroup}>
-                  <label className={styles.inputLabel}>End</label>
-                  <input 
-                    type="date" 
-                    className={styles.dateInput} 
-                    value={customEnd}
-                    onChange={(e) => { setCustomEnd(e.target.value); setRange('custom'); }}
-                  />
-                </div>
-              </div>
-
-              <div className={styles.dateActions}>
-                <button className={styles.btnText} onClick={() => { setRange('30d'); setCustomStart(''); setCustomEnd(''); }}>Clear</button>
-                <button className={styles.btnSecondary} onClick={() => setOpenDropdown(null)}>Close</button>
-                <button className={styles.btnPrimary} onClick={() => { setOpenDropdown(null); handleApply(); }}>Apply</button>
-              </div>
-            </div>
-          )}
+    <div className={styles.filterContainer}>
+      {/* Top Bar (Search + Controls) */}
+      <div className={styles.topRow}>
+        <div className={styles.searchBox}>
+          <Search size={18} color="#94a3b8" />
+          <input
+            type="text"
+            placeholder="Instant search by title, keyword, description..."
+            value={filters.keyword}
+            onChange={(e) => applyFilters({ ...filters, keyword: e.target.value })}
+            className={styles.searchInput}
+          />
         </div>
-        
-        <button className={styles.dateNavBtn}><ChevronRight size={16} /></button>
+
+        <div className={styles.actionRow}>
+          <button 
+            className={styles.actionBtn}
+            onClick={() => setShowDrawer(!showDrawer)}
+          >
+            <SlidersHorizontal size={16} />
+            Filters {activeCount > 0 && `(${activeCount})`}
+          </button>
+
+          <button 
+            className={styles.actionBtn}
+            onClick={copyShareableUrl}
+            title="Copy shareable filter URL"
+          >
+            {copied ? <Check size={16} color="#34d399" /> : <Share2 size={16} />}
+            {copied ? 'Copied!' : 'Share URL'}
+          </button>
+        </div>
       </div>
 
-      <div className={styles.spacer}></div>
-      
-      <span className={styles.showingText}>Showing {totalItems} items for {country.toUpperCase()}</span>
-      <button 
-        className={`${styles.resetButton} ${!isFiltersModified ? styles.resetButtonDisabled : ''}`} 
-        onClick={handleReset} 
-        title="Reset all filters"
-      >
-        <RotateCcw size={14} /> RESET
-      </button>
-      <button className={styles.applyButton} onClick={handleApply}>APPLY</button>
+      {/* Preset Chips Scroll */}
+      <div className={styles.chipsScroll}>
+        {chips.map((c, i) => {
+          const isActive = filters[c.key] === c.val;
+          return (
+            <button
+              key={i}
+              className={`${styles.chip} ${isActive ? styles.chipActive : ''}`}
+              onClick={() => toggleChip(c.key, c.val)}
+            >
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Advanced Filter Drawer */}
+      {showDrawer && (
+        <div className={styles.drawer}>
+          {/* Genre */}
+          <div className={styles.selectGroup}>
+            <label className={styles.selectLabel}>Genre</label>
+            <select 
+              value={filters.genre}
+              onChange={(e) => handleSelectChange('genre', e.target.value)}
+              className={styles.selectBox}
+            >
+              <option value="All">All Genres</option>
+              <option value="Action">Action</option>
+              <option value="Arcade">Arcade</option>
+              <option value="Casual">Casual</option>
+              <option value="Puzzle">Puzzle</option>
+              <option value="RPG">RPG</option>
+              <option value="Strategy">Strategy</option>
+              <option value="Simulation">Simulation</option>
+              <option value="Sports">Sports</option>
+              <option value="Racing">Racing</option>
+              <option value="Productivity">Productivity</option>
+            </select>
+          </div>
+
+          {/* Sub Genre */}
+          <div className={styles.selectGroup}>
+            <label className={styles.selectLabel}>Sub Genre</label>
+            <select 
+              value={filters.subGenre}
+              onChange={(e) => handleSelectChange('subGenre', e.target.value)}
+              className={styles.selectBox}
+            >
+              <option value="All">All Sub Genres</option>
+              <option value="hypercasual">Hypercasual</option>
+              <option value="sandbox">Sandbox / Block</option>
+              <option value="battle royale">Battle Royale</option>
+              <option value="gacha">Gacha / Anime</option>
+              <option value="idle">Idle Clicker</option>
+              <option value="match 3">Match-3</option>
+            </select>
+          </div>
+
+          {/* Country */}
+          <div className={styles.selectGroup}>
+            <label className={styles.selectLabel}>Country Store</label>
+            <select 
+              value={filters.country}
+              onChange={(e) => handleSelectChange('country', e.target.value)}
+              className={styles.selectBox}
+            >
+              <option value="ALL">Global (All Countries)</option>
+              <option value="US">United States (US)</option>
+              <option value="GB">United Kingdom (GB)</option>
+              <option value="JP">Japan (JP)</option>
+              <option value="DE">Germany (DE)</option>
+              <option value="KR">South Korea (KR)</option>
+              <option value="FR">France (FR)</option>
+              <option value="CA">Canada (CA)</option>
+            </select>
+          </div>
+
+          {/* Sort By */}
+          <div className={styles.selectGroup}>
+            <label className={styles.selectLabel}>Sort Ranking By</label>
+            <select 
+              value={filters.sortBy}
+              onChange={(e) => handleSelectChange('sortBy', e.target.value)}
+              className={styles.selectBox}
+            >
+              <option value="trending">🔥 Trend Score</option>
+              <option value="breakoutScore">⚡ Breakout Score</option>
+              <option value="revenue">💰 Top Estimated Revenue</option>
+              <option value="downloads">📥 Top Downloads</option>
+              <option value="growth">📈 Fastest Growth %</option>
+              <option value="highestRated">⭐ Highest Rated</option>
+              <option value="lowestRated">⭐ Lowest Rated</option>
+              <option value="highestReviews">💬 Highest Reviews</option>
+              <option value="lowestReviews">💬 Lowest Reviews</option>
+              <option value="newest">🚀 Newest Released</option>
+            </select>
+          </div>
+        </div>
+      )}
+
+      {/* Active Badges Summary Bar */}
+      {activeCount > 0 && (
+        <div className={styles.activeBadgeBar}>
+          {Object.entries(filters).map(([k, v]) => {
+            if (!v || v === 'All' || v === 'ALL' || v === 'all') return null;
+            if (k === 'sortBy' && v === 'trending') return null;
+
+            return (
+              <span key={k} className={styles.activeBadge}>
+                {k}: {v}
+                <span className={styles.removeBadge} onClick={() => handleSelectChange(k, k === 'sortBy' ? 'trending' : '')}>×</span>
+              </span>
+            );
+          })}
+
+          <button className={styles.clearAllBtn} onClick={clearAllFilters}>
+            Clear All ({activeCount})
+          </button>
+        </div>
+      )}
     </div>
   );
 }

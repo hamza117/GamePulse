@@ -1,16 +1,26 @@
 "use client";
 
 import { useEffect, useState, use } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import HistoricalChart from '@/components/HistoricalChart';
 import styles from './DeveloperDetails.module.css';
+
+const HistoricalChart = dynamic(() => import('@/components/HistoricalChart'), {
+  ssr: false,
+  loading: () => (
+    <div style={{ height: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.4)', borderRadius: '12px' }}>
+      <div className="spinner"></div>
+    </div>
+  )
+});
 
 export default function DeveloperAnalytics({ params }) {
   const resolvedParams = use(params);
   const developerId = resolvedParams.id;
-  
+
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('revenue'); // revenue, trending, newest
 
   useEffect(() => {
     fetch(`/api/developer/${developerId}`)
@@ -26,6 +36,7 @@ export default function DeveloperAnalytics({ params }) {
         setLoading(false);
       })
       .catch((err) => {
+        console.error(err);
         setData({ error: 'Failed to load developer analytics' });
         setLoading(false);
       });
@@ -35,6 +46,7 @@ export default function DeveloperAnalytics({ params }) {
     return (
       <div className={styles.loadingScreen}>
         <div className={styles.spinner}></div>
+        <p style={{ color: '#94a3b8', fontWeight: 600 }}>Calculating Developer Portfolio Analytics...</p>
       </div>
     );
   }
@@ -42,16 +54,24 @@ export default function DeveloperAnalytics({ params }) {
   if (data?.error) {
     return (
       <div className={styles.errorScreen}>
-        <h1 className={styles.errorTitle}>{data.error}</h1>
+        <h1 style={{ fontSize: '1.8rem', fontWeight: 800 }}>{data.error}</h1>
         <Link href="/" className={styles.backLink}>← Return Home</Link>
       </div>
     );
   }
 
-  const { developer, stats, topGames, recentReleases, publishers } = data;
+  const {
+    developer,
+    stats,
+    mostSuccessfulGame,
+    fastestGrowingGame,
+    topRevenueGames,
+    topTrendingGames,
+    newestReleases
+  } = data;
 
   const formatNumber = (num) => {
-    if (!num) return '0';
+    if (!num || num === 0) return '0';
     const n = Number(num);
     if (n >= 1000000000) return (n / 1000000000).toFixed(1) + 'B';
     if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
@@ -59,33 +79,58 @@ export default function DeveloperAnalytics({ params }) {
     return n.toLocaleString();
   };
 
+  const formatCurrency = (num) => {
+    if (!num || num === 0) return '$0';
+    const n = Number(num);
+    if (n >= 1000000000) return '$' + (n / 1000000000).toFixed(1) + 'B';
+    if (n >= 1000000) return '$' + (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return '$' + (n / 1000).toFixed(0) + 'K';
+    return '$' + n.toLocaleString();
+  };
+
   return (
     <div className={styles.container}>
-      {/* Header */}
+      {/* Header Profile Banner */}
       <div className={styles.header}>
-        <div className={styles.headerOverlay}></div>
         <div className={styles.headerContent}>
           <Link href="/" className={styles.backLink}>
-            ← Back to Home
+            ← Back to Dashboard
           </Link>
           <div className={styles.profileRow}>
-            <div className={styles.profileAvatar}>
-              {developer.name.charAt(0)}
+            <div className={styles.profileLeft}>
+              <div className={styles.profileAvatar}>
+                {developer.name.charAt(0)}
+              </div>
+              <div>
+                <h1 className={styles.profileName}>{developer.name}</h1>
+                <div className={styles.profileMeta}>
+                  {developer.website && (
+                    <a href={developer.website} target="_blank" rel="noreferrer" className={styles.profileLink}>
+                      🌐 {developer.website.replace(/^https?:\/\//, '')}
+                    </a>
+                  )}
+                  {developer.email && (
+                    <a href={`mailto:${developer.email}`} className={styles.profileLink}>
+                      ✉️ {developer.email}
+                    </a>
+                  )}
+                  <span>📅 Active since {new Date(developer.createdAt).getFullYear()}</span>
+                </div>
+              </div>
             </div>
-            <div className={styles.profileInfo}>
-              <h1 className={styles.profileName}>{developer.name}</h1>
-              <div className={styles.profileMeta}>
-                {developer.website && (
-                  <a href={developer.website} target="_blank" rel="noreferrer" className={styles.profileLink}>
-                    🌐 {developer.website}
-                  </a>
-                )}
-                {developer.email && (
-                  <a href={`mailto:${developer.email}`} className={styles.profileLink}>
-                    ✉️ {developer.email}
-                  </a>
-                )}
-                <span>📅 Joined {new Date(developer.createdAt).toLocaleDateString()}</span>
+
+            {/* 1. Developer Score Ring Badge */}
+            <div className={styles.scoreBadgeContainer}>
+              <div className={styles.scoreRing} style={{ '--score-pct': stats.developerScore }}>
+                <div className={styles.scoreInner}>
+                  {stats.developerScore}
+                </div>
+              </div>
+              <div className={styles.scoreLabel}>
+                <span className={styles.scoreTitle}>Developer Score</span>
+                <span className={styles.scoreSub}>
+                  {stats.developerScore >= 80 ? '👑 Tier 1 Elite' : stats.developerScore >= 60 ? '🔥 High Performer' : '📈 Growing Studio'}
+                </span>
               </div>
             </div>
           </div>
@@ -93,131 +138,217 @@ export default function DeveloperAnalytics({ params }) {
       </div>
 
       <div className={styles.mainContent}>
-        {/* KPI Cards */}
+        {/* KPI Grid (8 Key Metrics) */}
         <div className={styles.kpiGrid}>
+          {/* 2. Total Games */}
           <div className={styles.kpiCard}>
-            <p className={styles.kpiLabel}>Total Games</p>
-            <p className={styles.kpiValue}>{stats.totalGames}</p>
+            <span className={styles.kpiLabel}>Total Games</span>
+            <span className={styles.kpiValue}>{stats.totalGames}</span>
+            <span className={styles.kpiSub}>Active Portfolio</span>
           </div>
+
+          {/* 3. Total Estimated Downloads */}
           <div className={styles.kpiCard}>
-            <p className={styles.kpiLabel}>Total Downloads</p>
-            <p className={`${styles.kpiValue} ${styles.kpiValueGradientGreen}`}>
-              {formatNumber(stats.totalDownloads)}+
-            </p>
+            <span className={styles.kpiLabel}>Total Downloads</span>
+            <span className={`${styles.kpiValue} ${styles.kpiGreen}`}>{formatNumber(stats.totalDownloads)}+</span>
+            <span className={styles.kpiSub}>Cumulative Reach</span>
           </div>
+
+          {/* 4. Total Estimated Revenue */}
           <div className={styles.kpiCard}>
-            <p className={styles.kpiLabel}>Average Rating</p>
-            <div className={styles.kpiValueRow}>
-              <p className={`${styles.kpiValue} ${styles.kpiValueYellow}`}>{stats.averageRating}</p>
-              <p className={styles.kpiValueSub}>/ 5.0</p>
-            </div>
+            <span className={styles.kpiLabel}>Total Revenue</span>
+            <span className={`${styles.kpiValue} ${styles.kpiPurple}`}>{formatCurrency(stats.totalRevenue)}</span>
+            <span className={styles.kpiSub}>Estimated Net Earnings</span>
           </div>
+
+          {/* 5. Average Rating */}
           <div className={styles.kpiCard}>
-            <p className={styles.kpiLabel}>Growth Score</p>
-            <div className={styles.kpiValueRow}>
-              <p className={`${styles.kpiValue} ${styles.kpiValueIndigo}`}>{stats.growthScore}</p>
-              <span className={styles.kpiBadge}>Trend Velocity</span>
-            </div>
+            <span className={styles.kpiLabel}>Average Rating</span>
+            <span className={`${styles.kpiValue} ${styles.kpiAmber}`}>{stats.averageRating} ★</span>
+            <span className={styles.kpiSub}>Out of 5.0</span>
+          </div>
+
+          {/* 6. Average Review Count */}
+          <div className={styles.kpiCard}>
+            <span className={styles.kpiLabel}>Average Reviews</span>
+            <span className={`${styles.kpiValue} ${styles.kpiCyan}`}>{formatNumber(stats.averageReviewCount)}</span>
+            <span className={styles.kpiSub}>Reviews per Game</span>
+          </div>
+
+          {/* 7. Average Downloads per Game */}
+          <div className={styles.kpiCard}>
+            <span className={styles.kpiLabel}>Avg Downloads / Game</span>
+            <span className={styles.kpiValue}>{formatNumber(stats.averageDownloadsPerGame)}+</span>
+            <span className={styles.kpiSub}>Per Title Output</span>
+          </div>
+
+          {/* 13. Average Revenue per Month */}
+          <div className={styles.kpiCard}>
+            <span className={styles.kpiLabel}>Avg Revenue / Month</span>
+            <span className={`${styles.kpiValue} ${styles.kpiPurple}`}>{formatCurrency(stats.averageRevenuePerMonth)}</span>
+            <span className={styles.kpiSub}>Monthly Run-Rate</span>
+          </div>
+
+          {/* 15. Monthly Growth */}
+          <div className={styles.kpiCard}>
+            <span className={styles.kpiLabel}>Monthly Growth</span>
+            <span className={`${styles.kpiValue} ${styles.kpiGreen}`}>
+              {stats.monthlyGrowthPct > 0 ? `+${stats.monthlyGrowthPct}%` : `${stats.monthlyGrowthPct}%`}
+            </span>
+            <span className={styles.kpiSub}>30-Day Portfolio Trajectory</span>
           </div>
         </div>
 
-        <div className={styles.columns}>
-          {/* Main Column */}
-          <div className={styles.columnLeft}>
-            {/* Top Games */}
-            <div className={styles.panel}>
-              <h2 className={styles.panelTitle}>Top Performing Games</h2>
-              <div className={styles.listContainer}>
-                {topGames.map((game, i) => (
-                  <Link href={`/app/${game.appId}`} key={game.id} className={styles.listItem}>
-                    <div className={styles.listItemRank}>{i + 1}</div>
-                    <img src={game.icon} alt={game.title} className={styles.listItemIcon} />
-                    <div className={styles.listItemInfo}>
-                      <h3 className={styles.listItemTitle}>{game.title}</h3>
-                      <p className={styles.listItemSub}>★ {game.score?.toFixed(1) || 'N/A'}</p>
-                    </div>
-                    <div className={styles.listItemRight}>
-                      <p className={styles.metricGreen}>{formatNumber(game.installs)}+</p>
-                      <p className={styles.metricLabel}>Downloads</p>
-                    </div>
-                  </Link>
-                ))}
+        {/* Highlight Cards (Most Successful & Fastest Growing Games) */}
+        <div className={styles.highlightsGrid}>
+          {/* 8. Most Successful Game */}
+          {mostSuccessfulGame && (
+            <div className={styles.highlightCard}>
+              <div className={styles.highlightTitle}>
+                🏆 Most Successful Game
               </div>
-            </div>
-
-            {/* Ranking History Summary */}
-            <div className={styles.panel}>
-              <h2 className={styles.panelTitle}>Recent Ranking Activity</h2>
-              <div className={styles.rankingContainer}>
-                {data.games.flatMap(g => g.rankingHistory).length > 0 ? (
-                  <>
-                    {data.games.flatMap(g => g.rankingHistory)
-                      .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                      .slice(0, 10)
-                      .map((rh, i) => {
-                        const targetGame = data.games.find(g => g.id === rh.gameId);
-                        return (
-                          <div key={i} className={styles.rankingItem}>
-                            <div className={styles.rankingItemLeft}>
-                              <span className={styles.rankingItemTitle}>{targetGame?.title}</span>
-                              <span className={styles.rankingItemDivider}>|</span>
-                              <span className={styles.rankingItemCollection}>{rh.collection}</span>
-                            </div>
-                            <div className={styles.rankingItemRight}>
-                              <span className={styles.rankingItemRank}>#{rh.rank}</span>
-                              <p className={styles.rankingItemDate}>{new Date(rh.date).toLocaleDateString()}</p>
-                            </div>
-                          </div>
-                        )
-                      })}
-                  </>
-                ) : (
-                  <p className={styles.emptyText}>No ranking history available for this developer's portfolio yet.</p>
-                )}
-              </div>
-            </div>
-
-            {/* Historical Charts */}
-            <HistoricalChart target="developer" id={developer.id} title="Developer Portfolio Trajectory" defaultMetric="downloads" isLiveScraped={data.isLiveScraped} />
-            
-          </div>
-
-          {/* Sidebar */}
-          <div className={styles.columnRight}>
-            {/* Publisher Associations */}
-            <div className={styles.panel}>
-              <h2 className={styles.panelTitleSmall}>Publisher Associations</h2>
-              {publishers.length > 0 ? (
-                <div className={styles.sidebarList}>
-                  {publishers.map(pub => (
-                    <Link href={`/publisher/${encodeURIComponent(pub.name)}`} key={pub.id} className={styles.sidebarPubItem}>
-                        <p className={styles.sidebarPubTitle}>{pub.name}</p>
-                        {pub.marketShare && <p className={styles.sidebarPubShare}>Market Share: {pub.marketShare}%</p>}
-                    </Link>
-                  ))}
+              <Link href={`/app/${mostSuccessfulGame.appId}`} className={styles.highlightGameRow}>
+                <img src={mostSuccessfulGame.icon} alt="" className={styles.highlightIcon} />
+                <div>
+                  <h4 className={styles.highlightName}>{mostSuccessfulGame.title}</h4>
+                  <div className={styles.highlightMeta}>
+                    {formatNumber(mostSuccessfulGame.installs)}+ Downloads • {formatCurrency(mostSuccessfulGame.estimatedRevenue)} Est. Revenue
+                  </div>
                 </div>
-              ) : (
-                <p className={styles.emptyText}>This developer self-publishes their titles.</p>
-              )}
+              </Link>
             </div>
+          )}
 
-            {/* Recent Releases */}
-            <div className={styles.panel}>
-              <h2 className={styles.panelTitleSmall}>Recent Releases</h2>
-              <div className={styles.sidebarList}>
-                {recentReleases.map(game => (
-                  <Link href={`/app/${game.appId}`} key={game.id} className={styles.sidebarGameItem}>
-                      <img src={game.icon} alt="" className={styles.sidebarGameIcon} />
-                      <div>
-                        <p className={styles.sidebarGameTitle}>{game.title}</p>
-                        <p className={styles.sidebarGameDate}>{new Date(game.releasedAt).toLocaleDateString()}</p>
-                      </div>
-                  </Link>
-                ))}
+          {/* 9. Fastest Growing Game */}
+          {fastestGrowingGame && (
+            <div className={styles.highlightCard}>
+              <div className={styles.highlightTitle}>
+                ⚡ Fastest Growing Game
               </div>
+              <Link href={`/app/${fastestGrowingGame.appId}`} className={styles.highlightGameRow}>
+                <img src={fastestGrowingGame.icon} alt="" className={styles.highlightIcon} />
+                <div>
+                  <h4 className={styles.highlightName}>{fastestGrowingGame.title}</h4>
+                  <div className={styles.highlightMeta} style={{ color: '#c084fc' }}>
+                    Trend Score: {fastestGrowingGame.trendScore}/100 • {formatNumber(fastestGrowingGame.installs)}+ Installs
+                  </div>
+                </div>
+              </Link>
             </div>
+          )}
+        </div>
+
+        {/* Portfolio Insight Tiles */}
+        <div className={styles.insightsGrid}>
+          {/* 10. Most Downloaded Genre */}
+          <div className={styles.insightTile}>
+            <span className={styles.insightLabel}>Most Downloaded Genre</span>
+            <span className={styles.insightVal}>{stats.mostDownloadedGenre}</span>
+          </div>
+
+          {/* 11. Most Released Genre */}
+          <div className={styles.insightTile}>
+            <span className={styles.insightLabel}>Most Released Genre</span>
+            <span className={styles.insightVal}>{stats.mostReleasedGenre}</span>
+          </div>
+
+          {/* 12. Publishing Frequency */}
+          <div className={styles.insightTile}>
+            <span className={styles.insightLabel}>Publishing Frequency</span>
+            <span className={styles.insightVal}>{stats.publishingFrequency}</span>
+          </div>
+
+          {/* 14. Countries Published */}
+          <div className={styles.insightTile}>
+            <span className={styles.insightLabel}>Countries Published</span>
+            <span className={styles.insightVal}>{stats.countriesPublishedStr}</span>
           </div>
         </div>
+
+        {/* 16. Historical Growth Chart (Interactive Trajectory) */}
+        <div className={styles.panel}>
+          <HistoricalChart 
+            target="developer" 
+            id={developer.id} 
+            title="Portfolio Trajectory & Historical Growth" 
+            defaultMetric="downloads" 
+          />
+        </div>
+
+        {/* Segmented Game Tables (17, 18, 19) */}
+        <div className={styles.panel}>
+          <div className={styles.tabsRow}>
+            {/* 18. Top Revenue Games */}
+            <button 
+              className={`${styles.tabBtn} ${activeTab === 'revenue' ? styles.tabBtnActive : ''}`}
+              onClick={() => setActiveTab('revenue')}
+            >
+              💰 Top Revenue Games ({topRevenueGames.length})
+            </button>
+
+            {/* 19. Top Trending Games */}
+            <button 
+              className={`${styles.tabBtn} ${activeTab === 'trending' ? styles.tabBtnActive : ''}`}
+              onClick={() => setActiveTab('trending')}
+            >
+              🔥 Top Trending Games ({topTrendingGames.length})
+            </button>
+
+            {/* 17. Newest Releases */}
+            <button 
+              className={`${styles.tabBtn} ${activeTab === 'newest' ? styles.tabBtnActive : ''}`}
+              onClick={() => setActiveTab('newest')}
+            >
+              🚀 Newest Releases ({newestReleases.length})
+            </button>
+          </div>
+
+          <div className={styles.gamesTable}>
+            {(activeTab === 'revenue' ? topRevenueGames : activeTab === 'trending' ? topTrendingGames : newestReleases).map((game, idx) => (
+              <Link href={`/app/${game.appId}`} key={game.id} className={styles.gameRow}>
+                <div className={styles.gameRowLeft}>
+                  <span className={styles.gameRowRank}>{idx + 1}</span>
+                  <img src={game.icon} alt="" className={styles.gameRowIcon} />
+                  <div>
+                    <h4 className={styles.gameRowTitle}>{game.title}</h4>
+                    <span className={styles.gameRowMeta}>
+                      {game.genre} • ★ {game.score ? Number(game.score).toFixed(1) : '4.0'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className={styles.gameRowRight}>
+                  {activeTab === 'revenue' && (
+                    <div>
+                      <div className={`${styles.gameMetric} ${styles.gameMetricPurple}`}>{formatCurrency(game.estimatedRevenue)}</div>
+                      <div className={styles.kpiSub}>Est. Revenue</div>
+                    </div>
+                  )}
+
+                  {activeTab === 'trending' && (
+                    <div>
+                      <div className={`${styles.gameMetric} ${styles.gameMetricGreen}`}>Score: {game.trendScore}/100</div>
+                      <div className={styles.kpiSub}>{game.trendReason || 'High Trajectory'}</div>
+                    </div>
+                  )}
+
+                  {activeTab === 'newest' && (
+                    <div>
+                      <div className={styles.gameMetric}>{game.releasedAt ? new Date(game.releasedAt).toLocaleDateString() : 'Recent'}</div>
+                      <div className={styles.kpiSub}>Release Date</div>
+                    </div>
+                  )}
+
+                  <div>
+                    <div className={styles.gameMetric}>{formatNumber(game.installs)}+</div>
+                    <div className={styles.kpiSub}>Downloads</div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
       </div>
     </div>
   );

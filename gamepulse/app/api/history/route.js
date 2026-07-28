@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-
-
-
+import { recordGameHistorySnapshot } from '@/lib/historyService';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,152 +9,184 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const target = searchParams.get('target'); // game, developer, publisher
     const id = searchParams.get('id');
-    const metric = searchParams.get('metric'); // downloads, ratings, reviews, trendScore, ranking, growth
-    const range = searchParams.get('range') || '30d'; // 7d, 30d, 90d, 1y, all
+    const metric = searchParams.get('metric') || 'downloads'; // downloads, revenue, reviews, rating, chartRank, categoryRank, trendScore
+    const range = searchParams.get('range') || '30d'; // 24h, 7d, 30d, 90d, 1y, all
 
-    if (!target || !id || !metric) {
-      return NextResponse.json({ error: 'Missing parameters' }, { status: 400 });
+    if (!target || !id) {
+      return NextResponse.json({ error: 'Missing target or id parameter' }, { status: 400 });
     }
 
     // Determine cutoff date
     let cutoffDate = new Date();
-    if (range === '7d') cutoffDate.setDate(cutoffDate.getDate() - 7);
+    if (range === '24h' || range === '1d') cutoffDate.setDate(cutoffDate.getDate() - 1);
+    else if (range === '7d') cutoffDate.setDate(cutoffDate.getDate() - 7);
     else if (range === '30d') cutoffDate.setDate(cutoffDate.getDate() - 30);
     else if (range === '90d') cutoffDate.setDate(cutoffDate.getDate() - 90);
     else if (range === '1y') cutoffDate.setFullYear(cutoffDate.getFullYear() - 1);
     else cutoffDate = new Date(0); // all time
 
-    let gameIds = [];
+    let packageNames = [];
 
-    // Resolve target to game IDs
+    // Resolve target to package names (appIds)
     if (target === 'game') {
-      gameIds = [id];
-    } else if (target === 'developer') {
-      const dev = await prisma.developer.findUnique({ where: { id }, include: { games: true } });
-      if (dev) gameIds = dev.games.map(g => g.id);
-    } else if (target === 'publisher') {
-      const pub = await prisma.publisher.findUnique({ where: { id }, include: { games: true } });
-      if (pub) gameIds = pub.games.map(g => g.id);
-    }
-
-    if (gameIds.length === 0) {
-      return NextResponse.json([]);
-    }
-
-    // For single game queries, ensure at least one snapshot exists
-    if (target === 'game' && gameIds.length === 1) {
-      const snapCount = await prisma.snapshot.count({ where: { gameId: gameIds[0] } });
-      if (snapCount === 0) {
-        // Create an initial snapshot from the game's current data
-        try {
-          const gameData = await prisma.game.findUnique({
-            where: { id: gameIds[0] },
-            select: { installs: true, score: true, ratingCount: true }
-          });
-          if (gameData) {
-            await prisma.snapshot.create({
-              data: {
-                gameId: gameIds[0],
-                downloads: gameData.installs,
-                rating: gameData.score,
-                reviewCount: gameData.ratingCount,
-              }
+      const game = await prisma.game.findFirst({
+        where: { OR: [{ id }, { appId: id }] },
+        select: { appId: true, title: true, installs: true, score: true, ratingCount: true, price: true, icon: true, headerImage: true, developer: { select: { name: true } } }
+      });
+      if (game) {
+        packageNames = [game.appId];
+        // Ensure at least one game_history snapshot exists
+        const count = await prisma.gameHistory.count({ where: { packageName: game.appId } });
+        if (count === 0) {
+          try {
+            await recordGameHistorySnapshot({
+              packageName: game.appId,
+              gameName: game.title,
+              developer: game.developer?.name || null,
+              estimatedDownloads: game.installs,
+              rating: game.score,
+              ratingCount: game.ratingCount,
+              price: game.price,
+              iconUrl: game.icon,
+              bannerUrl: game.headerImage
             });
-          }
-        } catch { /* ignore if snapshot creation fails */ }
+          } catch (e) { /* ignore fallback error */ }
+        }
+      } else {
+        packageNames = [id]; // fallback string as packageName directly
+      }
+    } else if (target === 'developer') {
+      const dev = await prisma.developer.findUnique({ where: { id }, include: { games: { select: { appId: true } } } });
+      if (dev) {
+        packageNames = dev.games.map(g => g.appId);
+      } else {
+        const historyDevs = await prisma.gameHistory.findMany({
+          where: { developer: id },
+          distinct: ['packageName'],
+          select: { packageName: true }
+        });
+        packageNames = historyDevs.map(h => h.packageName);
+      }
+    } else if (target === 'publisher') {
+      const pub = await prisma.publisher.findUnique({ where: { id }, include: { games: { select: { appId: true } } } });
+      if (pub) {
+        packageNames = pub.games.map(g => g.appId);
+      } else {
+        const historyPubs = await prisma.gameHistory.findMany({
+          where: { publisher: id },
+          distinct: ['packageName'],
+          select: { packageName: true }
+        });
+        packageNames = historyPubs.map(h => h.packageName);
       }
     }
 
-    let data = [];
-
-    // Depending on metric, query different tables
-    if (['downloads', 'ratings', 'reviews'].includes(metric)) {
-      const snaps = await prisma.snapshot.findMany({
-        where: {
-          gameId: { in: gameIds },
-          timestamp: { gte: cutoffDate }
-        },
-        orderBy: { timestamp: 'asc' }
-      });
-
-      // Group by day for portfolio aggregation (if dev/pub), or just return raw for game
-      const grouped = {};
-      snaps.forEach(snap => {
-        const dateStr = snap.timestamp.toISOString().split('T')[0];
-        if (!grouped[dateStr]) grouped[dateStr] = { date: dateStr, downloads: 0n, scoreTotal: 0, scoreCount: 0, reviews: 0n };
-        
-        if (snap.downloads) grouped[dateStr].downloads += BigInt(snap.downloads);
-        if (snap.reviewCount) grouped[dateStr].reviews += BigInt(snap.reviewCount);
-        if (snap.rating) {
-          grouped[dateStr].scoreTotal += snap.rating;
-          grouped[dateStr].scoreCount += 1;
-        }
-      });
-
-      data = Object.values(grouped).map(g => ({
-        date: g.date,
-        value: metric === 'downloads' ? Number(g.downloads) :
-               metric === 'reviews' ? Number(g.reviews) :
-               (g.scoreCount > 0 ? Number((g.scoreTotal / g.scoreCount).toFixed(2)) : null)
-      }));
-
-    } else if (['trendScore', 'growth'].includes(metric)) {
-      const trends = await prisma.trendScore.findMany({
-        where: {
-          gameId: { in: gameIds },
-          date: { gte: cutoffDate }
-        },
-        orderBy: { date: 'asc' }
-      });
-
-      const grouped = {};
-      trends.forEach(t => {
-        const dateStr = t.date.toISOString().split('T')[0];
-        if (!grouped[dateStr]) grouped[dateStr] = { date: dateStr, totalTrend: 0, trendCount: 0, totalGrowth: 0, growthCount: 0 };
-        
-        if (t.trendScore) {
-          grouped[dateStr].totalTrend += t.trendScore;
-          grouped[dateStr].trendCount += 1;
-        }
-        if (t.growthPercentage) {
-          grouped[dateStr].totalGrowth += t.growthPercentage;
-          grouped[dateStr].growthCount += 1;
-        }
-      });
-
-      data = Object.values(grouped).map(g => ({
-        date: g.date,
-        value: metric === 'trendScore' 
-          ? (g.trendCount > 0 ? Number((g.totalTrend / g.trendCount).toFixed(2)) : 0)
-          : (g.growthCount > 0 ? Number((g.totalGrowth / g.growthCount).toFixed(2)) : 0)
-      }));
-
-    } else if (metric === 'ranking') {
-      const rankings = await prisma.rankingHistory.findMany({
-        where: {
-          gameId: { in: gameIds },
-          date: { gte: cutoffDate }
-        },
-        orderBy: { date: 'asc' }
-      });
-
-      const grouped = {};
-      rankings.forEach(r => {
-        const dateStr = r.date.toISOString().split('T')[0];
-        if (!grouped[dateStr]) grouped[dateStr] = { date: dateStr, bestRank: 999999 };
-        if (r.rank < grouped[dateStr].bestRank) {
-          grouped[dateStr].bestRank = r.rank;
-        }
-      });
-
-      data = Object.values(grouped).map(g => ({
-        date: g.date,
-        value: g.bestRank === 999999 ? null : g.bestRank
-      }));
+    if (packageNames.length === 0) {
+      return NextResponse.json([]);
     }
 
-    // Sort chronologically
-    data.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    // Query historical snapshots from game_history
+    let historyRecords = await prisma.gameHistory.findMany({
+      where: {
+        packageName: { in: packageNames },
+        collectionDate: { gte: cutoffDate }
+      },
+      orderBy: { collectionDate: 'asc' }
+    });
+
+    // Fallback: If strict cutoff returned 0 records (e.g. 24h filter), fetch recent available snapshots
+    if (historyRecords.length === 0) {
+      historyRecords = await prisma.gameHistory.findMany({
+        where: { packageName: { in: packageNames } },
+        orderBy: { collectionDate: 'desc' },
+        take: 30
+      });
+      historyRecords.reverse(); // restore chronological order
+    }
+
+    // Group by collectionDate (daily)
+    const grouped = {};
+    historyRecords.forEach(rec => {
+      const dateStr = rec.collectionDate.toISOString().split('T')[0];
+      if (!grouped[dateStr]) {
+        grouped[dateStr] = {
+          date: dateStr,
+          downloads: 0n,
+          reviews: 0n,
+          revenue: 0,
+          scoreTotal: 0,
+          scoreCount: 0,
+          topChartRank: 999999,
+          categoryRank: 999999,
+          trendScoreTotal: 0,
+          trendScoreCount: 0
+        };
+      }
+
+      if (rec.estimatedDownloads) grouped[dateStr].downloads += BigInt(rec.estimatedDownloads);
+      if (rec.reviewCount) grouped[dateStr].reviews += BigInt(rec.reviewCount);
+      if (rec.estimatedRevenue) grouped[dateStr].revenue += Number(rec.estimatedRevenue);
+      if (rec.rating) {
+        grouped[dateStr].scoreTotal += rec.rating;
+        grouped[dateStr].scoreCount += 1;
+      }
+      if (rec.topChartRank && rec.topChartRank < grouped[dateStr].topChartRank) {
+        grouped[dateStr].topChartRank = rec.topChartRank;
+      }
+      if (rec.categoryRank && rec.categoryRank < grouped[dateStr].categoryRank) {
+        grouped[dateStr].categoryRank = rec.categoryRank;
+      }
+      if (rec.trendScore) {
+        grouped[dateStr].trendScoreTotal += rec.trendScore;
+        grouped[dateStr].trendScoreCount += 1;
+      }
+    });
+
+    const sortedDates = Object.keys(grouped).sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+
+    let rawPoints = sortedDates.map(dStr => {
+      const g = grouped[dStr];
+      let val = null;
+      if (metric === 'downloads') val = Number(g.downloads);
+      else if (metric === 'revenue') val = Math.round(g.revenue);
+      else if (metric === 'reviews') val = Number(g.reviews);
+      else if (metric === 'rating' || metric === 'ratings') val = g.scoreCount > 0 ? Number((g.scoreTotal / g.scoreCount).toFixed(2)) : null;
+      else if (metric === 'chartRank' || metric === 'topChartRank' || metric === 'ranking') val = g.topChartRank === 999999 ? (g.categoryRank === 999999 ? null : g.categoryRank) : g.topChartRank;
+      else if (metric === 'categoryRank') val = g.categoryRank === 999999 ? null : g.categoryRank;
+      else if (metric === 'trendScore') val = g.trendScoreCount > 0 ? Math.round(g.trendScoreTotal / g.trendScoreCount) : null;
+      else val = Number(g.downloads);
+
+      return {
+        date: dStr,
+        value: val
+      };
+    });
+
+    // Compute point-by-point Daily Growth and Growth Percentage
+    let data = rawPoints.map((point, index) => {
+      let dailyGrowth = 0;
+      let growthPercentage = 0;
+
+      if (index > 0 && rawPoints[index - 1].value !== null && point.value !== null) {
+        const prevVal = Number(rawPoints[index - 1].value);
+        const currVal = Number(point.value);
+        
+        if (metric === 'chartRank' || metric === 'categoryRank' || metric === 'ranking') {
+          // For ranks, rank improvement is prevVal - currVal (lower rank number is better)
+          dailyGrowth = prevVal - currVal;
+          growthPercentage = prevVal > 0 ? Number(((dailyGrowth / prevVal) * 100).toFixed(1)) : 0;
+        } else {
+          dailyGrowth = currVal - prevVal;
+          growthPercentage = prevVal > 0 ? Number(((dailyGrowth / prevVal) * 100).toFixed(1)) : 0;
+        }
+      }
+
+      return {
+        ...point,
+        dailyGrowth,
+        growthPercentage
+      };
+    });
 
     return NextResponse.json(data);
   } catch (error) {

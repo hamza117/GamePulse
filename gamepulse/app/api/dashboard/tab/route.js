@@ -206,16 +206,17 @@ export async function GET(request) {
         list.sort((a, b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0));
         return list;
       } else if (tab === 'dailyRadar') {
-        return await prisma.game.findMany({
-          where: { ...whereClause, score: { gte: 4.0 } },
+        let list = await prisma.game.findMany({
+          where: { ...whereClause },
           include: { 
             trendScores: { orderBy: { date: 'desc' }, take: 1 }, 
             developer: { select: { name: true } },
             rankingHistory: { take: 1, select: { country: { select: { code: true } } } }
           },
-          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
           take: 300
         });
+        list.sort((a, b) => (b.trendScores[0]?.trendScore || 0) - (a.trendScores[0]?.trendScore || 0));
+        return list;
       } else if (tab === 'newestGames') {
         return await prisma.game.findMany({
           where: whereClause,
@@ -279,65 +280,52 @@ export async function GET(request) {
         const dayStart = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 0, 0, 0, 0));
         const dayEnd = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 23, 59, 59, 999));
 
-        // Query database for games active/updated/released on or as of this target date
-        let dayGamesRaw = await prisma.game.findMany({
+        // Query gameHistory table for snapshots taken on/for this target date sorted by trendScore DESC
+        let dayHistoryRaw = await prisma.gameHistory.findMany({
           where: {
-            ...baseWhere,
-            OR: [
-              { lastUpdated: { gte: dayStart, lte: dayEnd } },
-              { releasedAt: { gte: dayStart, lte: dayEnd } },
-              { createdAt: { gte: dayStart, lte: dayEnd } }
-            ]
+            collectionDate: { gte: dayStart, lte: dayEnd }
           },
-          include: {
-            developer: { select: { name: true } },
-            rankingHistory: { take: 1, select: { country: { select: { code: true } } } }
-          },
-          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+          orderBy: [{ trendScore: 'desc' }, { rating: 'desc' }, { estimatedDownloads: 'desc' }],
           take: 20
         });
 
-        // Organic Fallback: If fewer than 12 games were directly updated on that exact 24h window,
-        // include top active games using day-index skip offset to guarantee distinct games per day
-        if (dayGamesRaw.length < 12) {
-          const fallbackDateWhere = { ...baseWhere };
-          delete fallbackDateWhere[timeField];
-          fallbackDateWhere.lastUpdated = { lte: dayEnd };
-
-          const existingIds = new Set(dayGamesRaw.map(g => g.id));
-          const fillItems = await prisma.game.findMany({
+        // Fallback: If fewer than 12 snapshots exist for that exact date, query recent history snapshots
+        if (dayHistoryRaw.length < 12) {
+          const existingPkgNames = new Set(dayHistoryRaw.map(h => h.packageName));
+          const fillHistory = await prisma.gameHistory.findMany({
             where: {
-              ...fallbackDateWhere,
-              id: { notIn: Array.from(existingIds) }
+              collectionDate: { lte: dayEnd },
+              packageName: { notIn: Array.from(existingPkgNames) }
             },
-            include: {
-              developer: { select: { name: true } },
-              rankingHistory: { take: 1, select: { country: { select: { code: true } } } }
-            },
-            orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+            orderBy: [{ trendScore: 'desc' }, { rating: 'desc' }, { estimatedDownloads: 'desc' }],
             skip: (i * 15) % 200,
-            take: 18 - dayGamesRaw.length
+            take: 18 - dayHistoryRaw.length
           });
-
-          dayGamesRaw = [...dayGamesRaw, ...fillItems];
+          dayHistoryRaw = [...dayHistoryRaw, ...fillHistory];
         }
 
-        const dayGames = dayGamesRaw.map((g) => {
-          const realCountry = g.rankingHistory?.[0]?.country?.code;
+        const dayGames = dayHistoryRaw.map((h) => {
           return {
-            id: g.id,
-            appId: g.appId,
-            title: g.title,
-            icon: g.icon,
-            headerImage: g.headerImage,
-            score: g.score,
-            installs: g.installs,
-            developer: g.developer,
-            developerName: g.developer?.name || 'Unknown',
-            countryCode: targetCountryCode || realCountry || 'US',
-            store: 'playstore'
+            id: h.id,
+            appId: h.packageName,
+            title: h.gameName,
+            icon: h.iconUrl,
+            headerImage: h.bannerUrl,
+            score: h.rating,
+            installs: h.estimatedDownloads,
+            trendScore: h.trendScore || 0,
+            reason: h.trendReason || 'High Trend Activity',
+            reasons: (() => {
+              try { return h.trendReasonsJson ? JSON.parse(h.trendReasonsJson) : []; } catch { return []; }
+            })(),
+            developerName: h.developer || 'Unknown',
+            countryCode: h.country || 'US',
+            store: h.store || 'Google Play'
           };
         });
+
+        // Ensure sorted by trendScore descending
+        dayGames.sort((a, b) => b.trendScore - a.trendScore);
 
         const scoredGames = dayGames.filter(g => typeof g.score === 'number' && g.score > 0);
         const avgScore = scoredGames.length > 0

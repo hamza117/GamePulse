@@ -37,6 +37,22 @@ model Game {
   categoryId     String
   category       Category  @relation(fields: [categoryId], references: [id])
 
+  // Breakout Engine Metadata
+  isBreakout     Boolean   @default(false)
+  breakoutScore  Float?
+  breakoutReason String?
+  breakoutReasonsJson String?
+
+  // AI Insights Fields
+  insightsJson    String?
+  insightsSummary String?
+
+  // Data Confidence Engine Metadata
+  confidenceScore       Float?
+  confidenceLevel       String?
+  confidenceReason      String?
+  confidenceReasonsJson String?
+
   // System
   deletedAt      DateTime? // Soft delete
   createdAt      DateTime  @default(now())
@@ -195,6 +211,9 @@ model AIAnalysis {
   drivingDownloads String?
   whyTrending     String?
   trajectory      String?
+
+  insightsJson    String?   // JSON array of empirical AI insights
+  insightsSummary String?   // Formatted text summary
   
   sentimentScore  Float?     // 0.0 to 100.0
   
@@ -206,30 +225,54 @@ model AIAnalysis {
 }
 
 model TrendScore {
-  id               String    @id @default(uuid())
-  date             DateTime  @default(now())
+  id                      String    @id @default(uuid())
+  date                    DateTime  @default(now())
   
-  // Growth Metrics
-  dailyGrowth      BigInt?   // Diff vs 24 hours ago
-  weeklyGrowth     BigInt?   // Diff vs 7 days ago
-  monthlyGrowth    BigInt?   // Diff vs 30 days ago
-  growthPercentage Float?    // % increase in downloads
-  
-  // Velocity Metrics
-  installVelocity  Float?    // Installs per hour
-  reviewVelocity   Float?    // Reviews per hour
-  ratingVelocity   Float?    // Rating change per hour
-  
-  // Final Score
-  trendScore       Float     // Overall algorithm score
+  // Real Trend Engine Metrics
+  downloadGrowthPct       Float?    // Download Growth %
+  reviewGrowthPct         Float?    // Review Growth %
+  revenueGrowthPct        Float?    // Revenue Growth %
+  chartRankImprovement    Int?      // Chart Rank positions gained
+  categoryRankImprovement Int?      // Category Rank positions gained
+  ratingStability         Float?    // Rating Stability score (0-100)
+  growthAcceleration      Float?    // Growth Acceleration
+  freshnessScore          Float?    // Freshness score (0-100)
 
-  gameId           String
-  game             Game      @relation(fields: [gameId], references: [id])
+  // Legacy Growth & Velocity Metrics
+  dailyGrowth             BigInt?   // Diff vs 24 hours ago
+  weeklyGrowth            BigInt?   // Diff vs 7 days ago
+  monthlyGrowth           BigInt?   // Diff vs 30 days ago
+  growthPercentage        Float?    // % increase in downloads
+  installVelocity         Float?    // Installs per hour
+  reviewVelocity          Float?    // Reviews per hour
+  ratingVelocity          Float?    // Rating change per hour
+  
+  // Final Score & Explanations
+  trendScore              Float     // Overall calculated Trend Score (0-100)
+  reasonsJson             String?   // JSON array of explanation bullet points
+  reason                  String?   // Formatted text explanation
 
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  // Breakout Engine Fields
+  isBreakout              Boolean   @default(false)
+  breakoutScore           Float?
+  breakoutReason          String?
+  breakoutReasonsJson     String?
+
+  // Data Confidence Engine Fields
+  confidenceScore         Float?
+  confidenceLevel         String?
+  confidenceReason        String?
+  confidenceReasonsJson   String?
+
+  gameId                  String
+  game                    Game      @relation(fields: [gameId], references: [id])
+  packageName             String?   // Package Name (appId)
+
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
   @@index([gameId, date])
+  @@index([packageName, date])
   @@index([date, trendScore(sort: Desc)])
   @@index([date, growthPercentage(sort: Desc)])
 }
@@ -244,6 +287,9 @@ model SimilarGame {
   targetGame      Game      @relation("SimilarToGame", fields: [targetGameId], references: [id])
 
   similarityScore Float?
+
+  reason          String?   // Formatted text explanation
+  reasonsJson     String?   // JSON array of matching feature reasons
 
   createdAt       DateTime  @default(now())
   
@@ -267,3 +313,67 @@ model Job {
   @@index([status, runAt])
   @@index([type])
 }
+
+model GameHistory {
+  id                 String    @id @default(uuid())
+  packageName        String    // Package Name (appId)
+  gameName           String    // Game Name (title)
+  developer          String?   // Developer
+  publisher          String?   // Publisher
+  genre              String?   // Genre
+  subGenre           String?   // Sub Genre
+  store              String    @default("Google Play") // Store
+  country            String    @default("US") // Country
+  collectionDate     DateTime  // Collection Date (start of snapshot day)
+  estimatedDownloads BigInt?   // Estimated Downloads
+  downloadRange      String?   // Download Range
+  estimatedRevenue   Float?    // Estimated Revenue
+  revenueRange       String?   // Revenue Range
+  rating             Float?    // Rating
+  reviewCount        BigInt?   // Review Count
+  ratingCount        BigInt?   // Rating Count
+  topChartRank       Int?      // Top Chart Rank
+  categoryRank       Int?      // Category Rank
+  keywordRank        Int?      // Keyword Rank
+  price              Float?    // Price
+  lastUpdated        DateTime? // Last Updated
+  releaseDate        DateTime? // Release Date
+  version            String?   // Version
+  iconUrl            String?   // Icon URL
+  bannerUrl          String?   // Banner URL
+
+  // Real Trend Engine Output
+  trendScore         Float?    // Calculated Trend Score
+  trendReason        String?   // Text explanation (e.g. "Downloads +42%\nReviews +31%")
+  trendReasonsJson   String?   // JSON array of reason bullet points
+
+  // Breakout Engine Fields
+  isBreakout         Boolean   @default(false)
+  breakoutScore      Float?
+  breakoutReason     String?
+  breakoutReasonsJson String?
+
+  // AI Insights Fields
+  insightsJson       String?
+  insightsSummary    String?
+
+  // Data Confidence Engine Fields
+  confidenceScore       Float?
+  confidenceLevel       String?
+  confidenceReason      String?
+  confidenceReasonsJson String?
+
+  createdAt          DateTime  @default(now())
+
+  // Indexes optimized for: Package Name, Date, Country, Genre, Developer
+  @@unique([packageName, collectionDate, country])
+  @@index([packageName])
+  @@index([collectionDate])
+  @@index([country])
+  @@index([genre])
+  @@index([developer])
+  @@index([packageName, collectionDate])
+  @@index([collectionDate, country])
+  @@map("game_history")
+}
+

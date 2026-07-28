@@ -729,3 +729,263 @@
 {"level":"error","message":"Cache Set Error: Reached the max retries per request limit (which is 1). Refer to \"maxRetriesPerRequest\" option for details.","service":"gamepulse-api","timestamp":"2026-07-26 02:27:04"}
 {"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 02:27:04"}
 {"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-26 02:27:04"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 04:15:38"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 04:15:38"}
+{"level":"error","message":"Cache Set Error: Reached the max retries per request limit (which is 1). Refer to \"maxRetriesPerRequest\" option for details.","service":"gamepulse-api","timestamp":"2026-07-26 04:15:38"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 04:15:38"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-26 04:15:38"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 05:04:08"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 05:04:08"}
+{"level":"error","message":"Cache Set Error: Reached the max retries per request limit (which is 1). Refer to \"maxRetriesPerRequest\" option for details.","service":"gamepulse-api","timestamp":"2026-07-26 05:04:08"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 05:04:08"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-26 05:04:08"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 05:59:39"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 05:59:39"}
+{"level":"error","message":"Cache Set Error: Reached the max retries per request limit (which is 1). Refer to \"maxRetriesPerRequest\" option for details.","service":"gamepulse-api","timestamp":"2026-07-26 05:59:39"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 05:59:39"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-26 05:59:39"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-26 06:05:00"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:30"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:30"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:30"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:30"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:30"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:30"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:19:30"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:30"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:31"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:19:31"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:19:31"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:19:31"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:21"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:23:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:27:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:30:52"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:37:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:17"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:17"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:17"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:18"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:41:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:17"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:18"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:41:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:41:18"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:41:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:41"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:41"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:41"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:53:42"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-27 01:58:22"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:31"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:31"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:31"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:31"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:32"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 00:43:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 00:43:32"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 00:43:32"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 00:43:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 01:24:32"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:24:33"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 01:24:33"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:38:24"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:38:24"}
+{"level":"error","message":"Cache Set Error: Reached the max retries per request limit (which is 1). Refer to \"maxRetriesPerRequest\" option for details.","service":"gamepulse-api","timestamp":"2026-07-28 01:38:24"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:38:25"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 01:38:25"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:35"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:35"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:35"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:35"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 01:55:35"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:35"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:36"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:36"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:36"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 01:55:36"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 01:55:36"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 01:55:36"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:08:56"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:02"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:19:03"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:17"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:17"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:22:18"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:26:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-28 02:40:19"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:50"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:00:51"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:07:45"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}

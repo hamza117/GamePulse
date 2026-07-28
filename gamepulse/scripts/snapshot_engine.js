@@ -33,6 +33,8 @@ async function takeSnapshots() {
           // Fetch latest data from Google Play
           const appDetails = await gplay.app({ appId: game.appId });
           
+          const { recordGameHistorySnapshot } = require('../lib/historyService');
+          
           // Insert an immutable Snapshot record
           await prisma.snapshot.create({
             data: {
@@ -40,11 +42,34 @@ async function takeSnapshots() {
               downloads: appDetails.maxInstalls ? BigInt(appDetails.maxInstalls) : null,
               rating: appDetails.score ? parseFloat(appDetails.score) : null,
               reviewCount: appDetails.ratings ? BigInt(appDetails.ratings) : null,
-              ranking: null, // Ranking is contextual to specific charts, null by default
+              ranking: null,
               version: appDetails.version || null,
               updateDate: appDetails.updated ? new Date(appDetails.updated) : null,
             }
           });
+
+          // Insert / update daily snapshot in game_history
+          await recordGameHistorySnapshot({
+            packageName: appDetails.appId,
+            gameName: appDetails.title,
+            developer: appDetails.developer || null,
+            publisher: appDetails.developer || null,
+            genre: appDetails.genre || null,
+            subGenre: null,
+            store: 'Google Play',
+            country: 'US',
+            collectionDate: new Date(),
+            estimatedDownloads: appDetails.maxInstalls || appDetails.minInstalls || null,
+            rating: appDetails.score ? parseFloat(appDetails.score) : null,
+            reviewCount: appDetails.reviews ? BigInt(appDetails.reviews) : null,
+            ratingCount: appDetails.ratings ? BigInt(appDetails.ratings) : null,
+            price: appDetails.price || 0,
+            lastUpdated: appDetails.updated ? new Date(appDetails.updated) : null,
+            releaseDate: appDetails.released ? new Date(appDetails.released) : null,
+            version: appDetails.version || null,
+            iconUrl: appDetails.icon || null,
+            bannerUrl: appDetails.headerImage || null
+          }, prisma);
           
           successCount++;
         } catch (error) {

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Star, Download, Bookmark } from 'lucide-react';
+import { Star, Download, Bookmark, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { getResizedImage } from '@/lib/image';
 
@@ -24,10 +24,9 @@ export default function AppCard({ app }) {
       setIsWatched(true);
     }
     localStorage.setItem('gamepulse_watchlist', JSON.stringify(newWatchlist));
-    // Dispatch event so other components can sync
     window.dispatchEvent(new Event('watchlist_updated'));
   };
-  // Try to parse large numbers
+
   const formatInstalls = (installs) => {
     if (!installs) return 'N/A';
     if (typeof installs === 'number') {
@@ -46,6 +45,32 @@ export default function AppCard({ app }) {
     <Link href={`/app/${encodeURIComponent(appId)}`}>
       <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', height: '100%', cursor: 'pointer', animation: 'fadeIn 0.5s ease forwards', position: 'relative' }}>
         
+        {app.isBreakout && (
+          <div 
+            title={app.breakoutReason || 'Breakout hit: High growth across downloads, reviews & rankings'}
+            style={{
+              position: 'absolute',
+              top: '12px',
+              left: '12px',
+              background: 'linear-gradient(135deg, #f43f5e 0%, #ef4444 100%)',
+              color: '#ffffff',
+              padding: '2px 8px',
+              borderRadius: '6px',
+              fontSize: '0.7rem',
+              fontWeight: 800,
+              letterSpacing: '0.05em',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              boxShadow: '0 0 12px rgba(244, 63, 94, 0.6)',
+              zIndex: 2
+            }}
+          >
+            <Zap size={12} fill="#ffffff" />
+            BREAKOUT {app.breakoutScore ? `(${app.breakoutScore})` : ''}
+          </div>
+        )}
+
         <button 
           onClick={toggleWatchlist}
           style={{ position: 'absolute', top: '12px', right: '12px', background: 'transparent', border: 'none', cursor: 'pointer', color: isWatched ? '#10b981' : 'var(--text-secondary)', zIndex: 2 }}
@@ -53,7 +78,7 @@ export default function AppCard({ app }) {
           <Bookmark size={24} fill={isWatched ? '#10b981' : 'none'} />
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px', marginTop: app.isBreakout ? '16px' : '0' }}>
           <img 
             src={getResizedImage(app.icon, '=s512')} 
             alt={app.title || ''} 

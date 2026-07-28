@@ -145,7 +145,30 @@ async function processApp(appId) {
       }
     });
 
-    console.log(`[SAVED] ${app.title} (${app.appId})`);
+    const { recordGameHistorySnapshot } = require('../lib/historyService');
+    await recordGameHistorySnapshot({
+      packageName: app.appId,
+      gameName: app.title,
+      developer: developerName,
+      publisher: developerName,
+      genre: categoryName,
+      subGenre: null,
+      store: 'Google Play',
+      country: 'US',
+      collectionDate: new Date(),
+      estimatedDownloads: app.maxInstalls || app.minInstalls || 0,
+      rating: app.score,
+      reviewCount: app.reviews ? BigInt(app.reviews) : null,
+      ratingCount: ratingCountNum,
+      price: app.price,
+      lastUpdated: updatedDate,
+      releaseDate: releasedDate,
+      version: app.version,
+      iconUrl: app.icon,
+      bannerUrl: app.headerImage
+    }, prisma);
+
+    console.log(`[SAVED & HISTORIZED] ${app.title} (${app.appId})`);
 
     // 6. Traverse Graph: Find similar apps to queue
     const similarApps = await gplay.similar({ appId }).catch(() => []);

@@ -7,6 +7,10 @@ import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Has
 import FilterBar from '@/components/FilterBar';
 import DailyRadarView from '@/components/DailyRadarView';
 import TrendingKeywordsStrip from '@/components/TrendingKeywordsStrip';
+import ThemeToggle from '@/components/ThemeToggle';
+import { GridSkeleton } from '@/components/SkeletonLoader';
+import VirtualizedTable from '@/components/VirtualizedTable';
+import MetricTooltip from '@/components/MetricTooltip';
 import styles from './page.module.css';
 
 function DashboardContent() {
@@ -112,42 +116,77 @@ function DashboardContent() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    
-    const params = new URLSearchParams({
-      tab: activeTab,
-      mode: filters.mode,
-      range: filters.range,
-      store: filters.store,
-      category: filters.category,
-      country: filters.country,
-      customStart: filters.customStart,
-      customEnd: filters.customEnd
+
+    const isCustomFilterActive = Object.entries(filters).some(([k, v]) => {
+      if (k === 'sortBy' && v === 'trending') return false;
+      if (k === 'mode' || k === 'store' || k === 'range' || k === 'category' || k === 'country' || k === 'customStart' || k === 'customEnd') return false;
+      return v && v !== 'All' && v !== 'ALL' && v !== 'all';
     });
 
-    if (selectedKeyword) {
-      params.set('keyword', selectedKeyword);
-    }
-
-    fetch(`/api/dashboard/tab?${params.toString()}`, { 
-      cache: 'no-store',
-      signal: controller.signal
-    })
-      .then(async res => {
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          return { error: 'Server error parsing dashboard tab data' };
+    if (isCustomFilterActive) {
+      const params = new URLSearchParams();
+      Object.entries(filters).forEach(([k, v]) => {
+        if (v && v !== 'All' && v !== 'ALL' && v !== 'all') {
+          params.set(k, v);
         }
-        return res.json();
-      })
-      .then(d => {
-        setData(d);
-        setLoading(false);
-      })
-      .catch(err => {
-        if (err.name === 'AbortError') return;
-        console.warn('Dashboard fetch handled:', err.message);
-        setLoading(false);
       });
+
+      fetch(`/api/games/filter?${params.toString()}`, {
+        cache: 'no-store',
+        signal: controller.signal
+      })
+        .then(async res => {
+          if (!res.ok) return { items: [] };
+          return res.json();
+        })
+        .then(d => {
+          setData(prev => ({
+            ...prev,
+            items: d.items || []
+          }));
+          setLoading(false);
+        })
+        .catch(err => {
+          if (err.name === 'AbortError') return;
+          setLoading(false);
+        });
+    } else {
+      const params = new URLSearchParams({
+        tab: activeTab,
+        mode: filters.mode || 'games',
+        range: filters.range || '30d',
+        store: filters.store || 'playstore',
+        category: filters.category || 'All Games',
+        country: filters.country || 'global',
+        customStart: filters.customStart || '',
+        customEnd: filters.customEnd || ''
+      });
+
+      if (selectedKeyword) {
+        params.set('keyword', selectedKeyword);
+      }
+
+      fetch(`/api/dashboard/tab?${params.toString()}`, { 
+        cache: 'no-store',
+        signal: controller.signal
+      })
+        .then(async res => {
+          const contentType = res.headers.get('content-type') || '';
+          if (!res.ok || !contentType.includes('application/json')) {
+            return { error: 'Server error parsing dashboard tab data' };
+          }
+          return res.json();
+        })
+        .then(d => {
+          setData(d);
+          setLoading(false);
+        })
+        .catch(err => {
+          if (err.name === 'AbortError') return;
+          console.warn('Dashboard fetch handled:', err.message);
+          setLoading(false);
+        });
+    }
 
     return () => controller.abort();
   }, [activeTab, filters, selectedKeyword]);
@@ -234,6 +273,13 @@ function DashboardContent() {
       <header className={styles.hero}>
         <div className={styles.heroGlow}></div>
         <div className={styles.heroContent}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '12px' }}>
+            <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#818cf8', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+              GamePulse Intelligence Engine
+            </span>
+            <ThemeToggle />
+          </div>
+
           <h1 className={styles.heroTitle}>
             Market <span className="gradient-text">Intelligence</span>
           </h1>
@@ -264,9 +310,7 @@ function DashboardContent() {
 
       <main className={styles.dashboard}>
         <FilterBar 
-          onApply={(newFilters) => setFilters(newFilters)} 
-          initialFilters={filters}
-          totalItems={data?.items?.length || 0}
+          onFilterChange={(newFilters) => setFilters(newFilters)} 
         />
         
         <TrendingKeywordsStrip 
@@ -288,8 +332,8 @@ function DashboardContent() {
             </div>
 
             {loading ? (
-              <div className={styles.centered} style={{ minHeight: '300px' }}>
-                <div className="spinner"></div>
+              <div style={{ padding: '16px 0' }}>
+                <GridSkeleton count={8} />
               </div>
             ) : !data || data.error ? (
               <div className={styles.centered} style={{ minHeight: '300px' }}>
