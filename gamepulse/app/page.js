@@ -332,7 +332,7 @@ function DashboardContent() {
               <div style={{ padding: '16px 0' }}>
                 <GridSkeleton count={8} />
               </div>
-            ) : !data || data.error ? (
+            ) : (!data || (data.error && (!data.items || data.items.length === 0))) ? (
               <div className={styles.centered} style={{ minHeight: '300px' }}>
                 <h2 className={styles.errorTitle}>No Data Available</h2>
               </div>
