@@ -3,7 +3,6 @@ import prisma from '@/lib/prisma';
 import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
-import { crawlStarredPublishersAndNewReleases } from '@/lib/starredCrawler';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +23,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
     const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_v15:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_v16:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
 
     // 1. Build Base Where Clause
     const baseWhere = { deletedAt: null };
@@ -246,13 +245,6 @@ export async function GET(request) {
       }
       return [];
     }
-
-    // Trigger background live Starred Publisher & New Release crawler engine safely
-    try {
-      if (typeof crawlStarredPublishersAndNewReleases === 'function') {
-        crawlStarredPublishersAndNewReleases().catch(() => {});
-      }
-    } catch (e) {}
 
     let items = await fetchItems(baseWhere);
 
