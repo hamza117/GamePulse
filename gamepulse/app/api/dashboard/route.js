@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET(request) {
   try {
