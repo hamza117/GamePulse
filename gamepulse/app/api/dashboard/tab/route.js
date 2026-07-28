@@ -22,7 +22,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
     const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_v12:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_v13:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
 
     // 1. Build Base Where Clause
     const baseWhere = { deletedAt: null };
