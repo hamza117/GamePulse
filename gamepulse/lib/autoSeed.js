@@ -26,13 +26,23 @@ export async function ensureDatabaseSeeded(prisma) {
     for (const cat of seedData.categories || []) {
       await prisma.category.upsert({
         where: { playStoreId: cat.playStoreId },
-        update: {},
+        update: { name: cat.name },
         create: {
           id: cat.id,
           playStoreId: cat.playStoreId,
           name: cat.name
         }
       }).catch(() => {});
+    }
+
+    let defaultCategory = await prisma.category.findFirst({ where: { playStoreId: 'GAME_ARCADE' } });
+    if (!defaultCategory) {
+      defaultCategory = await prisma.category.create({
+        data: { playStoreId: 'GAME_ARCADE', name: 'Arcade' }
+      }).catch(() => null);
+    }
+    if (!defaultCategory) {
+      defaultCategory = await prisma.category.findFirst();
     }
 
     // 2. Seed Developers & Publishers
@@ -54,14 +64,15 @@ export async function ensureDatabaseSeeded(prisma) {
       if (pub) pubMap.set(p.name, pub.id);
     }
 
-    let defaultCategory = await prisma.category.findFirst();
-
     // 3. Seed Games & Sub-records
     for (const g of seedData.games || []) {
       const devId = devMap.get(g.developerName);
       const pubId = pubMap.get(g.publisherName);
 
-      let catObj = await prisma.category.findUnique({ where: { playStoreId: g.categoryPlayStoreId } });
+      let catObj = await prisma.category.findUnique({ where: { playStoreId: g.categoryPlayStoreId || 'GAME_ARCADE' } });
+      if (!catObj && g.categoryName) {
+        catObj = await prisma.category.findFirst({ where: { name: g.categoryName } });
+      }
       if (!catObj) catObj = defaultCategory;
 
       const newGame = await prisma.game.upsert({
@@ -72,7 +83,8 @@ export async function ensureDatabaseSeeded(prisma) {
           isBreakout: g.isBreakout || false,
           breakoutScore: g.breakoutScore || 0,
           confidenceScore: g.confidenceScore || 85,
-          confidenceLevel: g.confidenceLevel || 'High Confidence'
+          confidenceLevel: g.confidenceLevel || 'High Confidence',
+          categoryId: catObj?.id || defaultCategory?.id
         },
         create: {
           appId: g.appId,
@@ -102,7 +114,6 @@ export async function ensureDatabaseSeeded(prisma) {
         }
       });
 
-      // Create Trend Score entry
       await prisma.trendScore.create({
         data: {
           date: now,
