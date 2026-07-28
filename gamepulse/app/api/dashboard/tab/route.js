@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
+import { crawlStarredPublishersAndNewReleases } from '@/lib/starredCrawler';
 
 export const dynamic = 'force-dynamic';
 
