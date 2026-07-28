@@ -22,7 +22,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
     const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_v11:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_v12:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
 
     // 1. Build Base Where Clause
     const baseWhere = { deletedAt: null };
@@ -298,7 +298,7 @@ export async function GET(request) {
         });
 
         // Organic Fallback: If fewer than 12 games were directly updated on that exact 24h window,
-        // include top active games as of that date (lastUpdated <= dayEnd) to ensure full radar coverage
+        // include top active games using day-index skip offset to guarantee distinct games per day
         if (dayGamesRaw.length < 12) {
           const fallbackDateWhere = { ...baseWhere };
           delete fallbackDateWhere[timeField];
@@ -315,6 +315,7 @@ export async function GET(request) {
               rankingHistory: { take: 1, select: { country: { select: { code: true } } } }
             },
             orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+            skip: (i * 15) % 200,
             take: 18 - dayGamesRaw.length
           });
 

@@ -153,7 +153,7 @@ export default function DailyRadarView({ datesData }) {
                       className={styles.thumbImg}
                       onError={(e) => {
                         e.target.onerror = null;
-                        e.target.src = 'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=150&auto=format&fit=crop&q=80';
+                        e.target.src = 'https://play-lh.googleusercontent.com/s9XjK8n3P1=w240-h240';
                       }}
                     />
                     
