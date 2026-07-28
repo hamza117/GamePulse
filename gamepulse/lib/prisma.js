@@ -1,7 +1,26 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import path from 'path';
+import fs from 'fs';
 
-const dbUrl = process.env.DATABASE_URL || 'file:../gamepulse.db';
+function resolveDatabaseUrl() {
+  if (process.env.DATABASE_URL) {
+    return process.env.DATABASE_URL;
+  }
+  
+  const cwdDb = path.join(process.cwd(), 'gamepulse.db');
+  const parentDb = path.join(process.cwd(), '..', 'gamepulse.db');
+
+  if (fs.existsSync(cwdDb)) {
+    return `file:${cwdDb}`;
+  }
+  if (fs.existsSync(parentDb)) {
+    return `file:${parentDb}`;
+  }
+  return 'file:./gamepulse.db';
+}
+
+const dbUrl = resolveDatabaseUrl();
 const adapter = new PrismaBetterSqlite3({ url: dbUrl });
 
 const globalForPrisma = globalThis;

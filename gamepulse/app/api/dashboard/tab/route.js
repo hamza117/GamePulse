@@ -361,26 +361,41 @@ export async function GET(request) {
       }
     }
 
-    // Always fetch sidebars so we don't break the layout
-    const topDevelopers = await prisma.developer.findMany({
-      include: { _count: { select: { games: true } } },
-      orderBy: { games: { _count: 'desc' } },
-      take: 6
-    });
+    // Always fetch sidebars safely so we don't break the layout
+    let topDevelopers = [];
+    try {
+      topDevelopers = await prisma.developer.findMany({
+        include: { _count: { select: { games: true } } },
+        orderBy: { games: { _count: 'desc' } },
+        take: 6
+      });
+    } catch (e) {
+      console.warn('topDevelopers query fallback:', e.message);
+    }
 
-    const topPublishers = await prisma.publisher.findMany({
-      include: { _count: { select: { games: true } } },
-      orderBy: { games: { _count: 'desc' } },
-      take: 6
-    });
+    let topPublishers = [];
+    try {
+      topPublishers = await prisma.publisher.findMany({
+        include: { _count: { select: { games: true } } },
+        orderBy: { games: { _count: 'desc' } },
+        take: 6
+      });
+    } catch (e) {
+      console.warn('topPublishers query fallback:', e.message);
+    }
 
-    const categories = await prisma.aIAnalysis.groupBy({
-      by: ['genre'],
-      _count: { genre: true },
-      orderBy: { _count: { genre: 'desc' } },
-      take: 8
-    });
-    const popularCategories = categories.filter(c => c.genre !== 'N/A' && c.genre !== null);
+    let popularCategories = [];
+    try {
+      const categories = await prisma.aIAnalysis.groupBy({
+        by: ['genre'],
+        _count: { genre: true },
+        orderBy: { _count: { genre: 'desc' } },
+        take: 8
+      });
+      popularCategories = categories.filter(c => c.genre !== 'N/A' && c.genre !== null);
+    } catch (e) {
+      console.warn('popularCategories query fallback:', e.message);
+    }
 
     // 4. Format & Cache
     const transformBigInt = (obj) => {

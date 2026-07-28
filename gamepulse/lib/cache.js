@@ -2,43 +2,43 @@ import Redis from 'ioredis';
 import { logger } from './logger';
 
 let redisClient = null;
-let useMemoryFallback = false;
+let useMemoryFallback = true;
 const memoryCache = new Map();
 
-try {
-  // Attempt to connect to local Redis or env Redis URL
-  const redisUrl = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
-  redisClient = new Redis(redisUrl, {
-    maxRetriesPerRequest: 1,
-    retryStrategy(times) {
-      if (times > 2) {
-        // Fall back to memory after 2 failures
-        logger.warn('Redis connection failed, falling back to in-memory cache.');
-        useMemoryFallback = true;
-        return null; // Stop retrying
+if (process.env.REDIS_URL) {
+  try {
+    redisClient = new Redis(process.env.REDIS_URL, {
+      maxRetriesPerRequest: 1,
+      connectTimeout: 1000,
+      retryStrategy(times) {
+        if (times > 2) {
+          logger.warn('Redis connection failed, falling back to in-memory cache.');
+          useMemoryFallback = true;
+          return null;
+        }
+        return Math.min(times * 50, 1000);
       }
-      return Math.min(times * 50, 2000);
-    }
-  });
+    });
 
-  redisClient.on('error', (err) => {
-    logger.warn(`Redis Error: ${err.message}`);
+    redisClient.on('error', (err) => {
+      logger.warn(`Redis Error: ${err.message}`);
+      useMemoryFallback = true;
+    });
+
+    redisClient.on('connect', () => {
+      logger.info('Connected to Redis for Caching and Rate Limiting');
+      useMemoryFallback = false;
+    });
+  } catch (error) {
+    logger.error('Failed to initialize Redis client. Using memory fallback.');
     useMemoryFallback = true;
-  });
-
-  redisClient.on('connect', () => {
-    logger.info('Connected to Redis for Caching and Rate Limiting');
-    useMemoryFallback = false;
-  });
-} catch (error) {
-  logger.error('Failed to initialize Redis client. Using memory fallback.');
-  useMemoryFallback = true;
+  }
 }
 
 export const cache = {
   async get(key) {
     try {
-      if (useMemoryFallback) {
+      if (useMemoryFallback || !redisClient) {
         const item = memoryCache.get(key);
         if (item && item.expiry > Date.now()) return item.value;
         if (item) memoryCache.delete(key);
@@ -54,7 +54,7 @@ export const cache = {
 
   async set(key, value, ttlSeconds = 3600) {
     try {
-      if (useMemoryFallback) {
+      if (useMemoryFallback || !redisClient) {
         memoryCache.set(key, {
           value,
           expiry: Date.now() + ttlSeconds * 1000
@@ -69,7 +69,7 @@ export const cache = {
 
   async del(key) {
     try {
-      if (useMemoryFallback) {
+      if (useMemoryFallback || !redisClient) {
         memoryCache.delete(key);
         return;
       }
@@ -78,8 +78,7 @@ export const cache = {
       logger.error(`Cache Del Error: ${err.message}`);
     }
   },
-  
-  // Expose raw client for rate limiting if needed
+
   getClient() {
     return useMemoryFallback ? null : redisClient;
   }
