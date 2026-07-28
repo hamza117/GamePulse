@@ -1,13 +1,19 @@
 import prisma from '@/lib/prisma';
 import { STARRED_PUBLISHERS } from './starredPublishers';
 
-const gplay = require('google-play-scraper').default || require('google-play-scraper');
+let gplay = null;
+try {
+  gplay = require('google-play-scraper').default || require('google-play-scraper');
+} catch (e) {
+  console.warn('google-play-scraper load warning:', e.message);
+}
 
 /**
  * Automated Starred Publisher & New Release Crawler Engine
  * Scans Google Play Store for new releases by Starred Developers & Publishers
  */
 export async function crawlStarredPublishersAndNewReleases() {
+  if (!gplay) return;
   console.log('=== Starting Starred Publisher & New Release Ingestion Crawl ===');
   
   try {
