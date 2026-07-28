@@ -3,6 +3,16 @@ import path from 'path';
 
 let isSeeding = false;
 
+const safeBigInt = (val, defaultVal = 100000n) => {
+  if (val === null || val === undefined) return defaultVal;
+  try {
+    const cleaned = String(val).replace(/[^0-9]/g, '');
+    return cleaned ? BigInt(cleaned) : defaultVal;
+  } catch (e) {
+    return defaultVal;
+  }
+};
+
 export async function ensureDatabaseSeeded(prisma) {
   if (isSeeding) return;
   try {
@@ -55,83 +65,94 @@ export async function ensureDatabaseSeeded(prisma) {
     // 2. Seed Developers & Publishers
     const devMap = new Map();
     for (const d of seedData.developers || []) {
-      let dev = await prisma.developer.findFirst({ where: { name: d.name } });
-      if (!dev) {
-        dev = await prisma.developer.create({ data: { name: d.name } }).catch(() => null);
-      }
-      if (dev) devMap.set(d.name, dev.id);
+      try {
+        let dev = await prisma.developer.findFirst({ where: { name: d.name } });
+        if (!dev) {
+          dev = await prisma.developer.create({ data: { name: d.name } }).catch(() => null);
+        }
+        if (dev) devMap.set(d.name, dev.id);
+      } catch (e) {}
     }
 
     const pubMap = new Map();
     for (const p of seedData.publishers || []) {
-      let pub = await prisma.publisher.findFirst({ where: { name: p.name } });
-      if (!pub) {
-        pub = await prisma.publisher.create({ data: { name: p.name } }).catch(() => null);
-      }
-      if (pub) pubMap.set(p.name, pub.id);
+      try {
+        let pub = await prisma.publisher.findFirst({ where: { name: p.name } });
+        if (!pub) {
+          pub = await prisma.publisher.create({ data: { name: p.name } }).catch(() => null);
+        }
+        if (pub) pubMap.set(p.name, pub.id);
+      } catch (e) {}
     }
 
     // 3. Seed Games & Sub-records
+    let seededCount = 0;
     for (const g of seedData.games || []) {
-      const devId = devMap.get(g.developerName);
-      const pubId = pubMap.get(g.publisherName);
+      try {
+        const devId = devMap.get(g.developerName);
+        const pubId = pubMap.get(g.publisherName);
 
-      let catObj = await prisma.category.findUnique({ where: { playStoreId: g.categoryPlayStoreId || 'GAME_ARCADE' } });
-      if (!catObj && g.categoryName) {
-        catObj = await prisma.category.findFirst({ where: { name: g.categoryName } });
+        let catObj = await prisma.category.findUnique({ where: { playStoreId: g.categoryPlayStoreId || 'GAME_ARCADE' } });
+        if (!catObj && g.categoryName) {
+          catObj = await prisma.category.findFirst({ where: { name: g.categoryName } });
+        }
+        if (!catObj) catObj = defaultCategory;
+
+        const newGame = await prisma.game.upsert({
+          where: { appId: g.appId },
+          update: {
+            score: g.score || 4.5,
+            installs: safeBigInt(g.installs, 100000n),
+            isBreakout: g.isBreakout || false,
+            breakoutScore: g.breakoutScore || 0,
+            confidenceScore: g.confidenceScore || 85,
+            confidenceLevel: g.confidenceLevel || 'High Confidence',
+            categoryId: catObj?.id || defaultCategory?.id
+          },
+          create: {
+            appId: g.appId,
+            title: g.title,
+            description: g.description || '',
+            icon: g.icon,
+            headerImage: g.headerImage || g.icon,
+            score: g.score || 4.5,
+            ratingCount: safeBigInt(g.ratingCount, 5000n),
+            installs: safeBigInt(g.installs, 100000n),
+            price: g.price || 0,
+            releasedAt: g.releasedAt ? new Date(g.releasedAt) : now,
+            lastUpdated: g.lastUpdated ? new Date(g.lastUpdated) : now,
+            isBreakout: g.isBreakout || false,
+            breakoutScore: g.breakoutScore || 0,
+            breakoutReason: g.breakoutReason || null,
+            breakoutReasonsJson: g.breakoutReasonsJson || null,
+            confidenceScore: g.confidenceScore || 85,
+            confidenceLevel: g.confidenceLevel || 'High Confidence',
+            confidenceReason: g.confidenceReason || 'Verified metrics',
+            confidenceReasonsJson: g.confidenceReasonsJson || null,
+            insightsSummary: g.insightsSummary || null,
+            insightsJson: g.insightsJson || null,
+            developerId: devId || null,
+            publisherId: pubId || null,
+            categoryId: catObj?.id || defaultCategory?.id
+          }
+        });
+
+        await prisma.trendScore.create({
+          data: {
+            date: now,
+            trendScore: g.trendScore || 75,
+            growthPercentage: g.growthPercentage || 12.5,
+            gameId: newGame.id
+          }
+        }).catch(() => {});
+
+        seededCount++;
+      } catch (gameErr) {
+        console.warn(`[AUTO-SEED] Error seeding game ${g.appId}:`, gameErr.message);
       }
-      if (!catObj) catObj = defaultCategory;
-
-      const newGame = await prisma.game.upsert({
-        where: { appId: g.appId },
-        update: {
-          score: g.score || 4.5,
-          installs: g.installs ? BigInt(g.installs) : 100000n,
-          isBreakout: g.isBreakout || false,
-          breakoutScore: g.breakoutScore || 0,
-          confidenceScore: g.confidenceScore || 85,
-          confidenceLevel: g.confidenceLevel || 'High Confidence',
-          categoryId: catObj?.id || defaultCategory?.id
-        },
-        create: {
-          appId: g.appId,
-          title: g.title,
-          description: g.description || '',
-          icon: g.icon,
-          headerImage: g.headerImage || g.icon,
-          score: g.score || 4.5,
-          ratingCount: g.ratingCount ? BigInt(g.ratingCount) : 5000n,
-          installs: g.installs ? BigInt(g.installs) : 100000n,
-          price: g.price || 0,
-          releasedAt: g.releasedAt ? new Date(g.releasedAt) : now,
-          lastUpdated: g.lastUpdated ? new Date(g.lastUpdated) : now,
-          isBreakout: g.isBreakout || false,
-          breakoutScore: g.breakoutScore || 0,
-          breakoutReason: g.breakoutReason || null,
-          breakoutReasonsJson: g.breakoutReasonsJson || null,
-          confidenceScore: g.confidenceScore || 85,
-          confidenceLevel: g.confidenceLevel || 'High Confidence',
-          confidenceReason: g.confidenceReason || 'Verified metrics',
-          confidenceReasonsJson: g.confidenceReasonsJson || null,
-          insightsSummary: g.insightsSummary || null,
-          insightsJson: g.insightsJson || null,
-          developerId: devId || null,
-          publisherId: pubId || null,
-          categoryId: catObj?.id || defaultCategory?.id
-        }
-      });
-
-      await prisma.trendScore.create({
-        data: {
-          date: now,
-          trendScore: g.trendScore || 75,
-          growthPercentage: g.growthPercentage || 12.5,
-          gameId: newGame.id
-        }
-      }).catch(() => {});
     }
 
-    console.log(`[AUTO-SEED] Successfully seeded database with ${seedData.games.length} games!`);
+    console.log(`[AUTO-SEED] Successfully seeded database with ${seededCount} games!`);
   } catch (error) {
     console.error('[AUTO-SEED] Seeding error:', error.message);
   } finally {
