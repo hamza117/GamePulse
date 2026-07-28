@@ -989,3 +989,15 @@
 {"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
 {"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
 {"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:43:58"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:47"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis Error: connect ECONNREFUSED 127.0.0.1:6379","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}
+{"level":"warn","message":"Redis connection failed, falling back to in-memory cache.","service":"gamepulse-api","timestamp":"2026-07-29 01:50:48"}

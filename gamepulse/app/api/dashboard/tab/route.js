@@ -37,9 +37,19 @@ export async function GET(request) {
     }
     
     if (mode === 'games') {
-      baseWhere.category = { playStoreId: { startsWith: 'GAME_' } };
+      baseWhere.category = {
+        OR: [
+          { playStoreId: { startsWith: 'GAME_' } },
+          { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Sports', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing', 'Educational'] } }
+        ]
+      };
     } else if (mode === 'apps') {
-      baseWhere.category = { playStoreId: { not: { startsWith: 'GAME_' } } };
+      baseWhere.category = {
+        AND: [
+          { playStoreId: { not: { startsWith: 'GAME_' } } },
+          { name: { notIn: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Sports', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing', 'Educational'] } }
+        ]
+      };
     }
 
     // Additional Mode Category / Country logic

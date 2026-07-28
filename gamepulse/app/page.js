@@ -140,10 +140,7 @@ function DashboardContent() {
           return res.json();
         })
         .then(d => {
-          setData(prev => ({
-            ...prev,
-            items: d.items || []
-          }));
+          setData(prev => (prev ? { ...prev, items: d.items || [] } : { items: d.items || [] }));
           setLoading(false);
         })
         .catch(err => {
@@ -310,7 +307,7 @@ function DashboardContent() {
 
       <main className={styles.dashboard}>
         <FilterBar 
-          onFilterChange={(newFilters) => setFilters(newFilters)} 
+          onFilterChange={(newFilters) => setFilters(prev => ({ ...prev, ...newFilters }))} 
         />
         
         <TrendingKeywordsStrip 
