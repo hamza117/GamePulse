@@ -10,15 +10,22 @@ export async function ensureDatabaseSeeded(prisma) {
     if (gameCount > 0) return;
 
     isSeeding = true;
-    console.log('[AUTO-SEED] Empty production database detected. Seeding 500 games & metadata...');
+    console.log('[AUTO-SEED] Empty production database detected. Searching for seed_data.json...');
 
-    const seedPath = path.resolve(process.cwd(), 'prisma', 'seed_data.json');
-    if (!fs.existsSync(seedPath)) {
-      console.warn('[AUTO-SEED] seed_data.json missing at:', seedPath);
+    const candidatePaths = [
+      path.resolve(process.cwd(), 'prisma', 'seed_data.json'),
+      path.resolve(process.cwd(), 'gamepulse', 'prisma', 'seed_data.json'),
+      path.resolve(__dirname, '..', 'prisma', 'seed_data.json')
+    ];
+
+    const seedPath = candidatePaths.find(p => fs.existsSync(p));
+    if (!seedPath) {
+      console.warn('[AUTO-SEED] seed_data.json not found in candidate paths:', candidatePaths);
       isSeeding = false;
       return;
     }
 
+    console.log('[AUTO-SEED] Loading seed data from:', seedPath);
     const seedData = JSON.parse(fs.readFileSync(seedPath, 'utf-8'));
     const now = new Date();
 
