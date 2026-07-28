@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-
 import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
-
-
 
 export const dynamic = 'force-dynamic';
 
@@ -14,80 +11,123 @@ export async function GET(request) {
     const mode = searchParams.get('mode') || 'all';
 
     const cacheKey = `api:dashboard:data:${mode}`;
-    const cachedData = await cache.get(cacheKey);
-    
-    if (cachedData) {
-      return NextResponse.json(cachedData);
-    }
+    try {
+      const cachedData = await cache.get(cacheKey);
+      if (cachedData) {
+        return NextResponse.json(cachedData);
+      }
+    } catch (e) {}
 
     const data = {};
-
-    // Base query wrapper to ensure we don't grab deleted/junk games
     const baseWhere = { deletedAt: null };
     
     if (mode === 'games') {
-      baseWhere.category = { playStoreId: { startsWith: 'GAME_' } };
+      baseWhere.category = {
+        OR: [
+          { playStoreId: { startsWith: 'GAME_' } },
+          { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Sports', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing', 'Educational'] } }
+        ]
+      };
     } else if (mode === 'apps') {
-      baseWhere.category = { playStoreId: { not: { startsWith: 'GAME_' } } };
+      baseWhere.category = {
+        AND: [
+          { playStoreId: { not: { startsWith: 'GAME_' } } },
+          { name: { notIn: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Sports', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing', 'Educational'] } }
+        ]
+      };
     }
 
     // 1. Trending (Highest Trend Score)
-    data.trending = await prisma.game.findMany({
-      where: { ...baseWhere },
-      include: { trendScores: { orderBy: { date: 'desc' }, take: 1 } },
-      orderBy: { installs: 'desc' }, // fallback
-      take: 50
-    });
-    // Sort by latest trend score in memory
-    data.trending.sort((a,b) => (b.trendScores[0]?.trendScore || 0) - (a.trendScores[0]?.trendScore || 0));
-    data.trending = data.trending.slice(0, 8);
+    try {
+      data.trending = await prisma.game.findMany({
+        where: { ...baseWhere },
+        include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
+        orderBy: { installs: 'desc' },
+        take: 50
+      });
+      data.trending.sort((a,b) => (b.trendScores[0]?.trendScore || 0) - (a.trendScores[0]?.trendScore || 0));
+      data.trending = data.trending.slice(0, 8);
+    } catch (e) {
+      data.trending = [];
+    }
 
     // 2. Fastest Growing (Highest Growth Percentage)
-    data.fastestGrowing = [...data.trending].sort((a,b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0)).slice(0, 8);
+    try {
+      data.fastestGrowing = [...(data.trending || [])].sort((a,b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0)).slice(0, 8);
+    } catch (e) {
+      data.fastestGrowing = [];
+    }
 
     // 3. Newest Games
-    data.newestGames = await prisma.game.findMany({
-      where: { ...baseWhere, releasedAt: { not: null } },
-      orderBy: { releasedAt: 'desc' },
-      take: 8
-    });
+    try {
+      data.newestGames = await prisma.game.findMany({
+        where: { ...baseWhere, releasedAt: { not: null } },
+        include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
+        orderBy: { releasedAt: 'desc' },
+        take: 8
+      });
+    } catch (e) {
+      data.newestGames = [];
+    }
 
     // 4. Recently Updated
-    data.recentlyUpdated = await prisma.game.findMany({
-      where: { ...baseWhere, lastUpdated: { not: null } },
-      orderBy: { lastUpdated: 'desc' },
-      take: 8
-    });
+    try {
+      data.recentlyUpdated = await prisma.game.findMany({
+        where: { ...baseWhere, lastUpdated: { not: null } },
+        include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
+        orderBy: { lastUpdated: 'desc' },
+        take: 8
+      });
+    } catch (e) {
+      data.recentlyUpdated = [];
+    }
 
-    // 5. Daily Radar (Top rated recently)
-    data.dailyRadar = await prisma.game.findMany({
-      where: { ...baseWhere, score: { gte: 4.5 } },
-      orderBy: { installs: 'desc' },
-      take: 8
-    });
+    // 5. Daily Radar
+    try {
+      data.dailyRadar = await prisma.game.findMany({
+        where: { ...baseWhere, score: { gte: 4.2 } },
+        include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
+        orderBy: { installs: 'desc' },
+        take: 8
+      });
+    } catch (e) {
+      data.dailyRadar = [];
+    }
 
     // 6. Top Developers
-    data.topDevelopers = await prisma.developer.findMany({
-      include: { _count: { select: { games: true } } },
-      orderBy: { games: { _count: 'desc' } },
-      take: 6
-    });
+    try {
+      data.topDevelopers = await prisma.developer.findMany({
+        include: { _count: { select: { games: true } } },
+        orderBy: { games: { _count: 'desc' } },
+        take: 6
+      });
+    } catch (e) {
+      data.topDevelopers = [];
+    }
 
     // 7. Top Publishers
-    data.topPublishers = await prisma.publisher.findMany({
-      include: { _count: { select: { games: true } } },
-      orderBy: { games: { _count: 'desc' } },
-      take: 6
-    });
+    try {
+      data.topPublishers = await prisma.publisher.findMany({
+        include: { _count: { select: { games: true } } },
+        orderBy: { games: { _count: 'desc' } },
+        take: 6
+      });
+    } catch (e) {
+      data.topPublishers = [];
+    }
 
     // 8. Popular Categories
-    const categories = await prisma.aIAnalysis.groupBy({
-      by: ['genre'],
-      _count: { genre: true },
-      orderBy: { _count: { genre: 'desc' } },
-      take: 8
-    });
-    data.popularCategories = categories.filter(c => c.genre !== 'N/A' && c.genre !== null);
+    try {
+      const categories = await prisma.aIAnalysis.groupBy({
+        by: ['genre'],
+        _count: { genre: true },
+        orderBy: { _count: { genre: 'desc' } },
+        take: 8
+      });
+      data.popularCategories = categories.filter(c => c.genre !== 'N/A' && c.genre !== null);
+    } catch (e) {
+      data.popularCategories = [];
+    }
 
     // Format BigInts for JSON
     const transformBigInt = (obj) => {
@@ -97,11 +137,23 @@ export async function GET(request) {
     };
 
     const finalData = transformBigInt(data);
-    await cache.set(cacheKey, finalData, 300); // Cache dashboard for 5 minutes (300s)
+    try {
+      await cache.set(cacheKey, finalData, 300);
+    } catch (e) {}
 
     return NextResponse.json(finalData);
   } catch (error) {
     logger.error('Dashboard API Error', { error: error.stack || error });
-    return NextResponse.json({ error: 'Failed to generate dashboard' }, { status: 500 });
+    return NextResponse.json({
+      trending: [],
+      fastestGrowing: [],
+      newestGames: [],
+      recentlyUpdated: [],
+      dailyRadar: [],
+      topDevelopers: [],
+      topPublishers: [],
+      popularCategories: [],
+      error: error.message
+    }, { status: 200 });
   }
 }
