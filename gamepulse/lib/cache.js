@@ -54,6 +54,7 @@ export const cache = {
 
   async set(key, value, ttlSeconds = 3600) {
     try {
+      if (!value || value.error) return; // Do not cache error responses
       if (useMemoryFallback || !redisClient) {
         memoryCache.set(key, {
           value,
