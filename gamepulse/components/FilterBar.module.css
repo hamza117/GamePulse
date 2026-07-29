@@ -150,43 +150,4 @@
   cursor: pointer;
 }
 
-.activeBadgeBar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
 
-.activeBadge {
-  background: rgba(99, 102, 241, 0.2);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.4);
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.removeBadge {
-  cursor: pointer;
-  font-weight: 900;
-}
-
-.clearAllBtn {
-  background: transparent;
-  color: #f87171;
-  border: none;
-  font-size: 0.8rem;
-  font-weight: 800;
-  cursor: pointer;
-  margin-left: auto;
-}
-
-.clearAllBtn:hover {
-  text-decoration: underline;
-}

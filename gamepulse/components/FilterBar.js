@@ -293,26 +293,7 @@ export default function FilterBar({ onFilterChange }) {
         </div>
       )}
 
-      {/* Active Badges Summary Bar */}
-      {activeCount > 0 && (
-        <div className={styles.activeBadgeBar}>
-          {Object.entries(filters).map(([k, v]) => {
-            if (!v || v === 'All' || v === 'ALL' || v === 'all') return null;
-            if (k === 'sortBy' && v === 'trending') return null;
 
-            return (
-              <span key={k} className={styles.activeBadge}>
-                {k}: {v}
-                <span className={styles.removeBadge} onClick={() => handleSelectChange(k, k === 'sortBy' ? 'trending' : '')}>×</span>
-              </span>
-            );
-          })}
-
-          <button className={styles.clearAllBtn} onClick={clearAllFilters}>
-            Clear All ({activeCount})
-          </button>
-        </div>
-      )}
     </div>
   );
 }
