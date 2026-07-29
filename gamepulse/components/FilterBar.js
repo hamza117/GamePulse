@@ -192,21 +192,7 @@ export default function FilterBar({ onFilterChange }) {
         </div>
       </div>
 
-      {/* Preset Chips Scroll */}
-      <div className={styles.chipsScroll}>
-        {chips.map((c, i) => {
-          const isActive = filters[c.key] === c.val;
-          return (
-            <button
-              key={i}
-              className={`${styles.chip} ${isActive ? styles.chipActive : ''}`}
-              onClick={() => toggleChip(c.key, c.val)}
-            >
-              {c.label}
-            </button>
-          );
-        })}
-      </div>
+
 
       {/* Advanced Filter Drawer */}
       {showDrawer && (
