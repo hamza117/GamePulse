@@ -4,9 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Hash, Search } from 'lucide-react';
-import FilterBar from '@/components/FilterBar';
 import DailyRadarView from '@/components/DailyRadarView';
-import TrendingKeywordsStrip from '@/components/TrendingKeywordsStrip';
 import ThemeToggle from '@/components/ThemeToggle';
 import { GridSkeleton } from '@/components/SkeletonLoader';
 import VirtualizedTable from '@/components/VirtualizedTable';
@@ -306,15 +304,7 @@ function DashboardContent() {
       </header>
 
       <main className={styles.dashboard}>
-        <FilterBar 
-          onFilterChange={(newFilters) => setFilters(prev => ({ ...prev, ...newFilters }))} 
-        />
-        
-        <TrendingKeywordsStrip 
-          selectedKeyword={selectedKeyword} 
-          onSelectKeyword={(kw) => setSelectedKeyword(kw)}
-          mode={filters.mode}
-        />
+
         
         <div className={styles.bentoLayout}>
           
