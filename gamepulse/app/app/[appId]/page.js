@@ -183,7 +183,7 @@ export default function AppDetails() {
                 <Share2 size={18} /> View on Google Play
               </a>
               <Link href={`/compare`} className={styles.compareActionBtn}>
-                <Sparkles size={18} color="#d946ef" /> Compare App
+                <Sparkles size={18} color="#c9756b" /> Compare App
               </Link>
               <button 
                 onClick={handleRefreshLive} 
@@ -203,7 +203,7 @@ export default function AppDetails() {
         {/* Media / Screenshots */}
         {(app.video || (app.screenshots && app.screenshots.length > 0)) && (
           <div className={styles.mediaSection}>
-            <h3 className={styles.sectionTitle}><Play color="#818cf8" /> Media & Screenshots</h3>
+            <h3 className={styles.sectionTitle}><Play color="#d4a853" /> Media & Screenshots</h3>
             <div className={styles.mediaScroll}>
               {app.video && (
                 <a href={app.video} target="_blank" rel="noreferrer" className={styles.videoLink}>
@@ -252,7 +252,7 @@ export default function AppDetails() {
             {app.aiAnalysis && (
               <div className={`${styles.panel} ${styles.panelAi}`}>
                 <div className={styles.aiGlow}></div>
-                <h3 className={styles.sectionTitle}><Sparkles color="#e879f9" /> AI Deep Analysis</h3>
+                <h3 className={styles.sectionTitle}><Sparkles color="#c9756b" /> AI Deep Analysis</h3>
                 
                 <p className={styles.aiSummary}>"{app.aiAnalysis.summary}"</p>
                 
@@ -287,7 +287,7 @@ export default function AppDetails() {
 
             {/* Description */}
             <div className={styles.panel}>
-              <h3 className={styles.sectionTitle}><Info color="#818cf8" /> About this Game</h3>
+              <h3 className={styles.sectionTitle}><Info color="#d4a853" /> About this Game</h3>
               <div 
                 className={styles.descriptionScroll}
                 dangerouslySetInnerHTML={{ __html: app.descriptionHTML }}
@@ -357,7 +357,7 @@ export default function AppDetails() {
           <div className={styles.similarSection}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
               <h3 className={styles.sectionTitle} style={{ margin: 0 }}>
-                <LinkIcon color="#818cf8" /> Top 20 Similar Games & Market Competitors
+                <LinkIcon color="#d4a853" /> Top 20 Similar Games & Market Competitors
               </h3>
               <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#94a3b8' }}>
                 Multi-Vector Match Engine
@@ -380,7 +380,7 @@ export default function AppDetails() {
 
                       <div className={styles.similarFooter}>
                         <span className={styles.similarFooterLabel}>Similarity Score</span>
-                        <span className={styles.similarFooterValue} style={{ color: simPct >= 75 ? '#34d399' : '#818cf8', fontWeight: 900 }}>
+                        <span className={styles.similarFooterValue} style={{ color: simPct >= 75 ? '#34d399' : '#d4a853', fontWeight: 900 }}>
                           {simPct}% Match
                         </span>
                       </div>

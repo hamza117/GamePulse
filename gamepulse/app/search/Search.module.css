@@ -8,7 +8,7 @@
 
 .heroSection {
   position: relative;
-  padding-top: 80px;
+  padding-top: 40px;
   padding-bottom: 48px;
   background: linear-gradient(to bottom, rgba(49, 46, 129, 0.4), transparent);
 }
@@ -47,7 +47,7 @@
   color: transparent;
   background-clip: text;
   -webkit-background-clip: text;
-  background-image: linear-gradient(to right, #e879f9, #818cf8);
+  background-image: linear-gradient(to right, #e879f9, #d4a853);
 }
 
 .heroSubtitle {
@@ -116,8 +116,8 @@
 
 .searchInput:focus {
   outline: none;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 1px #6366f1;
+  border-color: #d4a853;
+  box-shadow: 0 0 0 1px #d4a853;
 }
 
 .searchInput::placeholder {
@@ -163,12 +163,12 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background-color: rgba(99, 102, 241, 0.2);
+  background-color: rgba(212, 168, 83, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  color: #d4a853;
+  border: 1px solid rgba(212, 168, 83, 0.3);
 }
 
 .autocompleteIconGame {
@@ -192,7 +192,7 @@
 
 .autocompleteTypeDeveloper {
   font-size: 0.75rem;
-  color: #818cf8;
+  color: #d4a853;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-weight: 700;
@@ -211,7 +211,7 @@
 .searchSubmitBtn {
   background-color: #4f46e5;
   color: white;
-  border: 1px solid #6366f1;
+  border: 1px solid #d4a853;
   border-radius: 16px;
   padding: 20px 40px;
   font-weight: 700;
@@ -224,7 +224,7 @@
 }
 
 .searchSubmitBtn:hover:not(:disabled) {
-  background-color: #6366f1;
+  background-color: #d4a853;
 }
 
 .searchSubmitBtn:disabled {
@@ -243,7 +243,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #818cf8;
+  color: #d4a853;
   font-weight: 500;
   transition: color 0.2s;
   background: none;
@@ -329,7 +329,7 @@
 }
 
 .filterInput:focus {
-  border-color: #6366f1;
+  border-color: #d4a853;
   outline: none;
 }
 
@@ -390,7 +390,7 @@
 
 .loaderIcon {
   animation: spin 1s linear infinite;
-  color: #6366f1;
+  color: #d4a853;
 }
 
 @keyframes spin {
@@ -542,7 +542,7 @@
 .tagGenre {
   font-size: 0.625rem;
   padding: 4px 8px;
-  background-color: rgba(99, 102, 241, 0.2);
+  background-color: rgba(212, 168, 83, 0.2);
   color: #a5b4fc;
   border-radius: 6px;
 }

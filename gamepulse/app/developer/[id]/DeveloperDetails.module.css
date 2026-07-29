@@ -18,7 +18,7 @@
   width: 44px;
   height: 44px;
   border: 4px solid rgba(255, 255, 255, 0.1);
-  border-left-color: #6366f1;
+  border-left-color: #d4a853;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -74,14 +74,14 @@
   width: 80px;
   height: 80px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+  background: linear-gradient(135deg, #d4a853 0%, #c9756b 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 2.2rem;
   font-weight: 900;
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 8px 24px rgba(212, 168, 83, 0.4);
 }
 
 .profileName {
@@ -104,7 +104,7 @@
 }
 
 .profileLink {
-  color: #818cf8;
+  color: #d4a853;
   text-decoration: none;
   font-weight: 700;
 }
@@ -345,9 +345,9 @@
 }
 
 .tabBtnActive {
-  background: rgba(99, 102, 241, 0.2);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.4);
+  background: rgba(212, 168, 83, 0.2);
+  color: #d4a853;
+  border: 1px solid rgba(212, 168, 83, 0.4);
 }
 
 .panel {

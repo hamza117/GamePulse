@@ -58,8 +58,8 @@
 }
 
 .selectBox:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+  border-color: #d4a853;
+  box-shadow: 0 0 0 2px rgba(212, 168, 83, 0.25);
 }
 
 .rangeGroup {

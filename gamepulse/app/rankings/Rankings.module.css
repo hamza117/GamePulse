@@ -11,7 +11,7 @@
 
 .hero {
   position: relative;
-  padding: 100px 24px 60px;
+  padding: 40px 24px 60px;
   text-align: center;
   overflow: hidden;
 }
@@ -145,7 +145,7 @@
 
 .loadingState {
   text-align: center;
-  padding: 100px 0;
+  padding: 40px 0;
 }
 
 .errorState {
@@ -291,10 +291,10 @@
   font-weight: 900;
   text-transform: uppercase;
   color: var(--accent-fuchsia);
-  background: rgba(217, 70, 239, 0.1);
+  background: rgba(201, 117, 107, 0.1);
   padding: 4px 8px;
   border-radius: 4px;
-  border: 1px solid rgba(217, 70, 239, 0.2);
+  border: 1px solid rgba(201, 117, 107, 0.2);
   letter-spacing: 0.05em;
 }
 

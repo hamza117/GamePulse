@@ -123,8 +123,8 @@ export default function HistoricalChart({ target = 'game', id, title = 'Interact
       case 'rating': return '#f59e0b'; // Amber Gold
       case 'chartRank': return '#ec4899'; // Pink
       case 'categoryRank': return '#3b82f6'; // Blue
-      case 'trendScore': return '#d946ef'; // Magenta
-      default: return '#6366f1';
+      case 'trendScore': return '#c9756b'; // Rose
+      default: return '#d4a853';
     }
   };
 

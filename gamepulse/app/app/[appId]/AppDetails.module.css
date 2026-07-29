@@ -65,8 +65,8 @@
 
 .backButton:hover {
   color: #ffffff;
-  background-color: rgba(99, 102, 241, 0.2);
-  border-color: rgba(99, 102, 241, 0.5);
+  background-color: rgba(212, 168, 83, 0.2);
+  border-color: rgba(212, 168, 83, 0.5);
   transform: translateX(-2px);
 }
 
@@ -142,14 +142,14 @@
 }
 
 .devLink {
-  color: #818cf8;
+  color: #d4a853;
 }
-.devLink:hover { color: #a5b4fc; }
+.devLink:hover { color: #d4a853; }
 
 .pubLink {
-  color: #e879f9;
+  color: #c9756b;
 }
-.pubLink:hover { color: #f0abfc; }
+.pubLink:hover { color: #c9756b; }
 
 .statsGrid {
   display: grid;
@@ -190,7 +190,7 @@
 .statDownloads { color: #34d399; }
 .statRating { color: #facc15; }
 .statTrend { color: #e879f9; }
-.statCategory { color: #818cf8; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.statCategory { color: #d4a853; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .reviewsText {
   font-size: 0.72rem;
@@ -209,21 +209,21 @@
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: linear-gradient(135deg, #d4a853, #b8860b);
   color: white;
   font-weight: 700;
   font-size: 0.9rem;
   border-radius: 100px;
   transition: all 0.2s ease;
-  border: 1px solid rgba(99, 102, 241, 0.4);
+  border: 1px solid rgba(212, 168, 83, 0.4);
   text-decoration: none;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 4px 14px rgba(212, 168, 83, 0.3);
 }
 
 .playStoreBtn:hover {
-  background: linear-gradient(135deg, #818cf8, #6366f1);
+  background: linear-gradient(135deg, #d4a853, #d4a853);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+  box-shadow: 0 6px 20px rgba(212, 168, 83, 0.5);
 }
 
 .compareActionBtn {
@@ -242,9 +242,9 @@
 }
 
 .compareActionBtn:hover {
-  background: rgba(217, 70, 239, 0.15);
-  border-color: rgba(217, 70, 239, 0.4);
-  color: #f0abfc;
+  background: rgba(201, 117, 107, 0.15);
+  border-color: rgba(201, 117, 107, 0.4);
+  color: #c9756b;
   transform: translateY(-2px);
 }
 
@@ -283,7 +283,7 @@
   padding-bottom: 16px;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
-  scrollbar-color: rgba(99, 102, 241, 0.4) transparent;
+  scrollbar-color: rgba(212, 168, 83, 0.4) transparent;
 }
 
 .mediaScroll::-webkit-scrollbar {
@@ -296,7 +296,7 @@
 }
 
 .mediaScroll::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.4);
+  background: rgba(212, 168, 83, 0.4);
   border-radius: 4px;
 }
 
@@ -311,7 +311,7 @@
   height: 280px;
   width: auto;
   border-radius: 14px;
-  border: 2px solid #6366f1;
+  border: 2px solid #d4a853;
   object-fit: cover;
   opacity: 0.85;
   transition: opacity 0.2s;
@@ -332,7 +332,7 @@
 .playButton {
   width: 56px;
   height: 56px;
-  background-color: rgba(79, 70, 229, 0.9);
+  background-color: rgba(212, 168, 83, 0.9);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -391,7 +391,7 @@
 }
 
 .panelAi {
-  border-color: rgba(217, 70, 239, 0.3);
+  border-color: rgba(201, 117, 107, 0.3);
   position: relative;
   overflow: hidden;
 }
@@ -402,7 +402,7 @@
   right: 0;
   width: 120px;
   height: 120px;
-  background-color: rgba(217, 70, 239, 0.15);
+  background-color: rgba(201, 117, 107, 0.15);
   border-bottom-left-radius: 100%;
   filter: blur(20px);
 }
@@ -414,7 +414,7 @@
   margin-bottom: 24px;
   font-style: italic;
   padding-left: 12px;
-  border-left: 3px solid #d946ef;
+  border-left: 3px solid #c9756b;
 }
 
 .aiGrid {
@@ -464,12 +464,12 @@
 
 .keyword {
   padding: 3px 10px;
-  background-color: rgba(217, 70, 239, 0.15);
-  color: #f0abfc;
+  background-color: rgba(201, 117, 107, 0.15);
+  color: #c9756b;
   font-size: 0.8rem;
   font-weight: 600;
   border-radius: 6px;
-  border: 1px solid rgba(217, 70, 239, 0.2);
+  border: 1px solid rgba(201, 117, 107, 0.2);
 }
 
 .descriptionScroll {
@@ -596,10 +596,10 @@
 
 .similarCard:hover {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(99, 102, 241, 0.4);
+  border-color: rgba(212, 168, 83, 0.4);
   transform: translateY(-4px);
 }
-
+ 
 .similarHeader {
   display: flex;
   align-items: center;
@@ -650,7 +650,7 @@
 .similarFooterLabel {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #818cf8;
+  color: #d4a853;
 }
 
 .similarFooterValue {
@@ -675,8 +675,8 @@
 
 .spinner {
   border: 2px solid transparent;
-  border-top-color: #6366f1;
-  border-bottom-color: #6366f1;
+  border-top-color: #d4a853;
+  border-bottom-color: #d4a853;
   border-radius: 50%;
   width: 56px;
   height: 56px;

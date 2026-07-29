@@ -61,7 +61,7 @@ export default function DailyRadarView({ datesData }) {
     <div className={styles.container}>
       <div className={styles.headerControls}>
         <div className={styles.headerInfo}>
-          <Sparkles color="#6366f1" size={20} />
+          <Sparkles color="#d4a853" size={20} />
           <div>
             <div className={styles.headerTitle}>Daily Radar Intelligence</div>
             <div className={styles.headerSubtitle}>
@@ -77,7 +77,7 @@ export default function DailyRadarView({ datesData }) {
           >
             <Download size={13} /> Export CSV
           </button>
-          <div className={styles.badgePill} style={{ background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8' }}>
+          <div className={styles.badgePill} style={{ background: 'rgba(212, 168, 83, 0.15)', color: '#d4a853' }}>
             <Layers size={14} /> Live Timeline
           </div>
         </div>

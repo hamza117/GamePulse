@@ -12,7 +12,7 @@
 /* Hero Section */
 .hero {
   position: relative;
-  padding: 100px 24px 60px;
+  padding: 40px 24px 60px;
   text-align: center;
   overflow: hidden;
 }
@@ -125,7 +125,7 @@
 
 .categorySelect:focus {
   border-color: var(--accent-indigo);
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 4px rgba(212, 168, 83, 0.15);
 }
 
 .categorySelect option {
@@ -232,7 +232,7 @@
   color: var(--text-secondary);
   font-size: 1.25rem;
   font-weight: 600;
-  padding: 100px 0;
+  padding: 40px 0;
 }
 
 .errorState {
@@ -240,5 +240,5 @@
   color: #ef4444;
   font-size: 1.25rem;
   font-weight: 600;
-  padding: 100px 0;
+  padding: 40px 0;
 }

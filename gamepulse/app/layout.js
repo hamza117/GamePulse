@@ -11,7 +11,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-import Navbar from "@/components/Navbar";
+import Sidebar from "@/components/Sidebar";
 
 export const metadata = {
   title: "GamePulse | App Intelligence",
@@ -27,8 +27,12 @@ export default function RootLayout({ children }) {
       data-theme="dark"
     >
       <body>
-        <Navbar />
-        {children}
+        <div className="app-shell">
+          <Sidebar />
+          <main className="main-content">
+            {children}
+          </main>
+        </div>
       </body>
     </html>
   );

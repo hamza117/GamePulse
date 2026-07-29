@@ -26,24 +26,13 @@
 /* Hero Section */
 .hero {
   position: relative;
-  padding: 36px 24px 28px;
+  padding: 64px 24px 48px;
   text-align: center;
   overflow: hidden;
 }
 
 .heroGlow {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 800px;
-  height: 200px;
-  background: var(--accent-indigo);
-  opacity: 0.15;
-  filter: blur(100px);
-  border-radius: 50%;
-  pointer-events: none;
+  display: none;
 }
 
 .heroContent {
@@ -55,20 +44,11 @@
 
 .heroTitle {
   font-size: 3rem;
-  font-weight: 900;
+  font-weight: 300;
   letter-spacing: -0.04em;
   margin-bottom: 14px;
   line-height: 1.1;
-  background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 50%, #d946ef 100%);
-  background-size: 200% 200%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientShift 5s ease infinite alternate;
-}
-
-@keyframes gradientShift {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 100% 50%; }
+  color: #ffffff;
 }
 
 @media (min-width: 768px) {
@@ -87,7 +67,7 @@
 
 @media (max-width: 640px) {
   .hero {
-    padding: 24px 16px 20px;
+    padding: 32px 16px 24px;
   }
   .heroTitle {
     font-size: 2rem;
@@ -143,16 +123,16 @@
 
 .searchInput:focus {
   outline: none;
-  border-color: var(--accent-indigo);
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+  border-color: #d4a853;
+  box-shadow: 0 0 0 4px rgba(212, 168, 83, 0.15);
   background: rgba(0, 0, 0, 0.6);
 }
 
 .searchButton {
   position: absolute;
   right: 8px;
-  background: var(--gradient-brand);
-  color: white;
+  background: linear-gradient(135deg, #d4a853 0%, #c9756b 100%);
+  color: #111;
   border: none;
   border-radius: 100px;
   padding: 10px 24px;
@@ -163,7 +143,7 @@
 
 .searchButton:hover {
   transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(217, 70, 239, 0.4);
+  box-shadow: 0 4px 12px rgba(201, 117, 107, 0.4);
 }
 
 .btnPrimary {
@@ -228,7 +208,7 @@
   padding: 0 16px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 32px;
   animation: fadeIn 0.8s ease-out forwards;
 }
 
@@ -245,7 +225,7 @@
   justify-content: space-between;
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 2px solid #d4a853;
 }
 
 .sectionTitleGroup {
@@ -255,7 +235,7 @@
 }
 
 .sectionTitle {
-  font-size: 1.5rem;
+  font-size: 1.8rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -280,8 +260,8 @@
 .spotlight {
   composes: glass-panel from global;
   padding: 24px;
-  border: 1px solid rgba(99, 102, 241, 0.2);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(212, 168, 83, 0.2);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   background: linear-gradient(180deg, rgba(30, 30, 45, 0.6) 0%, rgba(15, 15, 20, 0.8) 100%);
 }
 
@@ -297,11 +277,11 @@
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 20px 24px;
+  padding: 24px 32px;
   display: flex;
   align-items: center;
   gap: 16px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .kpiIconWrapper {
@@ -309,7 +289,7 @@
   height: 52px;
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid #d4a853;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -335,7 +315,7 @@
 .categoryTabIcon {
   display: flex;
   align-items: center;
-  color: var(--accent-indigo);
+  color: #d4a853;
 }
 
 .categoryTabActive .categoryTabIcon {
@@ -355,14 +335,14 @@
 
 .categoryTabActive .categoryTabBadge {
   background: rgba(255, 255, 255, 0.18);
-  color: #a5b4fc;
+  color: #d4a853;
 }
 
 /* Bento Grid */
 .bentoLayout {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 24px;
+  gap: 32px;
 }
 
 @media (min-width: 1024px) {
@@ -451,7 +431,7 @@
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -461,28 +441,10 @@
   animation: fadeIn 0.5s ease-out forwards;
 }
 
-.gameCard::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100%;
-  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.15) 0%, transparent 60%);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  pointer-events: none;
-}
-
 .gameCard:hover {
-  transform: translateY(-5px) scale(1.015);
+  transform: translateY(-3px);
   background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(99, 102, 241, 0.4);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 24px rgba(99, 102, 241, 0.2);
-}
-
-.gameCard:hover::before {
-  opacity: 1;
+  border-color: rgba(212, 168, 83, 0.4);
 }
 
 .gameCardHeader {
@@ -493,10 +455,10 @@
 }
 
 .gameIcon {
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
   border-radius: 14px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.1);
   object-fit: cover;
   background: #111;
@@ -546,10 +508,10 @@
   font-weight: 700;
 }
 
-.valGreen { color: var(--accent-emerald); }
-.valFuchsia { color: var(--accent-fuchsia); }
-.valYellow { color: var(--accent-yellow); }
-.valIndigo { color: var(--accent-indigo); }
+.valGreen { color: #5bb98c; }
+.valFuchsia { color: #c9756b; }
+.valYellow { color: #d4a853; }
+.valIndigo { color: #d4a853; }
 
 /* Compact Card */
 .gameCardCompact {
@@ -585,7 +547,10 @@
 
 /* Sidebar Sections */
 .sidebarSection {
-  composes: glass-panel from global;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid #d4a853;
+  border-radius: var(--radius-lg);
   padding: 24px;
 }
 
@@ -642,13 +607,13 @@
 }
 
 .statBlue {
-  background: rgba(6, 182, 212, 0.1);
-  color: var(--accent-cyan);
+  background: rgba(212, 168, 83, 0.1);
+  color: #d4a853;
 }
 
 .statPurple {
-  background: rgba(217, 70, 239, 0.1);
-  color: var(--accent-fuchsia);
+  background: rgba(201, 117, 107, 0.1);
+  color: #c9756b;
 }
 
 .tagsContainer {

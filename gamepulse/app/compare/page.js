@@ -216,7 +216,7 @@ export default function ComparePage() {
           {POPULAR_PRESETS.map((preset, pIdx) => (
             <button key={pIdx} className={styles.presetBtn} onClick={() => handlePresetSelect(preset)}>
               <span>{preset.name}</span>
-              <ArrowRight size={14} color="#818cf8" />
+              <ArrowRight size={14} color="#d4a853" />
             </button>
           ))}
         </div>
@@ -300,7 +300,7 @@ export default function ComparePage() {
                 <h3 className={styles.appHeroTitle} title={comparison.app1.title}>{comparison.app1.title}</h3>
                 <div className={styles.appHeroDev}>{comparison.app1.developer?.name || comparison.app1.developer}</div>
                 <div className={styles.appHeroBadges}>
-                  <span className={styles.heroTag} style={{ background: 'rgba(99, 102, 241, 0.2)', color: '#818cf8' }}>
+                  <span className={styles.heroTag} style={{ background: 'rgba(212, 168, 83, 0.2)', color: '#d4a853' }}>
                     ★ {comparison.app1.score?.toFixed(1) || 'N/A'}
                   </span>
                   <span className={styles.heroTag}>
@@ -322,7 +322,7 @@ export default function ComparePage() {
                 <h3 className={styles.appHeroTitle} title={comparison.app2.title}>{comparison.app2.title}</h3>
                 <div className={styles.appHeroDev}>{comparison.app2.developer?.name || comparison.app2.developer}</div>
                 <div className={styles.appHeroBadges}>
-                  <span className={styles.heroTag} style={{ background: 'rgba(99, 102, 241, 0.2)', color: '#818cf8' }}>
+                  <span className={styles.heroTag} style={{ background: 'rgba(212, 168, 83, 0.2)', color: '#d4a853' }}>
                     ★ {comparison.app2.score?.toFixed(1) || 'N/A'}
                   </span>
                   <span className={styles.heroTag}>
@@ -337,7 +337,7 @@ export default function ComparePage() {
           {/* Detailed Side-by-Side Metrics Table */}
           <div className={styles.metricsCard}>
             <div className={styles.tableHeader}>
-              <BarChart3 size={20} color="#6366f1" /> Feature & Performance Breakdown
+              <BarChart3 size={20} color="#d4a853" /> Feature & Performance Breakdown
             </div>
             
             <table className={styles.table}>
@@ -414,7 +414,7 @@ export default function ComparePage() {
                 <tr>
                   <td>
                     <div className={styles.metricNameCol}>
-                      <Download size={16} color="#6366f1" /> Total Installs
+                      <Download size={16} color="#d4a853" /> Total Installs
                     </div>
                   </td>
                   <td>{comparison.app1.installs || comparison.app1.minInstalls?.toLocaleString() || '10M+'}</td>
@@ -458,7 +458,7 @@ export default function ComparePage() {
                 <tr>
                   <td>
                     <div className={styles.metricNameCol}>
-                      <Calendar size={16} color="#a855f7" /> Release Date
+                      <Calendar size={16} color="#c9756b" /> Release Date
                     </div>
                   </td>
                   <td>{comparison.app1.released || 'N/A'}</td>
@@ -473,14 +473,14 @@ export default function ComparePage() {
           <div className={styles.chartsGrid}>
             <div className={styles.chartCard}>
               <div className={styles.chartTitle}>
-                <TrendingUp size={18} color="#6366f1" /> {comparison.app1.title} Rank History
+                <TrendingUp size={18} color="#d4a853" /> {comparison.app1.title} Rank History
               </div>
               <RankChart data={comparison.app1.insights?.charts?.rankingHistory} />
             </div>
 
             <div className={styles.chartCard}>
               <div className={styles.chartTitle}>
-                <TrendingUp size={18} color="#d946ef" /> {comparison.app2.title} Rank History
+                <TrendingUp size={18} color="#c9756b" /> {comparison.app2.title} Rank History
               </div>
               <RankChart data={comparison.app2.insights?.charts?.rankingHistory} />
             </div>

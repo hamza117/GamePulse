@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Hash, Search } from 'lucide-react';
 import DailyRadarView from '@/components/DailyRadarView';
-import ThemeToggle from '@/components/ThemeToggle';
 import { GridSkeleton } from '@/components/SkeletonLoader';
 import VirtualizedTable from '@/components/VirtualizedTable';
 import MetricTooltip from '@/components/MetricTooltip';
@@ -266,24 +265,17 @@ function DashboardContent() {
       
       {/* Hero Header */}
       <header className={styles.hero}>
-        <div className={styles.heroGlow}></div>
         <div className={styles.heroContent}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '12px' }}>
-            <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#818cf8', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-              GamePulse Intelligence Engine
-            </span>
-            <ThemeToggle />
-          </div>
-
+          <span className={styles.heroLabel}>GamePulse Intelligence</span>
           <h1 className={styles.heroTitle}>
             Market <span className="gradient-text">Intelligence</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Real-time analytics, daily radar tracking, and deep historical insights for the mobile gaming ecosystem.
+            Real-time analytics and deep insights for the mobile gaming ecosystem.
           </p>
           <div className={styles.heroActions}>
             <form onSubmit={handleSearch} className={styles.searchForm}>
-              <Search className={styles.searchIcon} size={24} />
+              <Search className={styles.searchIcon} size={20} />
               <input 
                 type="text" 
                 placeholder="Search games, apps, publishers..." 
@@ -295,10 +287,6 @@ function DashboardContent() {
                 Explore
               </button>
             </form>
-          </div>
-          
-          <div className={styles.modeToggle} style={{display: 'none'}}>
-            {/* Kept hidden just in case, removed visually as it is now in the FilterBar */}
           </div>
         </div>
       </header>

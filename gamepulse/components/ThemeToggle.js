@@ -38,7 +38,7 @@ export default function ThemeToggle() {
         backdropFilter: 'blur(8px)'
       }}
     >
-      {theme === 'dark' ? <Sun size={16} color="#fbbf24" /> : <Moon size={16} color="#6366f1" />}
+      {theme === 'dark' ? <Sun size={16} color="#fbbf24" /> : <Moon size={16} color="#d4a853" />}
       <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
     </button>
   );
