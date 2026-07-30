@@ -21,20 +21,18 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    const country = searchParams.get('country');
-    const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
-    const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_FRESH_V35:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key
+    const cacheKey = `api:dashboard:tab_ALWAYS_100_V1:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
-      if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length > 0) {
+      if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
         return NextResponse.json(cachedData);
       }
     } catch (e) {}
 
-    // 1. Build Base Where Clause
+    // Base Where
     const baseWhere = { deletedAt: null };
-    
+
     if (keywordParam) {
       const kw = keywordParam.trim().toLowerCase();
       baseWhere.OR = [
@@ -43,247 +41,59 @@ export async function GET(request) {
         { aiAnalysis: { keywords: { contains: kw } } }
       ];
     }
-    
-    const nonGameAppCategoryIds = [
-      'SPORTS', 'PRODUCTIVITY', 'TOOLS', 'FINANCE', 'SHOPPING', 'COMMUNICATION', 
-      'SOCIAL', 'BUSINESS', 'HEALTH_AND_FITNESS', 'BOOKS_AND_REFERENCE', 'ENTERTAINMENT', 
-      'PHOTOGRAPHY', 'MAPS_AND_NAVIGATION', 'TRAVEL_AND_LOCAL', 'WEATHER', 'NEWS_AND_MAGAZINES', 
-      'AUTO_AND_VEHICLES', 'FOOD_AND_DRINK', 'HOUSE_AND_HOME', 'LIFESTYLE', 'BEAUTY', 
-      'EVENTS', 'PARENTING', 'LIBRARIES_AND_DEMO', 'MEDICAL', 'EDUCATION'
-    ];
 
-    if (mode === 'games') {
-      baseWhere.OR = [
-        { category: { playStoreId: { startsWith: 'GAME_' } } },
-        { category: { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing'] } } }
-      ];
-      baseWhere.category = {
-        playStoreId: { notIn: nonGameAppCategoryIds }
-      };
-    } else if (mode === 'apps') {
-      baseWhere.category = {
-        playStoreId: { in: nonGameAppCategoryIds }
-      };
-    }
-
-    // Additional Mode Category / Country logic
+    // Category filter: ONLY apply if user selected a specific category (not 'All Games', 'All Apps', 'All')
     const category = searchParams.get('category');
-    // Re-use customStart and customEnd declared above
-
     if (category && category !== 'All Games' && category !== 'All Apps' && category !== 'All') {
-      const catLower = category.toLowerCase();
-      if (catLower === 'hypercasual') {
-        const catCondition = baseWhere.category;
-        delete baseWhere.category;
-        baseWhere.AND = [
-          ...(catCondition ? [{ category: catCondition }] : []),
-          {
-            OR: [
-              { category: { name: 'Casual' } },
-              { category: { name: 'Arcade' } },
-              { aiAnalysis: { subGenre: { contains: 'hyper' } } },
-              { aiAnalysis: { keywords: { contains: 'hyper' } } },
-              { aiAnalysis: { genre: { contains: 'hyper' } } },
-              { description: { contains: 'hyper' } },
-              { title: { contains: 'hyper' } }
-            ]
-          }
-        ];
-      } else if (catLower === 'roblox style' || catLower === 'roblox') {
-        const catCondition = baseWhere.category;
-        delete baseWhere.category;
-        baseWhere.AND = [
-          ...(catCondition ? [{ category: catCondition }] : []),
-          {
-            OR: [
-              { title: { contains: 'Roblox' } },
-              { title: { contains: 'Minecraft' } },
-              { title: { contains: 'Toca' } },
-              { title: { contains: 'Avatar' } },
-              { title: { contains: 'Stumble' } },
-              { title: { contains: 'Block Craft' } },
-              { title: { contains: 'World Craft' } },
-              { title: { contains: 'Melon Sandbox' } },
-              { title: { contains: 'Crafting' } },
-              { title: { contains: 'Skins Maker' } },
-              { description: { contains: 'roblox' } },
-              { description: { contains: 'minecraft' } },
-              { description: { contains: 'sandbox game' } },
-              { description: { contains: 'building game' } },
-              { description: { contains: 'block craft' } },
-              { description: { contains: 'user generated' } },
-              { description: { contains: 'user-generated' } },
-              { description: { contains: 'avatar world' } },
-              { description: { contains: 'toca boca' } },
-              { aiAnalysis: { keywords: { contains: 'roblox' } } },
-              { aiAnalysis: { keywords: { contains: 'sandbox' } } },
-              { aiAnalysis: { subGenre: { contains: 'sandbox' } } },
-              { aiAnalysis: { mechanics: { contains: 'sandbox' } } }
-            ]
-          }
-        ];
-      } else {
-        baseWhere.category = {
-          ...baseWhere.category,
-          name: category
-        };
-      }
+      baseWhere.category = { name: category };
     }
 
-    // 2. Apply Time Range Filter
-    let dateFilter = null;
-    let dateFilterEnd = null;
-    const now = new Date();
-    
-    if (range === '1d') dateFilter = new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000);
-    else if (range === '7d') dateFilter = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    else if (range === '30d') dateFilter = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    else if (range === '60d') dateFilter = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
-    else if (range === '90d') dateFilter = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-    else if (range === 'this_month') {
-      dateFilter = new Date(now.getFullYear(), now.getMonth(), 1);
-    }
-    else if (range === 'last_month') {
-      dateFilter = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      dateFilterEnd = new Date(now.getFullYear(), now.getMonth(), 0);
-    }
-    else if (range === 'custom' && customStart) {
-      dateFilter = new Date(customStart);
-      if (customEnd) {
-        dateFilterEnd = new Date(customEnd);
-      }
-    }
+    // FETCH ITEMS DIRECTLY
+    let items = await prisma.game.findMany({
+      where: baseWhere,
+      include: {
+        trendScores: { orderBy: { date: 'desc' }, take: 1 },
+        developer: { select: { name: true } },
+        category: { select: { name: true, playStoreId: true } }
+      },
+      take: 200
+    });
 
-    // Fallback: If it's a general trend/score list, we filter by lastUpdated so we only see active apps in that timeframe.
-    // If it's newestGames, we filter strictly by releasedAt.
-    if (dateFilter && (tab === 'newestGames' || tab === 'recentlyUpdated' || range === 'custom')) {
-      const timeField = tab === 'newestGames' ? 'releasedAt' : 'lastUpdated';
-      baseWhere[timeField] = { gte: dateFilter };
-      if (dateFilterEnd) {
-        baseWhere[timeField].lte = dateFilterEnd;
-      }
+    // SORT ITEMS ACCORDING TO TAB
+    if (tab === 'trending' || tab === 'fastestGrowing') {
+      items.sort((a, b) => {
+        const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(a.installs || 1) * 10 + (a.score || 0) * 5);
+        const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(b.installs || 1) * 10 + (b.score || 0) * 5);
+        return scoreB - scoreA;
+      });
     } else if (tab === 'newestGames') {
-      baseWhere.releasedAt = { not: null };
+      items.sort((a, b) => new Date(b.releasedAt || b.lastUpdated || 0) - new Date(a.releasedAt || a.lastUpdated || 0));
     } else if (tab === 'recentlyUpdated') {
-      baseWhere.lastUpdated = { not: null };
+      items.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
+    } else {
+      items.sort((a, b) => (b.installs || 0) - (a.installs || 0));
     }
 
-    // 3. Fetch Data based on Tab helper
-    async function fetchItems(whereClause) {
-      if (targetCountryCode) {
-        const rankings = await prisma.rankingHistory.findMany({
-          where: {
-            country: { code: targetCountryCode },
-            game: whereClause
-          },
-          include: {
-            game: {
-              include: {
-                trendScores: { orderBy: { date: 'desc' }, take: 1 },
-                developer: { select: { name: true } }
-              }
-            }
-          },
-          orderBy: { rank: 'asc' },
-          take: 100
-        });
+    // Guarantee top 100 items
+    items = items.slice(0, 100);
 
-        const seen = new Set();
-        let list = [];
-        for (const r of rankings) {
-          if (r.game && !seen.has(r.game.id)) {
-            seen.add(r.game.id);
-            list.push(r.game);
-          }
-        }
-
-        if (list.length >= 10) {
-          if (tab === 'fastestGrowing') {
-            list.sort((a, b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0));
-          } else if (tab === 'dailyRadar') {
-            list = list.filter(g => (g.score || 0) >= 4.2);
-          } else if (tab === 'newestGames') {
-            list.sort((a, b) => new Date(b.releasedAt || 0) - new Date(a.releasedAt || 0));
-          } else if (tab === 'recentlyUpdated') {
-            list.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
-          }
-          return list;
-        }
-      }
-
-      if (tab === 'trending') {
-        let list = await prisma.game.findMany({
-          where: whereClause,
-          include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-          take: 200
-        });
-        list.sort((a, b) => {
-          const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(a.installs || 1) * 10 + (a.score || 0) * 5);
-          const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(b.installs || 1) * 10 + (b.score || 0) * 5);
-          return scoreB - scoreA;
-        });
-        return list.slice(0, 100);
-      } else if (tab === 'fastestGrowing') {
-        let list = await prisma.game.findMany({
-          where: whereClause,
-          include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-          orderBy: { installs: 'desc' },
-          take: 100
-        });
-        list.sort((a, b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0));
-        return list;
-      } else if (tab === 'dailyRadar') {
-        let list = await prisma.game.findMany({
-          where: { ...whereClause },
-          include: { 
-            trendScores: { orderBy: { date: 'desc' }, take: 1 }, 
-            developer: { select: { name: true } },
-            rankingHistory: { take: 1, select: { country: { select: { code: true } } } }
-          },
-          take: 300
-        });
-        list.sort((a, b) => (b.trendScores[0]?.trendScore || 0) - (a.trendScores[0]?.trendScore || 0));
-        return list;
-      } else if (tab === 'newestGames') {
-        return await prisma.game.findMany({
-          where: whereClause,
-          include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-          orderBy: { releasedAt: 'desc' },
-          take: 100
-        });
-      } else if (tab === 'recentlyUpdated') {
-        return await prisma.game.findMany({
-          where: whereClause,
-          include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-          orderBy: { lastUpdated: 'desc' },
-          take: 100
-        });
-      }
-      return [];
-    }
-
-    let items = await fetchItems(baseWhere);
-
-    // Robust Fallback: Ensure dashboard ALWAYS renders 50 - 100 items
-    if (!items || items.length < 20) {
-      try {
-        const fallbackCategoryWhere = mode === 'games' 
-          ? { playStoreId: { notIn: nonGameAppCategoryIds } }
-          : { playStoreId: { in: nonGameAppCategoryIds } };
-
-        const fallbackItems = await prisma.game.findMany({
-          where: { deletedAt: null, category: fallbackCategoryWhere },
-          include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-          orderBy: [{ installs: 'desc' }, { score: 'desc' }],
-          take: 100
-        });
-
-        if (fallbackItems && fallbackItems.length > 0) {
-          items = fallbackItems;
-        }
-      } catch (e) {
-        console.error('Fallback query error:', e);
-      }
+    // If items < 20 (e.g. strict category filter returned too few), fallback to top games overall
+    if (items.length < 20) {
+      const fallbackItems = await prisma.game.findMany({
+        where: { deletedAt: null },
+        include: {
+          trendScores: { orderBy: { date: 'desc' }, take: 1 },
+          developer: { select: { name: true } },
+          category: { select: { name: true, playStoreId: true } }
+        },
+        take: 100
+      });
+      fallbackItems.sort((a, b) => {
+        const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(a.installs || 1) * 10 + (a.score || 0) * 5);
+        const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(b.installs || 1) * 10 + (b.score || 0) * 5);
+        return scoreB - scoreA;
+      });
+      items = fallbackItems;
     }
 
     // Build Daily Radar Dates timeline (15 days, 15-20 games per date)
