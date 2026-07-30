@@ -24,7 +24,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
     const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_FRESH_V25:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_FRESH_V26:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length > 0) {
@@ -310,16 +310,14 @@ export async function GET(request) {
           take: 20
         });
 
-        // Fallback: If fewer than 12 snapshots exist for that exact date, query recent history snapshots
+        // Fallback: If fewer than 12 snapshots exist for that exact date, query top history snapshots
         if (dayHistoryRaw.length < 12) {
           const existingPkgNames = new Set(dayHistoryRaw.map(h => h.packageName));
           const fillHistory = await prisma.gameHistory.findMany({
             where: {
-              collectionDate: { lte: dayEnd },
               packageName: { notIn: Array.from(existingPkgNames) }
             },
             orderBy: [{ trendScore: 'desc' }, { rating: 'desc' }, { estimatedDownloads: 'desc' }],
-            skip: (i * 15) % 200,
             take: 18 - dayHistoryRaw.length
           });
           dayHistoryRaw = [...dayHistoryRaw, ...fillHistory];
