@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Hash, Search } from 'lucide-react';
+import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Hash, Search, Gamepad2, LayoutGrid, Globe } from 'lucide-react';
 import DailyRadarView from '@/components/DailyRadarView';
 import { GridSkeleton } from '@/components/SkeletonLoader';
 import VirtualizedTable from '@/components/VirtualizedTable';
@@ -287,6 +287,34 @@ function DashboardContent() {
                 Explore
               </button>
             </form>
+
+            {/* Games | Apps | All Mode Selector */}
+            <div className={styles.modeToggleBar}>
+              <button
+                type="button"
+                className={`${styles.modeTab} ${filters.mode === 'games' ? styles.modeTabActive : ''}`}
+                onClick={() => setFilters(prev => ({ ...prev, mode: 'games', category: 'All Games' }))}
+              >
+                <Gamepad2 size={16} />
+                <span>Games</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeTab} ${filters.mode === 'apps' ? styles.modeTabActive : ''}`}
+                onClick={() => setFilters(prev => ({ ...prev, mode: 'apps', category: 'All Apps' }))}
+              >
+                <LayoutGrid size={16} />
+                <span>Apps</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeTab} ${filters.mode === 'all' ? styles.modeTabActive : ''}`}
+                onClick={() => setFilters(prev => ({ ...prev, mode: 'all', category: 'All' }))}
+              >
+                <Globe size={16} />
+                <span>All</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -302,7 +330,9 @@ function DashboardContent() {
             <div className={styles.contentHeader}>
               <div className={styles.sectionTitleGroup}>
                 {tabs.find(t => t.id === activeTab)?.icon}
-                <h2 className={styles.sectionTitle}>{tabs.find(t => t.id === activeTab)?.label}</h2>
+                <h2 className={styles.sectionTitle}>
+                  {tabs.find(t => t.id === activeTab)?.label} {filters.mode === 'games' ? 'Games' : filters.mode === 'apps' ? 'Apps' : ''}
+                </h2>
               </div>
             </div>
 

@@ -24,7 +24,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
     const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_FRESH_V26:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_FRESH_V27:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length > 0) {
@@ -46,17 +46,11 @@ export async function GET(request) {
     
     if (mode === 'games') {
       baseWhere.category = {
-        OR: [
-          { playStoreId: { startsWith: 'GAME_' } },
-          { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Sports', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing', 'Educational'] } }
-        ]
+        playStoreId: { startsWith: 'GAME_' }
       };
     } else if (mode === 'apps') {
       baseWhere.category = {
-        AND: [
-          { playStoreId: { not: { startsWith: 'GAME_' } } },
-          { name: { notIn: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Sports', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing', 'Educational'] } }
-        ]
+        playStoreId: { not: { startsWith: 'GAME_' } }
       };
     }
 
@@ -150,15 +144,13 @@ export async function GET(request) {
 
     // Fallback: If it's a general trend/score list, we filter by lastUpdated so we only see active apps in that timeframe.
     // If it's newestGames, we filter strictly by releasedAt.
-    const timeField = tab === 'newestGames' ? 'releasedAt' : 'lastUpdated';
-    
-    if (dateFilter) {
+    if (dateFilter && (tab === 'newestGames' || tab === 'recentlyUpdated' || range === 'custom')) {
+      const timeField = tab === 'newestGames' ? 'releasedAt' : 'lastUpdated';
       baseWhere[timeField] = { gte: dateFilter };
       if (dateFilterEnd) {
         baseWhere[timeField].lte = dateFilterEnd;
       }
     } else if (tab === 'newestGames') {
-      // For 'All Time', just ensure releasedAt is present so we can sort by it
       baseWhere.releasedAt = { not: null };
     } else if (tab === 'recentlyUpdated') {
       baseWhere.lastUpdated = { not: null };
@@ -255,14 +247,20 @@ export async function GET(request) {
 
     let items = await fetchItems(baseWhere);
 
-    // Fallback: If no items returned, fetch top games without strict date filters so dashboard always renders data
-    if (!items || items.length === 0) {
+    // Fallback: If fewer than 10 items returned, fetch top games/apps matching mode so dashboard always renders rich data
+    if (!items || items.length < 10) {
       try {
+        const fallbackWhere = { deletedAt: null };
+        if (mode === 'games') {
+          fallbackWhere.category = { playStoreId: { startsWith: 'GAME_' } };
+        } else if (mode === 'apps') {
+          fallbackWhere.category = { playStoreId: { not: { startsWith: 'GAME_' } } };
+        }
         items = await prisma.game.findMany({
-          where: { deletedAt: null },
+          where: fallbackWhere,
           include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
           orderBy: [{ score: 'desc' }, { installs: 'desc' }],
-          take: 50
+          take: 100
         });
       } catch (e) {
         items = [];
