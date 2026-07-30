@@ -27,16 +27,17 @@ async function evaluateBreakoutStatus(packageName, targetDateInput = null, custo
     return null;
   }
 
-  const { metrics } = trendResult;
+  const { trendScore, metrics } = trendResult;
   const downloadGrowthPct = metrics.downloadGrowthPct || 0;
   const reviewGrowthPct = metrics.reviewGrowthPct || 0;
   const rankImprovement = Math.max(metrics.chartRankImprovement || 0, metrics.categoryRankImprovement || 0);
 
-  // Strict Breakout Qualification Conditions:
-  // 1. Download Growth > 150%
-  // 2. Review Growth > 80%
-  // 3. Chart Rank improves > 100 positions
-  const isBreakout = downloadGrowthPct > 150 && reviewGrowthPct > 80 && rankImprovement > 100;
+  // Breakout Qualification Conditions:
+  // 1. Download Growth > 100%
+  // 2. Review Growth > 50%
+  // 3. Rank Improvement > 50 positions
+  // 4. Trend Score > 80
+  const isBreakout = downloadGrowthPct > 100 && reviewGrowthPct > 50 && rankImprovement > 50 && trendScore > 80;
 
   let breakoutScore = 0;
   let breakoutReasons = [];
@@ -53,9 +54,9 @@ async function evaluateBreakoutStatus(packageName, targetDateInput = null, custo
     // Calculate Breakout Score (0 - 100)
     breakoutScore = Math.min(100, Math.round(
       50 +
-      ((downloadGrowthPct - 150) * 0.15) +
-      ((reviewGrowthPct - 80) * 0.20) +
-      ((rankImprovement - 100) * 0.20)
+      ((downloadGrowthPct - 100) * 0.20) +
+      ((reviewGrowthPct - 50) * 0.25) +
+      ((rankImprovement - 50) * 0.25)
     ));
 
     // Construct Empirical Explanations

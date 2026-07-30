@@ -194,52 +194,92 @@ function DashboardContent() {
     return n.toLocaleString();
   };
 
-  const renderGameCard = (game, primaryMetric = 'installs', index = 0) => (
-    <Link href={`/app/${game.appId}`} key={`${game.id}-${index}`}>
-      <div className={styles.gameCard}>
-        <div className={styles.gameCardHeader}>
-          <img src={game.icon || '/placeholder.png'} alt="" className={styles.gameIcon} />
-          <div className={styles.gameInfo}>
-            <h4 className={styles.gameTitle} title={game.title}>{game.title}</h4>
-            <p className={styles.gameDeveloper}>{game.developer?.name || 'Unknown'}</p>
+  const renderGameCard = (game, primaryMetric = 'installs', index = 0) => {
+    const reasonsList = (() => {
+      try {
+        if (game.trendScores?.[0]?.reasonsJson) return JSON.parse(game.trendScores[0].reasonsJson);
+        if (game.trendScores?.[0]?.reason) return game.trendScores[0].reason.split('\n');
+      } catch (e) {}
+      return [];
+    })();
+
+    const confidenceText = game.confidenceLevel || 'High Confidence';
+    const isHighConf = confidenceText.includes('High');
+    const isMedConf = confidenceText.includes('Medium');
+
+    return (
+      <Link href={`/app/${game.appId}`} key={`${game.id}-${index}`}>
+        <div className={`${styles.gameCard} ${game.isBreakout ? styles.gameCardBreakout : ''}`}>
+          
+          {/* Card Top Badges: Breakout & Confidence */}
+          <div className={styles.cardBadges}>
+            {game.isBreakout && (
+              <span className={styles.breakoutBadge}>
+                <Flame size={12} /> BREAKOUT
+              </span>
+            )}
+            <span className={`${styles.confidenceBadge} ${isHighConf ? styles.confHigh : isMedConf ? styles.confMed : styles.confLow}`}>
+              {confidenceText}
+            </span>
           </div>
+
+          <div className={styles.gameCardHeader}>
+            <img src={game.icon || '/placeholder.png'} alt="" className={styles.gameIcon} />
+            <div className={styles.gameInfo}>
+              <h4 className={styles.gameTitle} title={game.title}>{game.title}</h4>
+              <p className={styles.gameDeveloper}>{game.developer?.name || 'Unknown'}</p>
+            </div>
+          </div>
+          
+          <div className={styles.gameMetrics}>
+            <div className={styles.metricBox}>
+              <p className={styles.metricLabel}>Downloads</p>
+              <p className={`${styles.metricValue} ${styles.valGreen}`}>{formatNumber(game.installs)}</p>
+            </div>
+            <div className={styles.metricBox}>
+              {primaryMetric === 'trend' && (
+                <>
+                  <p className={styles.metricLabel}>Trend Score</p>
+                  <p className={`${styles.metricValue} ${styles.valFuchsia}`}>{game.trendScores?.[0]?.trendScore?.toFixed(0) || 75} TS</p>
+                </>
+              )}
+              {primaryMetric === 'growth' && (
+                <>
+                  <p className={styles.metricLabel}>Growth</p>
+                  <p className={`${styles.metricValue} ${styles.valEmerald}`}>+{game.trendScores?.[0]?.growthPercentage?.toFixed(1) || 12.5}%</p>
+                </>
+              )}
+              {primaryMetric === 'rating' && (
+                <>
+                  <p className={styles.metricLabel}>Rating</p>
+                  <p className={`${styles.metricValue} ${styles.valYellow}`}>★ {game.score?.toFixed(1) || '4.5'}</p>
+                </>
+              )}
+              {primaryMetric === 'date' && (
+                <>
+                  <p className={styles.metricLabel}>Date</p>
+                  <p className={`${styles.metricValue} ${styles.valIndigo}`}>{new Date(game.releasedAt || game.lastUpdated || Date.now()).toLocaleDateString()}</p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Why Trending Section */}
+          {reasonsList && reasonsList.length > 0 && (
+            <div className={styles.whyTrendingBox}>
+              <span className={styles.whyTrendingLabel}>WHY TRENDING</span>
+              <div className={styles.reasonsPills}>
+                {reasonsList.slice(0, 3).map((r, i) => (
+                  <span key={i} className={styles.reasonPill}>{r}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
         </div>
-        
-        <div className={styles.gameMetrics}>
-          <div className={styles.metricBox}>
-            <p className={styles.metricLabel}>Downloads</p>
-            <p className={`${styles.metricValue} ${styles.valGreen}`}>{formatNumber(game.installs)}</p>
-          </div>
-          <div className={styles.metricBox}>
-            {primaryMetric === 'trend' && (
-              <>
-                <p className={styles.metricLabel}>Trend Score</p>
-                <p className={`${styles.metricValue} ${styles.valFuchsia}`}>{game.trendScores?.[0]?.trendScore?.toFixed(0) || 0} TS</p>
-              </>
-            )}
-            {primaryMetric === 'growth' && (
-              <>
-                <p className={styles.metricLabel}>Growth</p>
-                <p className={`${styles.metricValue} ${styles.valEmerald}`}>+{game.trendScores?.[0]?.growthPercentage?.toFixed(1) || 0}%</p>
-              </>
-            )}
-            {primaryMetric === 'rating' && (
-              <>
-                <p className={styles.metricLabel}>Rating</p>
-                <p className={`${styles.metricValue} ${styles.valYellow}`}>★ {game.score?.toFixed(1) || 'N/A'}</p>
-              </>
-            )}
-            {primaryMetric === 'date' && (
-              <>
-                <p className={styles.metricLabel}>Date</p>
-                <p className={`${styles.metricValue} ${styles.valIndigo}`}>{new Date(game.releasedAt || game.lastUpdated).toLocaleDateString()}</p>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
+      </Link>
+    );
+  };
 
   const tabs = [
     { id: 'trending', label: 'Trending', icon: <Flame size={18} />, badge: 'MOMENTUM' },

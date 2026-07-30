@@ -483,6 +483,94 @@
   animation: fadeIn 0.5s ease-out forwards;
 }
 
+.gameCardBreakout {
+  border-color: rgba(255, 107, 0, 0.5) !important;
+  background: linear-gradient(135deg, rgba(255, 107, 0, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+  box-shadow: 0 4px 20px rgba(255, 107, 0, 0.15);
+}
+
+.cardBadges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.breakoutBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(135deg, #ff4500 0%, #ff8c00 100%);
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 100px;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px 8px rgba(255, 69, 0, 0.4);
+}
+
+.confidenceBadge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 100px;
+  letter-spacing: 0.03em;
+  margin-left: auto;
+}
+
+.confHigh {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.confMed {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.confLow {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.whyTrendingBox {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.whyTrendingLabel {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary, #64748b);
+  text-transform: uppercase;
+}
+
+.reasonsPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.reasonPill {
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary, #cbd5e1);
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
 .gameCard:hover {
   transform: translateY(-3px);
   background: rgba(255, 255, 255, 0.05);

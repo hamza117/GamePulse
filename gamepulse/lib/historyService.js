@@ -148,7 +148,7 @@ async function recordGameHistorySnapshot(data, customPrismaClient = null) {
 
   const targetCountryCode = (country || 'US').toUpperCase();
 
-  return await prisma.gameHistory.upsert({
+  const snapshot = await prisma.gameHistory.upsert({
     where: {
       packageName_collectionDate_country: {
         packageName,
@@ -159,6 +159,21 @@ async function recordGameHistorySnapshot(data, customPrismaClient = null) {
     update: payload,
     create: payload
   });
+
+  // Real-time calculation trigger whenever historical data is added/updated
+  try {
+    const { calculateTrendScoreForGame } = require('./trendEngine');
+    const { evaluateBreakoutStatus } = require('./breakoutEngine');
+    const { calculateDataConfidence } = require('./confidenceEngine');
+
+    await calculateTrendScoreForGame(packageName, normalizedDate, prisma).catch(() => {});
+    await evaluateBreakoutStatus(packageName, normalizedDate, prisma).catch(() => {});
+    await calculateDataConfidence(packageName, normalizedDate, prisma).catch(() => {});
+  } catch (e) {
+    // Non-blocking real-time trigger
+  }
+
+  return snapshot;
 }
 
 module.exports = {
