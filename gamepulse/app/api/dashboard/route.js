@@ -7,13 +7,23 @@ import { ensureDatabaseSeeded } from '@/lib/autoSeed';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+// Consistent filter logic: games = playStoreId starts with 'GAME', apps = does not
+function getModeFilter(mode) {
+  if (mode === 'games') {
+    return { category: { playStoreId: { startsWith: 'GAME' } } };
+  } else if (mode === 'apps') {
+    return { category: { NOT: { playStoreId: { startsWith: 'GAME' } } } };
+  }
+  return {};
+}
+
 export async function GET(request) {
   try {
     await ensureDatabaseSeeded(prisma);
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get('mode') || 'all';
 
-    const cacheKey = `api:dashboard:data:${mode}`;
+    const cacheKey = `api:dashboard:data_V2:${mode}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData) {
@@ -22,64 +32,48 @@ export async function GET(request) {
     } catch (e) {}
 
     const data = {};
-    const baseWhere = { deletedAt: null };
-    
-    if (mode === 'games') {
-      baseWhere.category = {
-        OR: [
-          { playStoreId: { startsWith: 'GAME_' } },
-          { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Sports', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing', 'Educational'] } }
-        ]
-      };
-    } else if (mode === 'apps') {
-      baseWhere.category = {
-        AND: [
-          { playStoreId: { not: { startsWith: 'GAME_' } } },
-          { name: { notIn: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Sports', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing', 'Educational'] } }
-        ]
-      };
-    }
+    const baseWhere = { deletedAt: null, ...getModeFilter(mode) };
 
-    // 1. Trending (Highest Trend Score)
+    // 1. Trending (Highest Trend Score) — top 100
     try {
       data.trending = await prisma.game.findMany({
         where: { ...baseWhere },
         include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
         orderBy: { installs: 'desc' },
-        take: 50
+        take: 200
       });
       data.trending.sort((a,b) => (b.trendScores[0]?.trendScore || 0) - (a.trendScores[0]?.trendScore || 0));
-      data.trending = data.trending.slice(0, 8);
+      data.trending = data.trending.slice(0, 100);
     } catch (e) {
       data.trending = [];
     }
 
-    // 2. Fastest Growing (Highest Growth Percentage)
+    // 2. Fastest Growing (Highest Growth Percentage) — top 100
     try {
-      data.fastestGrowing = [...(data.trending || [])].sort((a,b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0)).slice(0, 8);
+      data.fastestGrowing = [...(data.trending || [])].sort((a,b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0)).slice(0, 100);
     } catch (e) {
       data.fastestGrowing = [];
     }
 
-    // 3. Newest Games
+    // 3. Newest Games — top 100
     try {
       data.newestGames = await prisma.game.findMany({
         where: { ...baseWhere, releasedAt: { not: null } },
         include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
         orderBy: { releasedAt: 'desc' },
-        take: 8
+        take: 100
       });
     } catch (e) {
       data.newestGames = [];
     }
 
-    // 4. Recently Updated
+    // 4. Recently Updated — top 100
     try {
       data.recentlyUpdated = await prisma.game.findMany({
         where: { ...baseWhere, lastUpdated: { not: null } },
         include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
         orderBy: { lastUpdated: 'desc' },
-        take: 8
+        take: 100
       });
     } catch (e) {
       data.recentlyUpdated = [];
@@ -91,7 +85,7 @@ export async function GET(request) {
         where: { ...baseWhere, score: { gte: 4.2 } },
         include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
         orderBy: { installs: 'desc' },
-        take: 8
+        take: 100
       });
     } catch (e) {
       data.dailyRadar = [];

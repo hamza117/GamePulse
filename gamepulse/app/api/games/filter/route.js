@@ -21,6 +21,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const developer = searchParams.get('developer');
     const publisher = searchParams.get('publisher');
+    const mode = searchParams.get('mode') || 'all'; // 'games', 'apps', 'all'
     
     const priceType = searchParams.get('priceType'); // 'free', 'paid'
     const minPrice = searchParams.get('minPrice');
@@ -39,6 +40,13 @@ export async function GET(request) {
     // 1. Build Base Prisma Where Clause
     const where = { deletedAt: null };
     const now = new Date();
+
+    // Mode filter — games vs apps
+    if (mode === 'games') {
+      where.category = { playStoreId: { startsWith: 'GAME' } };
+    } else if (mode === 'apps') {
+      where.category = { NOT: { playStoreId: { startsWith: 'GAME' } } };
+    }
 
     // Released Date Filters
     if (released === 'today') {
@@ -68,7 +76,7 @@ export async function GET(request) {
 
     // Genre & SubGenre Filters
     if (genre && genre !== 'All Games' && genre !== 'All') {
-      where.category = { name: genre };
+      where.category = { ...(where.category || {}), name: genre };
     }
 
     if (subGenre && subGenre !== 'All') {
@@ -171,10 +179,10 @@ export async function GET(request) {
       };
     }
 
-    // 2. Sorting Logic
+    // 2. Sorting Logic — use installs desc at DB level for trending (trendScore re-sort happens after fetch)
     let orderBy = [];
     if (sortBy === 'trending') {
-      orderBy = [{ score: 'desc' }, { installs: 'desc' }];
+      orderBy = [{ installs: 'desc' }]; // re-sorted by trendScore client-side after fetch
     } else if (sortBy === 'breakoutScore') {
       orderBy = [{ breakoutScore: 'desc' }, { installs: 'desc' }];
     } else if (sortBy === 'downloads' || sortBy === 'revenue') {

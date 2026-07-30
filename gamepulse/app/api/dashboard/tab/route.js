@@ -7,13 +7,16 @@ import { ensureDatabaseSeeded } from '@/lib/autoSeed';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const nonGameCategories = [
-  'SPORTS', 'PRODUCTIVITY', 'TOOLS', 'FINANCE', 'SHOPPING', 'COMMUNICATION', 
-  'SOCIAL', 'BUSINESS', 'HEALTH_AND_FITNESS', 'BOOKS_AND_REFERENCE', 'ENTERTAINMENT', 
-  'PHOTOGRAPHY', 'MAPS_AND_NAVIGATION', 'TRAVEL_AND_LOCAL', 'WEATHER', 'NEWS_AND_MAGAZINES', 
-  'AUTO_AND_VEHICLES', 'FOOD_AND_DRINK', 'HOUSE_AND_HOME', 'LIFESTYLE', 'BEAUTY', 
-  'EVENTS', 'PARENTING', 'LIBRARIES_AND_DEMO', 'MEDICAL', 'EDUCATION'
-];
+// Games have playStoreId starting with 'GAME' (e.g. GAME_ACTION, GAME_CASUAL, GAME, GAME_ARCADE)
+// Apps have playStoreId NOT starting with 'GAME'
+function getModeFilter(mode) {
+  if (mode === 'games') {
+    return { category: { playStoreId: { startsWith: 'GAME' } } };
+  } else if (mode === 'apps') {
+    return { category: { NOT: { playStoreId: { startsWith: 'GAME' } } } };
+  }
+  return {}; // 'all' — no filter
+}
 
 export async function GET(request) {
   try {
@@ -29,8 +32,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key
-    const cacheKey = `api:dashboard:tab_PURE_GAMES_V10:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V11 to bust old cached results
+    const cacheKey = `api:dashboard:tab_V11:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -39,18 +42,7 @@ export async function GET(request) {
     } catch (e) {}
 
     // Base Where
-    const baseWhere = { deletedAt: null };
-
-    // Mode Filter: Pure Games vs Apps separation
-    if (mode === 'games') {
-      baseWhere.category = {
-        playStoreId: { notIn: nonGameCategories }
-      };
-    } else if (mode === 'apps') {
-      baseWhere.category = {
-        playStoreId: { in: nonGameCategories }
-      };
-    }
+    const baseWhere = { deletedAt: null, ...getModeFilter(mode) };
 
     if (keywordParam) {
       const kw = keywordParam.trim().toLowerCase();
@@ -65,12 +57,13 @@ export async function GET(request) {
     const category = searchParams.get('category');
     if (category && category !== 'All Games' && category !== 'All Apps' && category !== 'All') {
       baseWhere.category = {
-        ...baseWhere.category,
+        ...(baseWhere.category || {}),
         name: category
       };
     }
 
     // FETCH ITEMS DIRECTLY FOR DASHBOARD TABS
+    // Fetch 300 so after sorting we always have 100 to return
     let items = await prisma.game.findMany({
       where: baseWhere,
       include: {
@@ -78,49 +71,53 @@ export async function GET(request) {
         developer: { select: { name: true } },
         category: { select: { name: true, playStoreId: true } }
       },
-      take: 200
+      take: 300
     });
 
     // SORT ITEMS ACCORDING TO ACTIVE TAB
-    if (tab === 'trending' || tab === 'fastestGrowing') {
+    if (tab === 'trending') {
       items.sort((a, b) => {
-        const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(a.installs || 1) * 10 + (a.score || 0) * 5);
-        const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(b.installs || 1) * 10 + (b.score || 0) * 5);
+        const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5);
+        const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
         return scoreB - scoreA;
+      });
+    } else if (tab === 'fastestGrowing') {
+      items.sort((a, b) => {
+        const growthA = a.trendScores[0]?.growthPercentage ?? 0;
+        const growthB = b.trendScores[0]?.growthPercentage ?? 0;
+        return growthB - growthA;
       });
     } else if (tab === 'newestGames') {
       items.sort((a, b) => new Date(b.releasedAt || b.lastUpdated || 0) - new Date(a.releasedAt || a.lastUpdated || 0));
     } else if (tab === 'recentlyUpdated') {
       items.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
     } else {
-      items.sort((a, b) => (b.installs || 0) - (a.installs || 0));
+      items.sort((a, b) => (Number(b.installs) || 0) - (Number(a.installs) || 0));
     }
 
-    // Guarantee top 100 items
+    // Return top 100
     items = items.slice(0, 100);
 
-    // Guaranteed Fallback: If items < 20, fetch top items matching mode
+    // Fallback: If still < 20, fetch without mode filter using installs desc
     if (items.length < 20) {
-      const fallbackCategoryWhere = mode === 'apps' 
-        ? { playStoreId: { in: nonGameCategories } }
-        : { playStoreId: { notIn: nonGameCategories } };
-
+      const fallbackWhere = getModeFilter(mode);
       const fallbackItems = await prisma.game.findMany({
-        where: { deletedAt: null, category: fallbackCategoryWhere },
+        where: { deletedAt: null, ...fallbackWhere },
         include: {
           trendScores: { orderBy: { date: 'desc' }, take: 1 },
           developer: { select: { name: true } },
           category: { select: { name: true, playStoreId: true } }
         },
+        orderBy: { installs: 'desc' },
         take: 100
       });
 
       fallbackItems.sort((a, b) => {
-        const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(a.installs || 1) * 10 + (a.score || 0) * 5);
-        const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(b.installs || 1) * 10 + (b.score || 0) * 5);
+        const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5);
+        const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
         return scoreB - scoreA;
       });
-      items = fallbackItems;
+      items = fallbackItems.slice(0, 100);
     }
 
     // Build Daily Radar Dates timeline (15 days, 15-20 games per date)
@@ -185,9 +182,8 @@ export async function GET(request) {
         // Fallback for dailyRadar: If dayGames < 20, fill directly from Game table
         if (dayGames.length < 20) {
           const existingAppIds = new Set(dayGames.map(g => g.appId));
-          const categoryWhere = mode === 'apps' 
-            ? { playStoreId: { in: nonGameCategories } }
-            : { playStoreId: { notIn: nonGameCategories } };
+          const modeFilter = getModeFilter(mode);
+          const categoryWhere = modeFilter.category || {};
 
           const gameFill = await prisma.game.findMany({
             where: {
