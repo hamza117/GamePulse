@@ -24,7 +24,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
     const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_FRESH_V27:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_FRESH_V28:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length > 0) {
@@ -44,13 +44,27 @@ export async function GET(request) {
       ];
     }
     
+    const nonGameAppCategoryIds = [
+      'SPORTS', 'PRODUCTIVITY', 'TOOLS', 'FINANCE', 'SHOPPING', 'COMMUNICATION', 
+      'SOCIAL', 'BUSINESS', 'HEALTH_AND_FITNESS', 'BOOKS_AND_REFERENCE', 'ENTERTAINMENT', 
+      'PHOTOGRAPHY', 'MAPS_AND_NAVIGATION', 'TRAVEL_AND_LOCAL', 'WEATHER', 'NEWS_AND_MAGAZINES', 
+      'AUTO_AND_VEHICLES', 'FOOD_AND_DRINK', 'HOUSE_AND_HOME', 'LIFESTYLE', 'BEAUTY', 
+      'EVENTS', 'PARENTING', 'LIBRARIES_AND_DEMO', 'MEDICAL', 'EDUCATION'
+    ];
+
     if (mode === 'games') {
       baseWhere.category = {
-        playStoreId: { startsWith: 'GAME_' }
+        OR: [
+          { playStoreId: { startsWith: 'GAME_' } },
+          { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing'] } }
+        ],
+        AND: [
+          { playStoreId: { notIn: nonGameAppCategoryIds } }
+        ]
       };
     } else if (mode === 'apps') {
       baseWhere.category = {
-        playStoreId: { not: { startsWith: 'GAME_' } }
+        playStoreId: { in: nonGameAppCategoryIds }
       };
     }
 
@@ -252,9 +266,19 @@ export async function GET(request) {
       try {
         const fallbackWhere = { deletedAt: null };
         if (mode === 'games') {
-          fallbackWhere.category = { playStoreId: { startsWith: 'GAME_' } };
+          fallbackWhere.category = {
+            OR: [
+              { playStoreId: { startsWith: 'GAME_' } },
+              { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing'] } }
+            ],
+            AND: [
+              { playStoreId: { notIn: nonGameAppCategoryIds } }
+            ]
+          };
         } else if (mode === 'apps') {
-          fallbackWhere.category = { playStoreId: { not: { startsWith: 'GAME_' } } };
+          fallbackWhere.category = {
+            playStoreId: { in: nonGameAppCategoryIds }
+          };
         }
         items = await prisma.game.findMany({
           where: fallbackWhere,
