@@ -24,7 +24,7 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const isCountryFilter = Boolean(country && country.toUpperCase() !== 'ALL' && country.toUpperCase() !== 'GLOBAL');
     const targetCountryCode = isCountryFilter ? country.toUpperCase() : null;
-    const cacheKey = `api:dashboard:tab_FRESH_V28:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_FRESH_V35:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length > 0) {
@@ -53,14 +53,12 @@ export async function GET(request) {
     ];
 
     if (mode === 'games') {
+      baseWhere.OR = [
+        { category: { playStoreId: { startsWith: 'GAME_' } } },
+        { category: { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing'] } } }
+      ];
       baseWhere.category = {
-        OR: [
-          { playStoreId: { startsWith: 'GAME_' } },
-          { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing'] } }
-        ],
-        AND: [
-          { playStoreId: { notIn: nonGameAppCategoryIds } }
-        ]
+        playStoreId: { notIn: nonGameAppCategoryIds }
       };
     } else if (mode === 'apps') {
       baseWhere.category = {
@@ -199,27 +197,32 @@ export async function GET(request) {
           }
         }
 
-        if (tab === 'fastestGrowing') {
-          list.sort((a, b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0));
-        } else if (tab === 'dailyRadar') {
-          list = list.filter(g => (g.score || 0) >= 4.2);
-        } else if (tab === 'newestGames') {
-          list.sort((a, b) => new Date(b.releasedAt || 0) - new Date(a.releasedAt || 0));
-        } else if (tab === 'recentlyUpdated') {
-          list.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
+        if (list.length >= 10) {
+          if (tab === 'fastestGrowing') {
+            list.sort((a, b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0));
+          } else if (tab === 'dailyRadar') {
+            list = list.filter(g => (g.score || 0) >= 4.2);
+          } else if (tab === 'newestGames') {
+            list.sort((a, b) => new Date(b.releasedAt || 0) - new Date(a.releasedAt || 0));
+          } else if (tab === 'recentlyUpdated') {
+            list.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
+          }
+          return list;
         }
-        return list;
       }
 
       if (tab === 'trending') {
         let list = await prisma.game.findMany({
           where: whereClause,
           include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
-          take: 100
+          take: 200
         });
-        list.sort((a, b) => (b.trendScores[0]?.trendScore || 0) - (a.trendScores[0]?.trendScore || 0));
-        return list;
+        list.sort((a, b) => {
+          const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(a.installs || 1) * 10 + (a.score || 0) * 5);
+          const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(b.installs || 1) * 10 + (b.score || 0) * 5);
+          return scoreB - scoreA;
+        });
+        return list.slice(0, 100);
       } else if (tab === 'fastestGrowing') {
         let list = await prisma.game.findMany({
           where: whereClause,
@@ -261,33 +264,25 @@ export async function GET(request) {
 
     let items = await fetchItems(baseWhere);
 
-    // Fallback: If fewer than 10 items returned, fetch top games/apps matching mode so dashboard always renders rich data
-    if (!items || items.length < 10) {
+    // Robust Fallback: Ensure dashboard ALWAYS renders 50 - 100 items
+    if (!items || items.length < 20) {
       try {
-        const fallbackWhere = { deletedAt: null };
-        if (mode === 'games') {
-          fallbackWhere.category = {
-            OR: [
-              { playStoreId: { startsWith: 'GAME_' } },
-              { name: { in: ['RPG', 'Action', 'Puzzle', 'Strategy', 'Adventure', 'Simulation', 'Trivia', 'Board', 'Casual', 'Role Playing', 'Arcade', 'Music', 'Word', 'Card', 'Racing'] } }
-            ],
-            AND: [
-              { playStoreId: { notIn: nonGameAppCategoryIds } }
-            ]
-          };
-        } else if (mode === 'apps') {
-          fallbackWhere.category = {
-            playStoreId: { in: nonGameAppCategoryIds }
-          };
-        }
-        items = await prisma.game.findMany({
-          where: fallbackWhere,
+        const fallbackCategoryWhere = mode === 'games' 
+          ? { playStoreId: { notIn: nonGameAppCategoryIds } }
+          : { playStoreId: { in: nonGameAppCategoryIds } };
+
+        const fallbackItems = await prisma.game.findMany({
+          where: { deletedAt: null, category: fallbackCategoryWhere },
           include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+          orderBy: [{ installs: 'desc' }, { score: 'desc' }],
           take: 100
         });
+
+        if (fallbackItems && fallbackItems.length > 0) {
+          items = fallbackItems;
+        }
       } catch (e) {
-        items = [];
+        console.error('Fallback query error:', e);
       }
     }
 
