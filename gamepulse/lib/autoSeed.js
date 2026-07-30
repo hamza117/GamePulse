@@ -17,9 +17,10 @@ export async function ensureDatabaseSeeded(prisma) {
   if (isSeeding) return;
   try {
     const gameCount = await prisma.game.count().catch(() => 0);
-    if (gameCount === 0) {
+    // Re-seed if DB has fewer than 100 games (covers fresh deploys and partial seeds)
+    if (gameCount < 100) {
       isSeeding = true;
-      console.log('[AUTO-SEED] Empty production database detected. Searching for seed_data.json...');
+      console.log(`[AUTO-SEED] Only ${gameCount} games in DB (need ≥100). Searching for seed_data.json...`);
 
     const candidatePaths = [
       path.resolve(process.cwd(), 'prisma', 'seed_data.json'),
