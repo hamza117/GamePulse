@@ -255,10 +255,16 @@ function DashboardContent() {
                   <p className={`${styles.metricValue} ${styles.valYellow}`}>★ {game.score?.toFixed(1) || '4.5'}</p>
                 </>
               )}
-              {primaryMetric === 'date' && (
+              {primaryMetric === 'releasedDate' && (
                 <>
-                  <p className={styles.metricLabel}>Date</p>
-                  <p className={`${styles.metricValue} ${styles.valIndigo}`}>{new Date(game.releasedAt || game.lastUpdated || Date.now()).toLocaleDateString()}</p>
+                  <p className={styles.metricLabel}>Released</p>
+                  <p className={`${styles.metricValue} ${styles.valIndigo}`}>{game.releasedAt ? new Date(game.releasedAt).toLocaleDateString() : (game.lastUpdated ? new Date(game.lastUpdated).toLocaleDateString() : 'Recent')}</p>
+                </>
+              )}
+              {primaryMetric === 'updatedDate' && (
+                <>
+                  <p className={styles.metricLabel}>Updated</p>
+                  <p className={`${styles.metricValue} ${styles.valIndigo}`}>{game.lastUpdated ? new Date(game.lastUpdated).toLocaleDateString() : 'Recent'}</p>
                 </>
               )}
             </div>
@@ -294,8 +300,8 @@ function DashboardContent() {
       case 'trending': return 'trend';
       case 'fastestGrowing': return 'growth';
       case 'dailyRadar': return 'rating';
-      case 'newestGames': return 'date';
-      case 'recentlyUpdated': return 'date';
+      case 'newestGames': return 'releasedDate';
+      case 'recentlyUpdated': return 'updatedDate';
       default: return 'installs';
     }
   };
