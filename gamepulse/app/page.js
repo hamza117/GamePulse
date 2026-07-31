@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Hash, Search, Gamepad2, LayoutGrid, Globe } from 'lucide-react';
+import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Search, Gamepad2, LayoutGrid, Globe } from 'lucide-react';
 import DailyRadarView from '@/components/DailyRadarView';
 import { GridSkeleton } from '@/components/SkeletonLoader';
 import VirtualizedTable from '@/components/VirtualizedTable';
@@ -21,7 +21,6 @@ function DashboardContent() {
   const defaultFilters = {
     store: 'playstore',
     mode: 'games',
-    category: 'All Games',
     country: 'global',
     range: '30d',
     customStart: '',
@@ -38,7 +37,6 @@ function DashboardContent() {
     setIsMounted(true);
     const urlTab = searchParams?.get('tab');
     const urlMode = searchParams?.get('mode');
-    const urlCategory = searchParams?.get('category');
     const urlCountry = searchParams?.get('country');
     const urlRange = searchParams?.get('range');
     const urlStore = searchParams?.get('store');
@@ -57,11 +55,10 @@ function DashboardContent() {
       } catch (e) {}
     }
 
-    if (urlMode || urlCategory || urlCountry || urlRange || urlStore) {
+    if (urlMode || urlCountry || urlRange || urlStore) {
       setFilters(prev => ({
         store: urlStore || prev.store,
         mode: urlMode || prev.mode,
-        category: urlCategory || prev.category,
         country: urlCountry || prev.country,
         range: urlRange || prev.range,
         customStart: urlCustomStart || prev.customStart,
@@ -92,7 +89,6 @@ function DashboardContent() {
     const params = new URLSearchParams({
       tab: activeTab,
       mode: filters.mode || 'games',
-      category: filters.category || 'All Games',
       country: filters.country || 'global',
       range: filters.range || '30d',
       store: filters.store || 'playstore'
@@ -150,7 +146,6 @@ function DashboardContent() {
         mode: filters.mode || 'games',
         range: filters.range || '30d',
         store: filters.store || 'playstore',
-        category: filters.category || 'All Games',
         country: filters.country || 'global',
         customStart: filters.customStart || '',
         customEnd: filters.customEnd || ''
@@ -341,7 +336,7 @@ function DashboardContent() {
               <button
                 type="button"
                 className={`${styles.modeTab} ${filters.mode === 'games' ? styles.modeTabActive : ''}`}
-                onClick={() => setFilters(prev => ({ ...prev, mode: 'games', category: 'All Games' }))}
+                onClick={() => setFilters(prev => ({ ...prev, mode: 'games' }))}
               >
                 <Gamepad2 size={16} />
                 <span>Games</span>
@@ -349,7 +344,7 @@ function DashboardContent() {
               <button
                 type="button"
                 className={`${styles.modeTab} ${filters.mode === 'apps' ? styles.modeTabActive : ''}`}
-                onClick={() => setFilters(prev => ({ ...prev, mode: 'apps', category: 'All Apps' }))}
+                onClick={() => setFilters(prev => ({ ...prev, mode: 'apps' }))}
               >
                 <LayoutGrid size={16} />
                 <span>Apps</span>
@@ -357,7 +352,7 @@ function DashboardContent() {
               <button
                 type="button"
                 className={`${styles.modeTab} ${filters.mode === 'all' ? styles.modeTabActive : ''}`}
-                onClick={() => setFilters(prev => ({ ...prev, mode: 'all', category: 'All' }))}
+                onClick={() => setFilters(prev => ({ ...prev, mode: 'all' }))}
               >
                 <Globe size={16} />
                 <span>All</span>
@@ -451,24 +446,7 @@ function DashboardContent() {
               </section>
             )}
 
-            {data?.popularCategories && (
-              <section className={styles.sidebarSection}>
-                <h2 className={styles.sidebarTitle}>
-                  <Hash color="var(--accent-indigo)" size={20} />
-                  Popular Genres
-                </h2>
-                <div className={styles.tagsContainer}>
-                  {data.popularCategories.map(cat => (
-                    <Link href={`/search?genre=${encodeURIComponent(cat.genre)}`} key={cat.genre}>
-                      <div className={styles.tag}>
-                        <span>{cat.genre}</span>
-                        <span className={styles.tagCount}>{cat._count.genre}</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
+
 
           </aside>
         </div>

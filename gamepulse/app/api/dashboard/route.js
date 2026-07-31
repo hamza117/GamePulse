@@ -113,18 +113,7 @@ export async function GET(request) {
       data.topPublishers = [];
     }
 
-    // 8. Popular Categories
-    try {
-      const categories = await prisma.aIAnalysis.groupBy({
-        by: ['genre'],
-        _count: { genre: true },
-        orderBy: { _count: { genre: 'desc' } },
-        take: 8
-      });
-      data.popularCategories = categories.filter(c => c.genre !== 'N/A' && c.genre !== null);
-    } catch (e) {
-      data.popularCategories = [];
-    }
+    // popularCategories removed — no genre/category filtering
 
     // Format BigInts for JSON
     const transformBigInt = (obj) => {
@@ -149,7 +138,6 @@ export async function GET(request) {
       dailyRadar: [],
       topDevelopers: [],
       topPublishers: [],
-      popularCategories: [],
       error: error.message
     }, { status: 200 });
   }

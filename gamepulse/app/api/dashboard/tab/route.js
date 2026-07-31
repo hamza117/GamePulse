@@ -26,14 +26,13 @@ export async function GET(request) {
     const mode = searchParams.get('mode') || 'games';
     const range = searchParams.get('range') || '30d';
 
-    const categoryParam = searchParams.get('category') || 'All Games';
     const countryParam = searchParams.get('country') || 'global';
     const customStart = searchParams.get('customStart') || '';
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V21 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V21:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V22 to bust old cached results (category removed)
+    const cacheKey = `api:dashboard:tab_V22:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -53,14 +52,7 @@ export async function GET(request) {
       ];
     }
 
-    // Category filter: ONLY apply if user selected a specific sub-category (not 'All Games', 'All Apps', 'All')
-    const category = searchParams.get('category');
-    if (category && category !== 'All Games' && category !== 'All Apps' && category !== 'All') {
-      baseWhere.category = {
-        ...(baseWhere.category || {}),
-        name: category
-      };
-    }
+    // Category/genre filtering removed — show all categories and genres
 
     // FETCH ITEMS DIRECTLY FOR DASHBOARD TABS
     // Fetch 300 so after sorting we always have 100 to return
@@ -285,18 +277,7 @@ export async function GET(request) {
       console.warn('topPublishers query fallback:', e.message);
     }
 
-    let popularCategories = [];
-    try {
-      const categories = await prisma.aIAnalysis.groupBy({
-        by: ['genre'],
-        _count: { genre: true },
-        orderBy: { _count: { genre: 'desc' } },
-        take: 8
-      });
-      popularCategories = categories.filter(c => c.genre !== 'N/A' && c.genre !== null);
-    } catch (e) {
-      console.warn('popularCategories query fallback:', e.message);
-    }
+    // popularCategories removed — no genre/category filtering
 
     // 4. On-demand sync for main page items with old 10000 seed placeholders
     for (let i = 0; i < Math.min(items.length, 30); i++) {
@@ -336,8 +317,7 @@ export async function GET(request) {
       items: items || [],
       dailyRadarDates: dailyRadarDates || [],
       topDevelopers: topDevelopers || [],
-      topPublishers: topPublishers || [],
-      popularCategories: popularCategories || []
+      topPublishers: topPublishers || []
     });
     
     try {
@@ -356,7 +336,6 @@ export async function GET(request) {
       dailyRadarDates: [],
       topDevelopers: [],
       topPublishers: [],
-      popularCategories: [],
       error: error.message
     }, { status: 200 });
   }
