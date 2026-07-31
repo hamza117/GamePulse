@@ -32,8 +32,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V11 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V11:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V12 to bust old cached results
+    const cacheKey = `api:dashboard:tab_V12:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -179,11 +179,12 @@ export async function GET(request) {
           };
         });
 
-        // Fallback for dailyRadar: If dayGames < 20, fill directly from Game table
+        // Fallback for dailyRadar: If dayGames < 20, fill directly from Game table with date offset
         if (dayGames.length < 20) {
           const existingAppIds = new Set(dayGames.map(g => g.appId));
           const modeFilter = getModeFilter(mode);
           const categoryWhere = modeFilter.category || {};
+          const skipOffset = (i * 13) % 100;
 
           const gameFill = await prisma.game.findMany({
             where: {
@@ -196,6 +197,7 @@ export async function GET(request) {
               category: true,
               trendScores: { orderBy: { date: 'desc' }, take: 1 }
             },
+            skip: skipOffset,
             take: 30 - dayGames.length
           });
 
