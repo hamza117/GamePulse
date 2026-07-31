@@ -32,8 +32,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V15 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V15:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V16 to bust old cached results
+    const cacheKey = `api:dashboard:tab_V16:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -88,7 +88,14 @@ export async function GET(request) {
         return growthB - growthA;
       });
     } else if (tab === 'newestGames') {
-      items.sort((a, b) => new Date(b.releasedAt || b.lastUpdated || 0) - new Date(a.releasedAt || a.lastUpdated || 0));
+      items.sort((a, b) => {
+        const timeA = a.releasedAt ? new Date(a.releasedAt).getTime() : 0;
+        const timeB = b.releasedAt ? new Date(b.releasedAt).getTime() : 0;
+        if (timeA === 0 && timeB === 0) {
+          return new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0);
+        }
+        return timeB - timeA;
+      });
     } else if (tab === 'recentlyUpdated') {
       items.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
     } else {
