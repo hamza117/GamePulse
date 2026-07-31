@@ -2,8 +2,13 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 
-
 export const dynamic = 'force-dynamic';
+
+const safeNumber = (val, fallback = 0) => {
+  if (val === null || val === undefined) return fallback;
+  const n = Number(String(val).replace(/[^0-9.]/g, ''));
+  return isNaN(n) ? fallback : n;
+};
 
 export async function GET(request) {
   try {
@@ -14,8 +19,8 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Missing appId' }, { status: 400 });
     }
 
-    // Natively query from DB instead of live scraping
-    const game = await prisma.game.findUnique({
+    // 1. Query local DB
+    let game = await prisma.game.findUnique({
       where: { appId },
       include: {
         developer: true,
@@ -53,10 +58,6 @@ export async function GET(request) {
       ));
     };
 
-    // ==========================================
-    // ON-DEMAND BACKGROUND PROCESSING
-    // Queue intelligence tasks silently without blocking the request
-    // ==========================================
     const queueJobIfMissing = async (type, payload) => {
       try {
         const payloadStr = JSON.stringify(payload);
@@ -65,15 +66,12 @@ export async function GET(request) {
       } catch (e) { /* ignore silently */ }
     };
 
+    // If game not in DB, live fetch and create
     if (!game) {
-      // LIVE SCRAPER FALLBACK: If game is not in local DB, fetch from Google Play directly
       try {
         const liveApp = await gplay.app({ appId });
-        
-        // Queue a job to properly scrape and insert this game into the DB in the background
         queueJobIfMissing('SCRAPE_GAME', { appId });
 
-        // Construct mock payload for UI
         const livePayload = {
           id: appId,
           appId: liveApp.appId,
@@ -85,26 +83,25 @@ export async function GET(request) {
           video: liveApp.video,
           videoImage: liveApp.videoImage,
           recentChanges: liveApp.recentChanges,
+          version: liveApp.version || '1.0.0',
           
           developer: liveApp.developer,
           developerId: liveApp.developerId || liveApp.developer,
-          publisher: liveApp.developer, // Publisher not directly exposed by scraper often
+          publisher: liveApp.developer,
           publisherId: liveApp.developerId || liveApp.developer,
           
           category: liveApp.genre,
           genre: liveApp.genre,
           
-          installs: liveApp.maxInstalls || liveApp.minInstalls || 0,
+          installs: safeNumber(liveApp.minInstalls || liveApp.maxInstalls, 1000),
           score: liveApp.score || 0,
-          ratings: liveApp.ratings || 0,
-          reviews: liveApp.reviews || 0,
+          ratings: safeNumber(liveApp.ratings, 0),
+          reviews: safeNumber(liveApp.reviews, 0),
           
           releasedAt: liveApp.released ? new Date(liveApp.released) : null,
-          lastUpdated: liveApp.updated ? new Date(liveApp.updated) : null,
+          lastUpdated: liveApp.updated ? new Date(liveApp.updated) : new Date(),
 
-          // Default missing trend data
           trendScore: 0, growthPercentage: 0, dailyGrowth: 0, weeklyGrowth: 0, monthlyGrowth: 0, installVelocity: 0,
-          
           aiAnalysis: null,
           similarGames: []
         };
@@ -123,12 +120,46 @@ export async function GET(request) {
     if (!game.aiAnalysis) {
       queueJobIfMissing('ANALYZE_GAME', { appId, gameId: game.id });
     }
-    // ==========================================
 
-    // Compute trending metrics — calculate from snapshots if TrendScore data is null
+    // 2. LIVE SYNC CHECK: Perform fast live Play Store fetch to sync downloads, update date, version, patch notes
+    let liveSyncedData = null;
+    try {
+      const livePromise = gplay.app({ appId });
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000));
+      const liveApp = await Promise.race([livePromise, timeoutPromise]);
+
+      if (liveApp) {
+        liveSyncedData = {
+          installs: safeNumber(liveApp.minInstalls || liveApp.maxInstalls, safeNumber(game.installs, 1000)),
+          score: liveApp.score || game.score || 0,
+          ratings: safeNumber(liveApp.ratings, safeNumber(game.ratingCount, 0)),
+          reviews: safeNumber(liveApp.reviews, 0),
+          version: liveApp.version || game.version || '1.0.0',
+          recentChanges: liveApp.recentChanges || game.recentChanges || null,
+          lastUpdated: liveApp.updated ? new Date(liveApp.updated) : (game.lastUpdated || new Date()),
+          releasedAt: liveApp.released ? new Date(liveApp.released) : (game.releasedAt || null)
+        };
+
+        // Persist fresh metrics back to DB asynchronously
+        prisma.game.update({
+          where: { id: game.id },
+          data: {
+            score: liveSyncedData.score,
+            ratingCount: BigInt(liveSyncedData.ratings),
+            installs: BigInt(liveSyncedData.installs),
+            version: liveSyncedData.version,
+            lastUpdated: liveSyncedData.lastUpdated,
+            releasedAt: liveSyncedData.releasedAt || undefined
+          }
+        }).catch(() => {});
+      }
+    } catch (e) {
+      /* Timeout or offline -> continue with DB record */
+    }
+
+    // Compute trending metrics
     const trendMetrics = await (async () => {
       const ts = game.trendScores[0];
-
       if (ts) {
         let reasonsArr = [];
         try { if (ts.reasonsJson) reasonsArr = JSON.parse(ts.reasonsJson); } catch {}
@@ -144,59 +175,9 @@ export async function GET(request) {
         };
       }
 
-      // Compute growth on-the-fly from snapshots
-      try {
-        const now = new Date();
-        const snapshots = await prisma.snapshot.findMany({
-          where: { gameId: game.id },
-          orderBy: { timestamp: 'asc' },
-          select: { timestamp: true, downloads: true },
-        });
-
-        if (snapshots.length < 2) {
-          return {
-            trendScore: ts?.trendScore || 0,
-            growthPercentage: 0, dailyGrowth: 0, weeklyGrowth: 0, monthlyGrowth: 0, installVelocity: 0,
-          };
-        }
-
-        const latest = snapshots[snapshots.length - 1];
-        const latestDl = Number(latest.downloads || 0);
-
-        const calcGrowth = (daysAgo) => {
-          const cutoff = new Date(now);
-          cutoff.setDate(cutoff.getDate() - daysAgo);
-          // Find the closest snapshot to the cutoff date
-          const older = snapshots.reduce((best, s) => {
-            if (new Date(s.timestamp) <= cutoff) return s;
-            return best;
-          }, null);
-          if (!older || !older.downloads) return 0;
-          const olderDl = Number(older.downloads);
-          if (olderDl === 0) return 0;
-          return ((latestDl - olderDl) / olderDl) * 100;
-        };
-
-        // Calculate install velocity (installs per day over the data range)
-        const first = snapshots[0];
-        const firstDl = Number(first.downloads || 0);
-        const daySpan = Math.max(1, (new Date(latest.timestamp) - new Date(first.timestamp)) / (1000 * 60 * 60 * 24));
-        const velocity = (latestDl - firstDl) / daySpan;
-
-        return {
-          trendScore: ts?.trendScore || 0,
-          growthPercentage: calcGrowth(7),
-          dailyGrowth: calcGrowth(1),
-          weeklyGrowth: calcGrowth(7),
-          monthlyGrowth: calcGrowth(30),
-          installVelocity: Math.max(0, Math.round(velocity)),
-        };
-      } catch {
-        return {
-          trendScore: ts?.trendScore || 0,
-          growthPercentage: 0, dailyGrowth: 0, weeklyGrowth: 0, monthlyGrowth: 0, installVelocity: 0,
-        };
-      }
+      return {
+        trendScore: 0, growthPercentage: 0, dailyGrowth: 0, weeklyGrowth: 0, monthlyGrowth: 0, installVelocity: 0,
+      };
     })();
 
     // Map properties for UI
@@ -215,25 +196,25 @@ export async function GET(request) {
       })(),
       video: game.video,
       videoImage: game.videoImage,
-      recentChanges: game.recentChanges,
+      recentChanges: liveSyncedData?.recentChanges || game.recentChanges,
+      version: liveSyncedData?.version || game.version || '1.0.0',
       
       developer: game.developer?.name,
       developerId: game.developer?.id,
       publisher: game.publisher?.name,
-      publisherId: game.publisher?.name, // Publisher uses name as key mostly
+      publisherId: game.publisher?.name,
       
       category: game.category?.name,
       genre: game.aiAnalysis?.genre || game.category?.name,
       
-      installs: game.installs,
-      score: game.score,
-      ratings: game.ratings,
-      reviews: game.reviews,
+      installs: liveSyncedData?.installs || game.installs,
+      score: liveSyncedData?.score || game.score,
+      ratings: liveSyncedData?.ratings || game.ratingCount,
+      reviews: liveSyncedData?.reviews || 0,
       
-      releasedAt: game.releasedAt,
-      lastUpdated: game.lastUpdated,
+      releasedAt: liveSyncedData?.releasedAt || game.releasedAt,
+      lastUpdated: liveSyncedData?.lastUpdated || game.lastUpdated,
 
-      // Breakout Metadata
       isBreakout: game.isBreakout || false,
       breakoutScore: game.breakoutScore || 0,
       breakoutReason: game.breakoutReason || null,
@@ -241,7 +222,6 @@ export async function GET(request) {
         try { return game.breakoutReasonsJson ? JSON.parse(game.breakoutReasonsJson) : []; } catch { return []; }
       })(),
 
-      // AI Insights List
       aiInsights: (() => {
         try {
           if (game.insightsJson) return JSON.parse(game.insightsJson);
@@ -251,7 +231,6 @@ export async function GET(request) {
         } catch { return []; }
       })(),
 
-      // Data Confidence Metadata
       confidenceScore: game.confidenceScore || 85,
       confidenceLevel: game.confidenceLevel || 'High Confidence',
       confidenceReason: game.confidenceReason || 'Verified metrics across historical snapshots',
@@ -259,10 +238,8 @@ export async function GET(request) {
         try { return game.confidenceReasonsJson ? JSON.parse(game.confidenceReasonsJson) : []; } catch { return []; }
       })(),
 
-      // Trending Metrics (computed above)
       ...trendMetrics,
       
-      // AI Metadata
       aiAnalysis: game.aiAnalysis ? {
         genre: game.aiAnalysis.genre,
         subGenre: game.aiAnalysis.subGenre,
@@ -275,7 +252,6 @@ export async function GET(request) {
         summary: game.aiAnalysis.summary
       } : null,
 
-      // Similar Games (Top 20 Deduplicated)
       similarGames: (game.similarGames || []).slice(0, 20).map(s => ({
         id: s.targetGame.id,
         appId: s.targetGame.appId,
@@ -291,26 +267,6 @@ export async function GET(request) {
         })()
       }))
     };
-
-    // If screenshots are missing, fetch them live from Google Play and backfill the DB
-    if (!payload.screenshots) {
-      try {
-        const liveApp = await gplay.app({ appId: game.appId });
-        if (liveApp.screenshots && liveApp.screenshots.length > 0) {
-          payload.screenshots = liveApp.screenshots;
-          // Also backfill video/videoImage/descriptionHTML/recentChanges if available
-          if (liveApp.video) payload.video = liveApp.video;
-          if (liveApp.videoImage) payload.videoImage = liveApp.videoImage;
-          if (liveApp.descriptionHTML) payload.descriptionHTML = liveApp.descriptionHTML;
-          if (liveApp.recentChanges) payload.recentChanges = liveApp.recentChanges;
-          // Persist screenshots back to DB in the background (don't block the request)
-          prisma.game.update({
-            where: { appId: game.appId },
-            data: { screenshots: JSON.stringify(liveApp.screenshots) }
-          }).catch(() => { /* silently ignore persistence errors */ });
-        }
-      } catch { /* live fetch failed, continue without screenshots */ }
-    }
 
     return NextResponse.json(transformBigInt(payload));
   } catch (error) {

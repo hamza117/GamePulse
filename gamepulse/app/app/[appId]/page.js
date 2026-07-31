@@ -329,12 +329,16 @@ export default function AppDetails() {
               
               <div className={styles.historyList}>
                 <div className={styles.historyRow}>
-                  <span className={styles.historyLabel}>Released</span>
-                  <span className={styles.historyValue}>{app.releasedAt ? new Date(app.releasedAt).toLocaleDateString() : 'Unknown'}</span>
+                  <span className={styles.historyLabel}>Current Version</span>
+                  <span className={styles.historyValue}>{app.version || 'Varies by device'}</span>
                 </div>
                 <div className={styles.historyRow}>
                   <span className={styles.historyLabel}>Last Updated</span>
                   <span className={styles.historyValue}>{app.lastUpdated ? new Date(app.lastUpdated).toLocaleDateString() : 'Unknown'}</span>
+                </div>
+                <div className={styles.historyRow}>
+                  <span className={styles.historyLabel}>Released</span>
+                  <span className={styles.historyValue}>{app.releasedAt ? new Date(app.releasedAt).toLocaleDateString() : 'Unknown'}</span>
                 </div>
               </div>
 
