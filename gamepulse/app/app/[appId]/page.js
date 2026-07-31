@@ -236,11 +236,11 @@ export default function AppDetails() {
             {app.aiInsights && app.aiInsights.length > 0 && (
               <div className={`${styles.panel} ${styles.panelAi}`} style={{ marginBottom: '24px' }}>
                 <div className={styles.aiGlow}></div>
-                <h3 className={styles.sectionTitle}><Sparkles color="#38bdf8" /> Daily AI Market Insights</h3>
+                <h3 className={styles.sectionTitle}><Sparkles color="#c9756b" /> Daily AI Market Insights</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
                   {app.aiInsights.map((insight, idx) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255, 255, 255, 0.04)', padding: '10px 14px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                      <span style={{ color: '#38bdf8', fontWeight: 900 }}>⚡</span>
+                      <span style={{ color: '#c9756b', fontWeight: 900 }}>⚡</span>
                       <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#f1f5f9' }}>{insight}</span>
                     </div>
                   ))}
@@ -325,7 +325,7 @@ export default function AppDetails() {
 
             {/* Update History */}
             <div className={styles.panel}>
-              <h3 className={styles.sectionTitle}><History color="#60a5fa" /> Update History</h3>
+              <h3 className={styles.sectionTitle}><History color="#d4a853" /> Update History</h3>
               
               <div className={styles.historyList}>
                 <div className={styles.historyRow}>
