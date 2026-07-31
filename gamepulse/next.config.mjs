@@ -3,8 +3,6 @@ const nextConfig = {
   serverExternalPackages: ['better-sqlite3'],
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
-  // Enable instrumentation.js hook (runs scheduler on server start)
-  instrumentationHook: true,
   async headers() {
     return [
       {

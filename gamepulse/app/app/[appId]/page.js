@@ -13,7 +13,7 @@ import styles from './AppDetails.module.css';
 const HistoricalChart = dynamic(() => import('@/components/HistoricalChart'), {
   ssr: false,
   loading: () => (
-    <div style={{ height: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.4)', borderRadius: '12px' }}>
+    <div style={{ height: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(30, 30, 30, 0.4)', borderRadius: '12px' }}>
       <div className="spinner"></div>
     </div>
   )

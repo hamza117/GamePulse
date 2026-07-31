@@ -118,7 +118,7 @@
 
 /* ASO Score Card */
 .scoreCard {
-  background: rgba(18, 22, 34, 0.65);
+  background: var(--bg-surface-elevated);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
   padding: 28px;
@@ -198,12 +198,12 @@
 
 /* Keywords Table */
 .keywordsCard {
-  background: rgba(18, 22, 34, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  padding: 24px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 32px;
   backdrop-filter: blur(12px);
-  overflow: hidden;
+  box-shadow: var(--shadow-glass);
 }
 
 .tableWrapper {

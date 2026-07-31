@@ -33,7 +33,7 @@ function loadDeps() {
   }
   if (!recordGameHistorySnapshot) {
     try {
-      ({ recordGameHistorySnapshot } = require('../../../lib/historyService'));
+      ({ recordGameHistorySnapshot } = require('../../../../lib/historyService'));
     } catch (e) {
       console.warn('[CRON] historyService load warning:', e.message);
     }

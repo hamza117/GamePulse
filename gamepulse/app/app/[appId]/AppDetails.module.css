@@ -1,8 +1,8 @@
 .container {
   min-height: 100vh;
-  background-color: #0b0f19;
-  color: #f3f4f6;
-  font-family: inherit;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   padding-bottom: 80px;
   position: relative;
 }
@@ -18,14 +18,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.55;
+  opacity: 0.5;
   filter: blur(2px);
 }
 
 .bannerOverlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, #0b0f19 5%, rgba(11, 15, 25, 0.7) 60%, transparent 100%);
+  background: linear-gradient(to top, var(--bg-base) 5%, rgba(17, 17, 17, 0.75) 60%, transparent 100%);
 }
 
 .contentWrapper {
@@ -50,12 +50,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #cbd5e1;
-  background-color: rgba(18, 22, 34, 0.7);
+  color: var(--text-secondary);
+  background-color: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(12px);
-  padding: 8px 16px;
+  padding: 8px 18px;
   border-radius: 100px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border-subtle);
   font-size: 0.88rem;
   font-weight: 600;
   margin-bottom: 20px;
@@ -64,20 +64,20 @@
 }
 
 .backButton:hover {
-  color: #ffffff;
-  background-color: rgba(212, 168, 83, 0.2);
-  border-color: rgba(212, 168, 83, 0.5);
+  color: var(--text-primary);
+  background-color: rgba(212, 168, 83, 0.15);
+  border-color: rgba(212, 168, 83, 0.4);
   transform: translateX(-2px);
 }
 
 /* Hero Section */
 .heroSection {
-  background: rgba(18, 22, 34, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   padding: 28px;
   backdrop-filter: blur(20px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-glass);
   margin-bottom: 36px;
   display: flex;
   flex-direction: column;
@@ -95,11 +95,12 @@
 .appIcon {
   width: 130px;
   height: 130px;
-  border-radius: 24px;
+  border-radius: var(--radius-md);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--border-subtle);
   flex-shrink: 0;
   object-fit: cover;
+  background: var(--bg-surface);
 }
 
 .heroContent {
@@ -110,10 +111,10 @@
 .appTitle {
   font-size: 2.2rem;
   line-height: 1.2;
-  font-weight: 900;
+  font-weight: 800;
   margin-bottom: 10px;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--text-primary);
   word-break: break-word;
 }
 
@@ -142,14 +143,14 @@
 }
 
 .devLink {
-  color: #d4a853;
+  color: var(--accent-gold);
 }
-.devLink:hover { color: #d4a853; }
+.devLink:hover { opacity: 0.85; }
 
 .pubLink {
-  color: #c9756b;
+  color: var(--accent-rose);
 }
-.pubLink:hover { color: #c9756b; }
+.pubLink:hover { opacity: 0.85; }
 
 .statsGrid {
   display: grid;
@@ -165,17 +166,17 @@
 }
 
 .statCard {
-  background-color: rgba(0, 0, 0, 0.35);
-  border-radius: 14px;
+  background-color: rgba(0, 0, 0, 0.3);
+  border-radius: var(--radius-md);
   padding: 14px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
 }
 
 .statLabel {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #94a3b8;
+  color: var(--text-secondary);
   margin-bottom: 4px;
   font-size: 0.8rem;
   font-weight: 600;
@@ -187,14 +188,14 @@
   font-weight: 800;
 }
 
-.statDownloads { color: #34d399; }
-.statRating { color: #facc15; }
-.statTrend { color: #e879f9; }
-.statCategory { color: #d4a853; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.statDownloads { color: var(--accent-emerald); }
+.statRating { color: var(--accent-gold); }
+.statTrend { color: var(--accent-rose); }
+.statCategory { color: var(--accent-gold); font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .reviewsText {
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--text-tertiary);
   margin-top: 2px;
 }
 
@@ -209,21 +210,20 @@
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  background: linear-gradient(135deg, #d4a853, #b8860b);
-  color: white;
+  background: var(--gradient-brand);
+  color: #111111;
   font-weight: 700;
   font-size: 0.9rem;
   border-radius: 100px;
   transition: all 0.2s ease;
-  border: 1px solid rgba(212, 168, 83, 0.4);
+  border: none;
   text-decoration: none;
   box-shadow: 0 4px 14px rgba(212, 168, 83, 0.3);
 }
 
 .playStoreBtn:hover {
-  background: linear-gradient(135deg, #d4a853, #d4a853);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(212, 168, 83, 0.5);
+  transform: scale(1.03);
+  box-shadow: 0 6px 20px rgba(201, 117, 107, 0.4);
 }
 
 .compareActionBtn {
@@ -231,31 +231,31 @@
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
   font-weight: 700;
   font-size: 0.9rem;
   border-radius: 100px;
   transition: all 0.2s ease;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--border-subtle);
   text-decoration: none;
 }
 
 .compareActionBtn:hover {
   background: rgba(201, 117, 107, 0.15);
   border-color: rgba(201, 117, 107, 0.4);
-  color: #c9756b;
+  color: var(--accent-rose);
   transform: translateY(-2px);
 }
 
 .appIdBadge {
   padding: 10px 18px;
   background-color: rgba(0, 0, 0, 0.4);
-  color: #94a3b8;
-  font-family: monospace;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   border-radius: 100px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -269,7 +269,7 @@
 .sectionTitle {
   font-size: 1.3rem;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--text-primary);
   margin-bottom: 18px;
   display: flex;
   align-items: center;
@@ -311,7 +311,7 @@
   height: 280px;
   width: auto;
   border-radius: 14px;
-  border: 2px solid #d4a853;
+  border: 2px solid var(--accent-gold);
   object-fit: cover;
   opacity: 0.85;
   transition: opacity 0.2s;
@@ -350,7 +350,7 @@
   height: 280px;
   width: auto;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border-subtle);
   flex-shrink: 0;
   scroll-snap-align: start;
   object-fit: cover;
@@ -383,11 +383,12 @@
 
 /* Panels */
 .panel {
-  background: rgba(18, 22, 34, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   padding: 24px;
   backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-glass);
 }
 
 .panelAi {
@@ -408,13 +409,13 @@
 }
 
 .aiSummary {
-  color: #cbd5e1;
+  color: var(--text-secondary);
   font-size: 1rem;
   line-height: 1.6;
   margin-bottom: 24px;
   font-style: italic;
   padding-left: 12px;
-  border-left: 3px solid #c9756b;
+  border-left: 3px solid var(--accent-rose);
 }
 
 .aiGrid {
@@ -432,8 +433,8 @@
 .aiCard {
   background-color: rgba(0, 0, 0, 0.3);
   padding: 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
 }
 
 .aiCardFull {
@@ -442,7 +443,7 @@
 
 .aiLabel {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--text-secondary);
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -451,7 +452,7 @@
 
 .aiValue {
   font-weight: 700;
-  color: white;
+  color: var(--text-primary);
   font-size: 0.95rem;
 }
 
@@ -465,7 +466,7 @@
 .keyword {
   padding: 3px 10px;
   background-color: rgba(201, 117, 107, 0.15);
-  color: #c9756b;
+  color: var(--accent-rose);
   font-size: 0.8rem;
   font-weight: 600;
   border-radius: 6px;
@@ -473,7 +474,7 @@
 }
 
 .descriptionScroll {
-  color: #cbd5e1;
+  color: var(--text-secondary);
   line-height: 1.6;
   max-height: 350px;
   overflow-y: auto;
@@ -482,7 +483,7 @@
 }
 
 .descriptionScroll p { margin-bottom: 1em; }
-.descriptionScroll h1, .descriptionScroll h2, .descriptionScroll h3 { color: white; margin-top: 1.2em; margin-bottom: 0.4em; font-weight: bold; }
+.descriptionScroll h1, .descriptionScroll h2, .descriptionScroll h3 { color: var(--text-primary); margin-top: 1.2em; margin-bottom: 0.4em; font-weight: bold; }
 .descriptionScroll ul { list-style: disc; padding-left: 20px; margin-bottom: 1em; }
 
 /* Sidebar Panels */
@@ -498,18 +499,18 @@
   align-items: center;
   padding: 10px 14px;
   background-color: rgba(0, 0, 0, 0.3);
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
   font-size: 0.9rem;
 }
 
 .growthLabel {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
-.growthPositive { color: #34d399; font-weight: bold; }
+.growthPositive { color: var(--accent-emerald); font-weight: bold; }
 .growthNegative { color: #f87171; font-weight: bold; }
-.growthNeutral { color: white; font-weight: bold; }
+.growthNeutral { color: var(--text-primary); font-weight: bold; }
 
 .historyList {
   display: flex;
@@ -522,17 +523,17 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 8px;
 }
 
 .historyLabel {
-  color: #94a3b8;
+  color: var(--text-secondary);
   font-size: 0.85rem;
 }
 
 .historyValue {
-  color: white;
+  color: var(--text-primary);
   font-weight: 600;
   font-size: 0.85rem;
 }
@@ -540,13 +541,13 @@
 .patchNotesCard {
   background-color: rgba(0, 0, 0, 0.3);
   padding: 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
 }
 
 .patchNotesLabel {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--text-secondary);
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -555,7 +556,7 @@
 
 .patchNotesText {
   font-size: 0.85rem;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   line-height: 1.5;
   white-space: pre-line;
   max-height: 140px;
@@ -586,16 +587,16 @@
 }
 
 .similarCard {
-  background: rgba(18, 22, 34, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   padding: 14px;
   transition: all 0.2s ease;
   cursor: pointer;
 }
 
 .similarCard:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-hover);
   border-color: rgba(212, 168, 83, 0.4);
   transform: translateY(-4px);
 }
@@ -612,7 +613,7 @@
   height: 44px;
   border-radius: 10px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
   object-fit: cover;
 }
 
@@ -623,7 +624,7 @@
 
 .similarTitle {
   font-weight: 700;
-  color: white;
+  color: var(--text-primary);
   font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
@@ -632,7 +633,7 @@
 
 .similarDev {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -650,18 +651,18 @@
 .similarFooterLabel {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #d4a853;
+  color: var(--accent-gold);
 }
 
 .similarFooterValue {
   font-size: 0.82rem;
   font-weight: 700;
-  color: white;
+  color: var(--text-primary);
 }
 
 .loadingScreen, .errorScreen {
   min-height: 100vh;
-  background-color: #0b0f19;
+  background-color: var(--bg-base);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -670,13 +671,13 @@
 .errorScreen {
   flex-direction: column;
   gap: 20px;
-  color: white;
+  color: var(--text-primary);
 }
 
 .spinner {
   border: 2px solid transparent;
-  border-top-color: #d4a853;
-  border-bottom-color: #d4a853;
+  border-top-color: var(--accent-gold);
+  border-bottom-color: var(--accent-gold);
   border-radius: 50%;
   width: 56px;
   height: 56px;
@@ -695,7 +696,7 @@
 }
 
 .errorMsg {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 .errorBtn {
@@ -705,7 +706,7 @@
   transition: background-color 0.2s;
   cursor: pointer;
   border: none;
-  color: white;
+  color: var(--text-primary);
   font-weight: 700;
 }
 
