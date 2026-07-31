@@ -72,15 +72,15 @@ export function startDailyScheduler() {
   if (schedulerStarted) return;
   schedulerStarted = true;
 
-  console.log('[SCHEDULER] Starting GamePulse twice-daily Play Store data scheduler...');
+  console.log('[SCHEDULER] Starting GamePulse 4-Times-Daily Automated Play Store scheduler (every 6h)...');
   console.log(`[SCHEDULER] Base URL: ${BASE_URL}`);
 
-  // 02:00 UTC — Play Store scrape + DB update
-  scheduleNext('Morning Play Store update (02:00 UTC)', () => triggerDailyUpdate('Morning Play Store update'), 2, 0);
+  // 00:00, 06:00, 12:00, 18:00 UTC
+  [0, 6, 12, 18].forEach(hour => {
+    const label = `Automated Play Store update (${String(hour).padStart(2, '0')}:00 UTC)`;
+    scheduleNext(label, () => triggerDailyUpdate(label), hour, 0);
+  });
 
-  // 14:00 UTC — Play Store scrape + DB update (12 hours later)
-  scheduleNext('Midday Play Store update (14:00 UTC)', () => triggerDailyUpdate('Midday Play Store update'), 14, 0);
-
-  console.log('[SCHEDULER] Scheduler registered. Twice-daily runs active.');
+  console.log('[SCHEDULER] Scheduler registered. 4-times daily automated updates active (every 6 hours).');
 }
 

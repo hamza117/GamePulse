@@ -157,10 +157,12 @@ export default function DailyRadarView({ datesData }) {
                       }}
                     />
                     
-                    {/* Country Badge */}
-                    <div className={styles.countryBadge}>
-                      {countryCode}
-                    </div>
+                    {/* Country Badge (Only show if non-US country) */}
+                    {countryCode && countryCode !== 'US' && countryCode !== 'GLOBAL' && (
+                      <div className={styles.countryBadge}>
+                        {countryCode}
+                      </div>
+                    )}
 
                     {/* Store Badge */}
                     <div className={styles.storeBadge}>
