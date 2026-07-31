@@ -15,9 +15,6 @@ COPY gamepulse/package.json gamepulse/package-lock.json ./
 RUN npm ci
 
 COPY gamepulse/ ./
-COPY gamepulse.db ../gamepulse.db
-
-RUN ls -lh ../gamepulse.db || echo "WARNING: gamepulse.db not found"
 
 RUN npx prisma generate
 
