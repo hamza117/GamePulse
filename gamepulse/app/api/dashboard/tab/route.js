@@ -32,8 +32,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V17 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V17:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V18 to bust old cached results
+    const cacheKey = `api:dashboard:tab_V18:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -298,7 +298,34 @@ export async function GET(request) {
       console.warn('popularCategories query fallback:', e.message);
     }
 
-    // 4. Format & Cache
+    // 4. On-demand sync for main page items with old 10000 seed placeholders
+    for (let i = 0; i < Math.min(items.length, 30); i++) {
+      const item = items[i];
+      if (!item.installs || Number(item.installs) === 10000) {
+        try {
+          const liveApp = await gplay.app({ appId: item.appId });
+          if (liveApp) {
+            const liveInstalls = safeNumber(liveApp.minInstalls || liveApp.maxInstalls, 0);
+            item.installs = BigInt(liveInstalls);
+            item.score = liveApp.score || item.score;
+            if (liveApp.released) {
+              const parsedRel = new Date(liveApp.released);
+              if (!isNaN(parsedRel.getTime())) item.releasedAt = parsedRel;
+            }
+            prisma.game.update({
+              where: { id: item.id },
+              data: {
+                installs: BigInt(liveInstalls),
+                score: liveApp.score || undefined,
+                releasedAt: item.releasedAt || undefined
+              }
+            }).catch(() => {});
+          }
+        } catch (e) {}
+      }
+    }
+
+    // 5. Format & Cache
     const transformBigInt = (obj) => {
       return JSON.parse(JSON.stringify(obj, (key, value) =>
         typeof value === 'bigint' ? value.toString() : value
