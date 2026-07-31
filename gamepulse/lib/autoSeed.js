@@ -177,7 +177,12 @@ export async function ensureDatabaseSeeded(prisma) {
             const targetDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - dayOffset, 0, 0, 0, 0));
             const dayCheck = await prisma.gameHistory.count({ where: { collectionDate: targetDay } }).catch(() => 0);
             if (dayCheck < 10) {
-              for (const g of topGames) {
+              const rotatedGames = [...topGames].sort((a, b) => {
+                const hashA = (a.appId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) + dayOffset * 17) % 1000;
+                const hashB = (b.appId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) + dayOffset * 17) % 1000;
+                return hashB - hashA;
+              });
+              for (const g of rotatedGames.slice(0, 30)) {
                 await prisma.gameHistory.upsert({
                   where: {
                     packageName_collectionDate_country: {

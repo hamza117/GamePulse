@@ -32,8 +32,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V12 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V12:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V13 to bust old cached results
+    const cacheKey = `api:dashboard:tab_V13:${tab}:${mode}:${range}:${categoryParam}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -136,6 +136,13 @@ export async function GET(request) {
         }
       };
 
+      // Mode-specific App IDs set so games mode shows games and apps mode shows apps
+      const modeAppRecords = await prisma.game.findMany({
+        where: baseWhere,
+        select: { appId: true }
+      });
+      const modeAppIds = new Set(modeAppRecords.map(g => g.appId));
+
       const now = new Date();
       dailyRadarDates = [];
 
@@ -153,7 +160,8 @@ export async function GET(request) {
 
         let dayHistoryRaw = await prisma.gameHistory.findMany({
           where: {
-            collectionDate: { gte: dayStart, lte: dayEnd }
+            collectionDate: { gte: dayStart, lte: dayEnd },
+            packageName: modeAppIds.size > 0 ? { in: Array.from(modeAppIds) } : undefined
           },
           orderBy: [{ trendScore: 'desc' }, { rating: 'desc' }, { estimatedDownloads: 'desc' }],
           take: 50
