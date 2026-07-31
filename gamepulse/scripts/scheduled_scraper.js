@@ -287,7 +287,13 @@ function scheduleNextRun(targetHour, targetMinute = 0) {
   console.log(`[SCHEDULE] Next run set for UTC ${String(targetHour).padStart(2, '0')}:${String(targetMinute).padStart(2, '0')} (in ${hoursFormatted} hours).`);
 
   setTimeout(async () => {
-    await runScrapeCycle();
+    const result = await runScrapeCycle();
+    if (!result || !result.success) {
+      console.warn(`[SCHEDULE] Scrape cycle failed. Retrying in 5 minutes...`);
+      setTimeout(async () => {
+        await runScrapeCycle();
+      }, 5 * 60 * 1000);
+    }
     scheduleNextRun(targetHour, targetMinute);
   }, delayMs);
 }

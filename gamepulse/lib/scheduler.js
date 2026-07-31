@@ -25,11 +25,11 @@ function msUntilNextUTC(hour, minute = 0) {
   return next.getTime() - now.getTime();
 }
 
-async function triggerDailyUpdate(runLabel = 'Scheduled update') {
+async function triggerDailyUpdate(runLabel = 'Scheduled update', retryCount = 0) {
   const url = `${BASE_URL}/api/cron/daily-update`;
   const headers = CRON_SECRET ? { authorization: `Bearer ${CRON_SECRET}` } : {};
 
-  console.log(`[SCHEDULER] Triggering ${runLabel} → ${url}`);
+  console.log(`[SCHEDULER] Triggering ${runLabel} (Attempt ${retryCount + 1}) → ${url}`);
 
   try {
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(290_000) });
@@ -38,9 +38,17 @@ async function triggerDailyUpdate(runLabel = 'Scheduled update') {
       console.log(`[SCHEDULER] ${runLabel} OK — games: ${json.games?.saved}, apps: ${json.apps?.saved}, duration: ${json.duration}`);
     } else {
       console.error(`[SCHEDULER] ${runLabel} returned error:`, json.error || JSON.stringify(json));
+      if (retryCount < 2) {
+        console.log(`[SCHEDULER] Retrying ${runLabel} in 5 minutes...`);
+        setTimeout(() => triggerDailyUpdate(runLabel, retryCount + 1), 5 * 60 * 1000);
+      }
     }
   } catch (err) {
     console.error(`[SCHEDULER] ${runLabel} fetch failed:`, err.message);
+    if (retryCount < 2) {
+      console.log(`[SCHEDULER] Retrying ${runLabel} in 5 minutes...`);
+      setTimeout(() => triggerDailyUpdate(runLabel, retryCount + 1), 5 * 60 * 1000);
+    }
   }
 }
 
