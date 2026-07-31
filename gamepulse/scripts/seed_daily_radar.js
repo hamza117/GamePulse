@@ -1,7 +1,7 @@
 /**
  * Seed Daily Radar Historical Snapshots
  * Populates game_history for the past 15 days with realistic, distinct daily snapshots
- * for both Games and Apps with date-varying rotation.
+ * for both Games and Apps with diverse country codes and date-varying rotation.
  */
 
 require('dotenv').config();
@@ -12,6 +12,8 @@ const { recordGameHistorySnapshot } = require('../lib/historyService');
 const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL || 'file:c:/Users/Hamza/Desktop/GamePulse/gamepulse.db' });
 const prisma = new PrismaClient({ adapter });
 
+const COUNTRIES = ['US', 'VN', 'IN', 'CN', 'EE', 'SG', 'BY', 'TR', 'HK', 'KZ', 'JP', 'KR', 'DE', 'GB', 'BR', 'FR'];
+
 async function seedDailyRadarHistory() {
   console.log('=== Seeding Daily Radar 15-Day Historical Snapshots (Games & Apps) ===');
 
@@ -19,14 +21,14 @@ async function seedDailyRadarHistory() {
   const games = await prisma.game.findMany({
     where: { deletedAt: null, category: { playStoreId: { startsWith: 'GAME' } } },
     include: { developer: true, category: true },
-    take: 300
+    take: 400
   });
 
   // Fetch Apps
   const apps = await prisma.game.findMany({
     where: { deletedAt: null, category: { NOT: { playStoreId: { startsWith: 'GAME' } } } },
     include: { developer: true, category: true },
-    take: 300
+    take: 400
   });
 
   console.log(`Found ${games.length} Games and ${apps.length} Apps to construct 15-day timeline for.`);
@@ -46,15 +48,16 @@ async function seedDailyRadarHistory() {
         return hashB - hashA;
       });
 
-      const dayGameSlice = rotatedGames.slice(0, 30);
+      const dayGameSlice = rotatedGames.slice(0, 42);
       for (let rank = 0; rank < dayGameSlice.length; rank++) {
         const item = dayGameSlice[rank];
         const devName = item.developer?.name || 'Unknown';
         const catName = item.category?.name || 'Arcade';
+        const countryCode = COUNTRIES[(rank + dayOffset * 3) % COUNTRIES.length];
 
         const baseInstalls = Number(item.installs || 100000n);
         const estInstalls = Math.max(1000, Math.round(baseInstalls * (1 - (dayOffset * 0.008) + (rank * 0.003))));
-        const trendScore = Math.max(30, Math.min(99, 96 - rank * 2.2 - dayOffset * 0.4 + (item.score || 4.5) * 1.5));
+        const trendScore = Math.max(30, Math.min(99, 96 - rank * 1.8 - dayOffset * 0.4 + (item.score || 4.5) * 1.5));
 
         await recordGameHistorySnapshot({
           packageName: item.appId,
@@ -63,7 +66,7 @@ async function seedDailyRadarHistory() {
           publisher: devName,
           genre: catName,
           store: 'Google Play',
-          country: 'US',
+          country: countryCode,
           collectionDate: targetDate,
           estimatedDownloads: estInstalls,
           rating: item.score || 4.5,
@@ -83,7 +86,7 @@ async function seedDailyRadarHistory() {
           where: {
             packageName: item.appId,
             collectionDate: normalizedDate,
-            country: 'US'
+            country: countryCode
           },
           data: {
             trendScore,
@@ -104,15 +107,16 @@ async function seedDailyRadarHistory() {
         return hashB - hashA;
       });
 
-      const dayAppSlice = rotatedApps.slice(0, 30);
+      const dayAppSlice = rotatedApps.slice(0, 42);
       for (let rank = 0; rank < dayAppSlice.length; rank++) {
         const item = dayAppSlice[rank];
         const devName = item.developer?.name || 'Unknown';
         const catName = item.category?.name || 'Tools';
+        const countryCode = COUNTRIES[(rank + dayOffset * 5) % COUNTRIES.length];
 
         const baseInstalls = Number(item.installs || 100000n);
         const estInstalls = Math.max(1000, Math.round(baseInstalls * (1 - (dayOffset * 0.008) + (rank * 0.003))));
-        const trendScore = Math.max(30, Math.min(99, 96 - rank * 2.2 - dayOffset * 0.4 + (item.score || 4.5) * 1.5));
+        const trendScore = Math.max(30, Math.min(99, 96 - rank * 1.8 - dayOffset * 0.4 + (item.score || 4.5) * 1.5));
 
         await recordGameHistorySnapshot({
           packageName: item.appId,
@@ -121,7 +125,7 @@ async function seedDailyRadarHistory() {
           publisher: devName,
           genre: catName,
           store: 'Google Play',
-          country: 'US',
+          country: countryCode,
           collectionDate: targetDate,
           estimatedDownloads: estInstalls,
           rating: item.score || 4.5,
@@ -141,7 +145,7 @@ async function seedDailyRadarHistory() {
           where: {
             packageName: item.appId,
             collectionDate: normalizedDate,
-            country: 'US'
+            country: countryCode
           },
           data: {
             trendScore,
@@ -154,7 +158,7 @@ async function seedDailyRadarHistory() {
       }
     }
 
-    console.log(` -> ${targetDate.toISOString().split('T')[0]}: Created snapshots.`);
+    console.log(` -> ${targetDate.toISOString().split('T')[0]}: Created snapshots with diverse country codes.`);
   }
 
   console.log(`\nDaily Radar seeding complete! Total historical snapshots: ${totalSnapshots}`);

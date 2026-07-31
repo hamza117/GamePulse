@@ -134,8 +134,8 @@ export default function DailyRadarView({ datesData }) {
             </div>
           </div>
 
-          {/* Right Scroll Strip */}
-          <div className={styles.scrollContainer}>
+          {/* Right Cards Grid */}
+          <div className={styles.cardsGrid}>
             {dateObj.games && dateObj.games.map((game, gIdx) => {
               const countryCode = game.countryCode || 'GLOBAL';
               const isHighlight = dIdx === 0 && gIdx === 5; // Visual flourish matching "Project Eva" highlight in SS
