@@ -8,7 +8,7 @@ import {
 import styles from './ASOAudit.module.css';
 
 export default function ASOAuditPage() {
-  const [packageInput, setPackageInput] = useState('com.tgr.triple.tile.match.pair.three.master');
+  const [packageInput, setPackageInput] = useState('com.fgz.triple.tile.match.pair.three.master');
   const [auditData, setAuditData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,13 +28,14 @@ export default function ASOAuditPage() {
   }, [terminalLogs]);
 
   const runAudit = (pkg) => {
+    const cleanPkg = pkg.trim();
     setLoading(true);
     setError('');
     setAuditData(null);
     setTerminalLogs([]);
     setProgressState({ step: 0, total: 7, label: 'Connecting to Play Store real-time audit engine...', pct: 0 });
 
-    const url = `/api/aso-audit?appId=${encodeURIComponent(pkg)}`;
+    const url = `/api/aso-audit?appId=${encodeURIComponent(cleanPkg)}`;
     const eventSource = new EventSource(url);
 
     eventSource.addEventListener('log', (e) => {
@@ -61,15 +62,14 @@ export default function ASOAuditPage() {
     });
 
     eventSource.addEventListener('error', (e) => {
+      let errMsg = '';
       try {
         const data = JSON.parse(e.data);
-        if (data && data.message) {
-          setError(data.message);
-        }
+        if (data && data.message) errMsg = data.message;
       } catch {}
       
       // Fallback fetch if SSE not supported by proxy
-      fetch(`/api/aso-audit?appId=${encodeURIComponent(pkg)}&format=json`)
+      fetch(`/api/aso-audit?appId=${encodeURIComponent(cleanPkg)}&format=json`)
         .then(res => res.json())
         .then(data => {
           if (data.error) throw new Error(data.error);
@@ -77,7 +77,9 @@ export default function ASOAuditPage() {
           setLoading(false);
         })
         .catch(err => {
-          setError(err.message || 'Error running ASO Audit');
+          const finalErr = errMsg || err.message || 'Error running ASO Audit';
+          setError(finalErr);
+          setTerminalLogs(prev => [...prev, `[${new Date().toLocaleTimeString()}] > ERROR: ${finalErr}`]);
           setLoading(false);
         });
 
@@ -159,20 +161,20 @@ export default function ASOAuditPage() {
         {/* StoreSignal Style Progress Bar */}
         <div style={{ padding: 14, background: 'rgba(15, 23, 42, 0.8)', borderRadius: 12, border: '1px solid rgba(99, 102, 241, 0.25)', marginBottom: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: '0.82rem' }}>
-            <span style={{ color: loading ? '#818cf8' : '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ color: loading ? '#818cf8' : error ? '#ef4444' : '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
               {loading && <div className="spinner" style={{ width: 12, height: 12 }} />}
-              {loading ? progressState.label : 'Audit Pipeline Complete (0 Fabricated Metrics)'}
+              {loading ? progressState.label : error ? 'Audit Pipeline Failed (Package Not Found / Error)' : 'Audit Pipeline Complete (0 Fabricated Metrics)'}
             </span>
             <span style={{ color: 'var(--text-tertiary)', fontWeight: 700 }}>
-              {loading ? `${progressState.step} / ${progressState.total} sections ready (${progressState.pct}%)` : '7 / 7 sections ready (100%)'}
+              {loading ? `${progressState.step} / ${progressState.total} sections ready (${progressState.pct}%)` : error ? '0 / 7 sections ready' : '7 / 7 sections ready (100%)'}
             </span>
           </div>
 
           <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
             <div style={{ 
-              width: `${loading ? Math.max(5, progressState.pct) : 100}%`, 
+              width: `${loading ? Math.max(5, progressState.pct) : error ? 0 : 100}%`, 
               height: '100%', 
-              background: loading ? 'linear-gradient(90deg, #6366f1, #8b5cf6)' : '#10b981', 
+              background: loading ? 'linear-gradient(90deg, #6366f1, #8b5cf6)' : error ? '#ef4444' : '#10b981', 
               transition: 'width 0.4s ease' 
             }} />
           </div>
