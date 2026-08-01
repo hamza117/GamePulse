@@ -173,7 +173,13 @@ export function discoverCompetitors(targetApp, candidateList = []) {
   const targetReviewTopics = extractReviewTopics(targetApp.reviews);
 
   // ── Build TF-IDF corpus (target + all candidates) ───────────────────
-  const candidates = candidateList.filter(c => c.appId !== targetApp.appId);
+  const candidates = candidateList.filter(c => {
+    if (c.appId === targetApp.appId) return false;
+    // Completely exclude same-developer apps — they are NOT competitors
+    if (c.developer && targetApp.developer && c.developer === targetApp.developer) return false;
+    if (c.developerId && targetApp.developerId && c.developerId === targetApp.developerId) return false;
+    return true;
+  });
   const corpus = [
     targetFullText,
     ...candidates.map(c => `${c.title || ''} ${c.summary || ''} ${c.description || ''}`)
@@ -183,14 +189,12 @@ export function discoverCompetitors(targetApp, candidateList = []) {
 
   // ── Base weights (redistribute if metric unavailable) ───────────────
   const BASE_WEIGHTS = {
-    category:        20,
+    category:        25,
     semantic:        25,
-    gameplayKeyword: 15,
+    gameplayKeyword: 20,
     installRange:    10,
     ratingSimilarity:10,
-    reviewTopics:    10,
-    developerDiff:    5,
-    contentRating:    5
+    reviewTopics:    10
   };
 
   // ── Evaluate each candidate through the pipeline ────────────────────
@@ -315,31 +319,6 @@ export function discoverCompetitors(targetApp, candidateList = []) {
       label: 'Rating Similarity'
     };
 
-    // Developer differentiation (same-dev apps are NOT true competitors)
-    const sameDev = (candidate.developer === targetApp.developer) ||
-                    (candidate.developerId && candidate.developerId === targetApp.developerId);
-    const devVal = sameDev ? 0 : 100;
-    if (sameDev) {
-      explanations.push('Same developer — not a true competitor');
-    }
-    metrics.developerDiff = {
-      value: devVal,
-      available: true,
-      label: 'Developer Diff'
-    };
-
-    // Content rating match
-    const candCR = (candidate.contentRating || '').toLowerCase();
-    let crVal = null;
-    if (candCR && targetCR) {
-      crVal = candCR === targetCR ? 100 : 0;
-    }
-    metrics.contentRating = {
-      value: crVal,
-      available: crVal !== null,
-      label: 'Content Rating'
-    };
-
     // ── Stage 7: Dynamic weighted score ─────────────────────────────
     // Only include metrics that were actually computed
     let totalWeight = 0;
@@ -375,11 +354,6 @@ export function discoverCompetitors(targetApp, candidateList = []) {
       overallSimilarity = Math.round(overallSimilarity * 0.35);
     }
 
-    // Same-developer penalty
-    if (sameDev) {
-      overallSimilarity = Math.round(overallSimilarity * 0.25);
-    }
-
     if (explanations.length === 0) {
       explanations.push('Weak match — limited overlapping signals');
     }
@@ -396,23 +370,18 @@ export function discoverCompetitors(targetApp, candidateList = []) {
       similarityBreakdown: breakdownEntries,
       reason: explanations.join(' · '),
       reasons: explanations,
-      categoryPenaltyApplied,
-      sameDeveloper: sameDev
+      categoryPenaltyApplied
     };
   });
 
   // ── Sort: category-matched apps first, then by similarity ──────────
   const sorted = evaluated
     .sort((a, b) => {
-      // Primary: penalised apps sink
+      // Primary: penalised category-mismatched apps sink
       if (a.categoryPenaltyApplied !== b.categoryPenaltyApplied) {
         return a.categoryPenaltyApplied ? 1 : -1;
       }
-      // Secondary: same-dev apps sink
-      if (a.sameDeveloper !== b.sameDeveloper) {
-        return a.sameDeveloper ? 1 : -1;
-      }
-      // Tertiary: similarity score desc
+      // Secondary: similarity score desc
       return b.similarityScore - a.similarityScore;
     })
     .slice(0, 8);
@@ -424,8 +393,7 @@ export function discoverCompetitors(targetApp, candidateList = []) {
   const availableMetrics = Object.keys(BASE_WEIGHTS).filter(k => {
     return sorted.some(c => {
       const label = ({ category:'Category Match', semantic:'Semantic Similarity', gameplayKeyword:'Gameplay Keywords',
-        installRange:'Install Range', ratingSimilarity:'Rating Similarity', reviewTopics:'Review Topics',
-        developerDiff:'Developer Diff', contentRating:'Content Rating' })[k];
+        installRange:'Install Range', ratingSimilarity:'Rating Similarity', reviewTopics:'Review Topics' })[k];
       return c.similarityBreakdown[label] !== 'Not analyzed';
     });
   });
@@ -434,7 +402,7 @@ export function discoverCompetitors(targetApp, candidateList = []) {
     competitors: sorted,
     score: avgSimilarity,
     evidence: `Evaluated ${candidates.length} store candidates through 7-stage pipeline (category → genre → TF-IDF semantic → gameplay keywords → review topics → metadata → ranking). Selected top ${sorted.length} competitors. Average similarity: ${avgSimilarity}%. Metrics computed: ${availableMetrics.length}/${Object.keys(BASE_WEIGHTS).length}.`,
-    calculationDetails: `Dynamic Weighted Formula (weights redistribute among available metrics): Category Match (base 20%) + TF-IDF Semantic Similarity (base 25%) + Gameplay Keyword Overlap (base 15%) + Install Range log-ratio (base 10%) + Rating Proximity (base 10%) + Review Topic Match (base 10%) + Developer Differentiation (base 5%) + Content Rating (base 5%). Category mismatch penalty: ×0.35. Same-developer penalty: ×0.25.`,
+    calculationDetails: `Dynamic Weighted Formula (weights redistribute among available metrics): Category Match (base 25%) + TF-IDF Semantic Similarity (base 25%) + Gameplay Keyword Overlap (base 20%) + Install Range log-ratio (base 10%) + Rating Proximity (base 10%) + Review Topic Match (base 10%). Category mismatch penalty: ×0.35. Same-developer apps strictly excluded from candidates.`,
     confidence: avgSimilarity > 0 ? Math.min(95, 60 + availableMetrics.length * 5) : 40,
     source: 'Google Play Store Indexing · TF-IDF Cosine Similarity · Multi-Stage Pipeline',
     lastUpdated: timestamp
