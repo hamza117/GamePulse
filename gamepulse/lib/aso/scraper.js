@@ -90,12 +90,19 @@ export async function scrapeAppAuditData(packageInput) {
     similarApps: similarData.map(s => ({
       appId: s.appId,
       title: cleanHtml(s.title || ''),
+      summary: cleanHtml(s.summary || ''),
+      description: cleanHtml(s.description || ''),
       icon: s.icon || '',
+      screenshots: s.screenshots || [],
       score: typeof s.score === 'number' ? s.score : null,
       developer: s.developer || 'Data unavailable',
       developerId: s.developerId || null,
       installs: s.installs || 'Data unavailable',
-      genre: s.genre || null
+      minInstalls: s.minInstalls || null,
+      genre: s.genre || null,
+      genreId: s.genreId || null,
+      contentRating: s.contentRating || null,
+      free: s.free != null ? Boolean(s.free) : null
     }))
   };
 }

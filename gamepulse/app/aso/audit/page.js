@@ -473,8 +473,12 @@ export default function ASOAuditPage() {
                           <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
                             {Object.entries(comp.similarityBreakdown).map(([key, val]) => (
                               <div key={key} style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', padding: '4px 8px', background: 'rgba(255,255,255,0.03)', borderRadius: 6 }}>
-                                <span style={{ fontWeight: 700 }}>{key.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').trim()}: </span>
-                                <span style={{ color: val >= 70 ? '#10b981' : val >= 40 ? '#f59e0b' : '#ef4444', fontWeight: 800 }}>{val}%</span>
+                                <span style={{ fontWeight: 700 }}>{key}: </span>
+                                {typeof val === 'number' ? (
+                                  <span style={{ color: val >= 70 ? '#10b981' : val >= 40 ? '#f59e0b' : '#ef4444', fontWeight: 800 }}>{val}%</span>
+                                ) : (
+                                  <span style={{ color: '#6b7280', fontStyle: 'italic' }}>{val}</span>
+                                )}
                               </div>
                             ))}
                           </div>
