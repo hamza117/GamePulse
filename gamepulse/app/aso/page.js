@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect } from 'react';
 import { Target, Key, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
@@ -46,6 +46,22 @@ export default function ASOPage() {
 
   return (
     <div className={styles.container}>
+
+      {/* Navigation Sub-Tabs */}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 32 }}>
+        <a href="/aso" style={{
+          padding: '10px 24px', borderRadius: 100, fontWeight: 700, fontSize: '0.92rem',
+          background: 'linear-gradient(135deg, #a855f7, #6366f1)', color: '#fff', boxShadow: '0 4px 14px rgba(168, 85, 247, 0.3)'
+        }}>
+          ASO Intelligence
+        </a>
+        <a href="/aso/audit" style={{
+          padding: '10px 24px', borderRadius: 100, fontWeight: 700, fontSize: '0.92rem',
+          background: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', transition: 'all 0.2s'
+        }}>
+          ✨ AI ASO Audit
+        </a>
+      </div>
 
       {/* Hero Header */}
       <header className={styles.hero}>
