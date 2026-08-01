@@ -928,23 +928,47 @@ export default function ASOAuditPage() {
                         </div>
                       </div>
 
-                      {/* 4. VISUAL CREATIVE DIRECTIVES (Screenshots & Icon Strategy) */}
+                      {/* 4. VISUAL CREATIVE DIRECTIVES & AI IMAGE GENERATION PROMPTS */}
                       {auditData.newAsoCopy.visualDirectives && (
                         <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
                           <div style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase', marginBottom: 12 }}>
-                            🖼️ Screenshots & Graphic Designer Headline Directives
+                            🖼️ Screenshot Directives & AI Image Generation Prompts (Midjourney / Flux / DALL-E)
                           </div>
 
-                          <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14, padding: 10, background: 'rgba(255,255,255,0.02)', borderRadius: 8 }}>
-                            <strong>Icon Strategy Directive:</strong> {auditData.newAsoCopy.visualDirectives.iconStrategy.details}
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 16, padding: 12, background: 'rgba(99, 102, 241, 0.06)', borderRadius: 8, border: '1px solid rgba(99, 102, 241, 0.2)' }}>
+                            <strong>Icon Creative Directive:</strong> {auditData.newAsoCopy.visualDirectives.iconStrategy.details}
                           </div>
 
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                             {auditData.newAsoCopy.visualDirectives.screenshotHeadlines.map((ss, idx) => (
-                              <div key={idx} style={{ padding: 10, background: 'rgba(99, 102, 241, 0.06)', borderRadius: 8, border: '1px solid rgba(99, 102, 241, 0.2)' }}>
-                                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#818cf8', marginBottom: 2 }}>SCREENSHOT #{ss.index}</div>
-                                <div style={{ fontWeight: 800, color: '#fff', fontSize: '0.85rem' }}>"{ss.headline}"</div>
-                                <div style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', marginTop: 2 }}>{ss.subhead}</div>
+                              <div key={idx} style={{ padding: 14, background: 'rgba(255,255,255,0.02)', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                                  <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#818cf8', textTransform: 'uppercase' }}>SCREENSHOT #{ss.index} — CAPTION OVERLAY</span>
+                                  <button 
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(ss.aiPrompt);
+                                      setCopiedState(prev => ({ ...prev, [`ss_${idx}`]: true }));
+                                      setTimeout(() => setCopiedState(prev => ({ ...prev, [`ss_${idx}`]: false })), 2000);
+                                    }}
+                                    style={{ padding: '3px 9px', borderRadius: 6, background: copiedState[`ss_${idx}`] ? '#10b981' : 'rgba(255,255,255,0.08)', color: '#fff', border: 'none', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                                  >
+                                    {copiedState[`ss_${idx}`] ? '✓ Copied AI Prompt!' : 'Copy AI Prompt'}
+                                  </button>
+                                </div>
+
+                                <div style={{ fontWeight: 800, color: '#fff', fontSize: '0.92rem', marginBottom: 2 }}>
+                                  Banner: "{ss.headline}"
+                                </div>
+                                <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
+                                  Subhead: {ss.subhead}
+                                </div>
+
+                                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#818cf8', marginBottom: 4, textTransform: 'uppercase' }}>
+                                  Copyable AI Image Generation Prompt:
+                                </div>
+                                <div style={{ fontSize: '0.78rem', fontFamily: 'monospace', color: '#e0e7ff', background: 'rgba(0,0,0,0.4)', padding: 10, borderRadius: 6, lineHeight: 1.5, wordBreak: 'break-word', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                  {ss.aiPrompt}
+                                </div>
                               </div>
                             ))}
                           </div>
