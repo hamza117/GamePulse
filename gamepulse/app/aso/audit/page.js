@@ -3,14 +3,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { 
   Download, Share2, RefreshCw, ExternalLink, 
-  CheckCircle2, AlertTriangle, Key, Users, Image as ImageIcon, Sparkles, ChevronUp, Plus, Info, ShieldCheck, MessageSquare
+  CheckCircle2, AlertTriangle, Key, Users, Image as ImageIcon, Sparkles, ChevronUp, Plus, Info, ShieldCheck, MessageSquare,
+  History, Clock, Trash2, X
 } from 'lucide-react';
 import styles from './ASOAudit.module.css';
 
 export default function ASOAuditPage() {
-  const [packageInput, setPackageInput] = useState('com.fgz.triple.tile.match.pair.three.master');
+  const [packageInput, setPackageInput] = useState('');
   const [auditData, setAuditData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('Score');
   const [terminalCollapsed, setTerminalCollapsed] = useState(false);
@@ -18,7 +19,61 @@ export default function ASOAuditPage() {
 
   const [terminalLogs, setTerminalLogs] = useState([]);
   const [progressState, setProgressState] = useState({ step: 0, total: 7, label: 'Initializing real-time audit pipeline...', pct: 0 });
+  const [auditHistory, setAuditHistory] = useState([]);
   const terminalEndRef = useRef(null);
+
+  // Load saved audit history from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('aso_audit_history_v1');
+      if (saved) {
+        setAuditHistory(JSON.parse(saved));
+      }
+    } catch {}
+  }, []);
+
+  // Save completed audit to history list
+  const saveToHistory = (appData, score) => {
+    if (!appData || !appData.appId) return;
+    const newItem = {
+      appId: appData.appId,
+      title: appData.title,
+      icon: appData.icon,
+      developer: appData.developer,
+      genre: appData.genre,
+      asoScore: score,
+      auditedAt: new Date().toISOString()
+    };
+
+    setAuditHistory(prev => {
+      const filtered = prev.filter(item => item.appId !== appData.appId);
+      const updated = [newItem, ...filtered].slice(0, 20); // Keep top 20 recent audits
+      try {
+        localStorage.setItem('aso_audit_history_v1', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  // Delete single item from audit history
+  const deleteHistoryItem = (appId, e) => {
+    if (e) e.stopPropagation();
+    setAuditHistory(prev => {
+      const updated = prev.filter(item => item.appId !== appId);
+      try {
+        localStorage.setItem('aso_audit_history_v1', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  // Clear all audit history
+  const clearAllHistory = () => {
+    setAuditHistory([]);
+    try {
+      localStorage.removeItem('aso_audit_history_v1');
+    } catch {}
+  };
 
   // Auto-scroll terminal to bottom as logs arrive
   useEffect(() => {
@@ -28,6 +83,10 @@ export default function ASOAuditPage() {
   }, [terminalLogs]);
 
   const runAudit = (pkg) => {
+    if (!pkg || !pkg.trim()) {
+      setError('Please enter a Google Play package ID or Play Store URL.');
+      return;
+    }
     const cleanPkg = pkg.trim();
     setLoading(true);
     setError('');
@@ -56,6 +115,7 @@ export default function ASOAuditPage() {
       try {
         const data = JSON.parse(e.data);
         setAuditData(data);
+        saveToHistory(data.app, data.asoScore);
         setLoading(false);
         eventSource.close();
       } catch {}
@@ -74,6 +134,7 @@ export default function ASOAuditPage() {
         .then(data => {
           if (data.error) throw new Error(data.error);
           setAuditData(data);
+          saveToHistory(data.app, data.asoScore);
           setLoading(false);
         })
         .catch(err => {
@@ -86,10 +147,6 @@ export default function ASOAuditPage() {
       eventSource.close();
     });
   };
-
-  useEffect(() => {
-    runAudit(packageInput);
-  }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -136,7 +193,7 @@ export default function ASOAuditPage() {
           <input
             type="text"
             className={styles.inputField}
-            placeholder="Enter package ID (e.g. com.fgz.triple.tile.match.pair.three.master) or Play Store URL..."
+            placeholder="Enter package ID (e.g. com.king.candycrushsaga) or Play Store URL..."
             value={packageInput}
             onChange={(e) => setPackageInput(e.target.value)}
           />
@@ -155,59 +212,129 @@ export default function ASOAuditPage() {
         </div>
       )}
 
-      {/* REAL-TIME PROGRESS BAR & TERMINAL (Always Visible during audit) */}
-      <div style={{ marginBottom: 24 }}>
+      {/* REAL-TIME PROGRESS BAR & TERMINAL (Shown when audit is running or completed) */}
+      {(loading || terminalLogs.length > 0) && (
+        <div style={{ marginBottom: 24 }}>
 
-        {/* StoreSignal Style Progress Bar */}
-        <div style={{ padding: 14, background: 'rgba(15, 23, 42, 0.8)', borderRadius: 12, border: '1px solid rgba(99, 102, 241, 0.25)', marginBottom: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: '0.82rem' }}>
-            <span style={{ color: loading ? '#818cf8' : error ? '#ef4444' : '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              {loading && <div className="spinner" style={{ width: 12, height: 12 }} />}
-              {loading ? progressState.label : error ? 'Audit Pipeline Failed (Package Not Found / Error)' : 'Audit Pipeline Complete (0 Fabricated Metrics)'}
-            </span>
-            <span style={{ color: 'var(--text-tertiary)', fontWeight: 700 }}>
-              {loading ? `${progressState.step} / ${progressState.total} sections ready (${progressState.pct}%)` : error ? '0 / 7 sections ready' : '7 / 7 sections ready (100%)'}
-            </span>
+          {/* StoreSignal Style Progress Bar */}
+          <div style={{ padding: 14, background: 'rgba(15, 23, 42, 0.8)', borderRadius: 12, border: '1px solid rgba(99, 102, 241, 0.25)', marginBottom: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: '0.82rem' }}>
+              <span style={{ color: loading ? '#818cf8' : error ? '#ef4444' : '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                {loading && <div className="spinner" style={{ width: 12, height: 12 }} />}
+                {loading ? progressState.label : error ? 'Audit Pipeline Failed (Package Not Found / Error)' : 'Audit Pipeline Complete (0 Fabricated Metrics)'}
+              </span>
+              <span style={{ color: 'var(--text-tertiary)', fontWeight: 700 }}>
+                {loading ? `${progressState.step} / ${progressState.total} sections ready (${progressState.pct}%)` : error ? '0 / 7 sections ready' : '7 / 7 sections ready (100%)'}
+              </span>
+            </div>
+
+            <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
+              <div style={{ 
+                width: `${loading ? Math.max(5, progressState.pct) : error ? 0 : 100}%`, 
+                height: '100%', 
+                background: loading ? 'linear-gradient(90deg, #6366f1, #8b5cf6)' : error ? '#ef4444' : '#10b981', 
+                transition: 'width 0.4s ease' 
+              }} />
+            </div>
           </div>
 
-          <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
-            <div style={{ 
-              width: `${loading ? Math.max(5, progressState.pct) : error ? 0 : 100}%`, 
-              height: '100%', 
-              background: loading ? 'linear-gradient(90deg, #6366f1, #8b5cf6)' : error ? '#ef4444' : '#10b981', 
-              transition: 'width 0.4s ease' 
-            }} />
+          {/* Real-Time Auditor Terminal Window */}
+          <div className={styles.terminalCard}>
+            <div className={styles.terminalHeader}>
+              <span className={styles.terminalTitle}>
+                AI ASO AUDITOR TERMINAL — {loading ? 'STREAMING REAL-TIME AUDIT' : 'EVIDENCE AUDIT'}
+              </span>
+              <button 
+                className={styles.collapseBtn}
+                onClick={() => setTerminalCollapsed(!terminalCollapsed)}
+              >
+                {terminalCollapsed ? 'expand' : 'collapse'}
+              </button>
+            </div>
+            {!terminalCollapsed && (
+              <div className={styles.terminalBody} style={{ maxHeight: 220, overflowY: 'auto' }}>
+                <div className={styles.logMeta}>&gt; TARGET : {packageInput || 'Search Package'}</div>
+                <div className={styles.logMeta} style={{ marginBottom: 10 }}>
+                  &gt; PIPELINE STATUS : {loading ? 'STREAMING REAL-TIME DATA...' : 'COMPLETE (0 FABRICATED METRICS)'}
+                </div>
+                {terminalLogs.map((log, idx) => (
+                  <div key={idx} style={{ padding: '2px 0', fontFamily: 'monospace' }}>{log}</div>
+                ))}
+                <div ref={terminalEndRef} />
+              </div>
+            )}
           </div>
         </div>
+      )}
 
-        {/* Real-Time Auditor Terminal Window */}
-        <div className={styles.terminalCard}>
-          <div className={styles.terminalHeader}>
-            <span className={styles.terminalTitle}>
-              AI ASO AUDITOR TERMINAL — {loading ? 'STREAMING REAL-TIME AUDIT' : 'EVIDENCE AUDIT'}
-            </span>
+      {/* AUDIT HISTORY SECTION (Older Audits Results) */}
+      {auditHistory.length > 0 && (
+        <div style={{ marginBottom: 28, padding: 20, background: 'rgba(15, 23, 42, 0.6)', borderRadius: 16, border: '1px solid var(--border-subtle)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <History size={18} color="#8b5cf6" /> Older Audits History
+            </div>
             <button 
-              className={styles.collapseBtn}
-              onClick={() => setTerminalCollapsed(!terminalCollapsed)}
+              onClick={clearAllHistory}
+              style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: '0.78rem', cursor: 'pointer' }}
             >
-              {terminalCollapsed ? 'expand' : 'collapse'}
+              Clear History
             </button>
           </div>
-          {!terminalCollapsed && (
-            <div className={styles.terminalBody} style={{ maxHeight: 220, overflowY: 'auto' }}>
-              <div className={styles.logMeta}>&gt; TARGET : {packageInput}</div>
-              <div className={styles.logMeta} style={{ marginBottom: 10 }}>
-                &gt; PIPELINE STATUS : {loading ? 'STREAMING REAL-TIME DATA...' : 'COMPLETE (0 FABRICATED METRICS)'}
-              </div>
-              {terminalLogs.map((log, idx) => (
-                <div key={idx} style={{ padding: '2px 0', fontFamily: 'monospace' }}>{log}</div>
-              ))}
-              <div ref={terminalEndRef} />
-            </div>
-          )}
-        </div>
-      </div>
 
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 14 }}>
+            {auditHistory.map(item => (
+              <div key={item.appId} style={{ padding: 14, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+                    {item.icon ? (
+                      <img src={item.icon} alt="" style={{ width: 42, height: 42, borderRadius: 10, objectFit: 'cover' }} />
+                    ) : (
+                      <div style={{ width: 42, height: 42, borderRadius: 10, background: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>ASO</div>
+                    )}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 800, color: '#fff', fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {item.title}
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {item.developer} · {item.genre}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <span style={{ fontSize: '1rem', fontWeight: 900, color: '#10b981' }}>{item.asoScore}/100</span>
+                      <div style={{ fontSize: '0.65rem', color: 'var(--text-tertiary)' }}>SCORE</div>
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <Clock size={12} /> Audited: {new Date(item.auditedAt).toLocaleDateString()} at {new Date(item.auditedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button 
+                    onClick={() => {
+                      setPackageInput(item.appId);
+                      runAudit(item.appId);
+                    }}
+                    style={{ flex: 1, padding: '7px 12px', borderRadius: 8, background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', border: 'none', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                  >
+                    <RefreshCw size={13} /> Run Audit Again
+                  </button>
+                  <button 
+                    onClick={(e) => deleteHistoryItem(item.appId, e)}
+                    style={{ padding: '7px 12px', borderRadius: 8, background: 'rgba(239, 68, 68, 0.12)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.3)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                  >
+                    <Trash2 size={13} /> Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* COMPLETED AUDIT RESULT (Full 3-Column View) */}
       {auditData && !loading && (
         <>
           {/* Info Notice Bar */}
