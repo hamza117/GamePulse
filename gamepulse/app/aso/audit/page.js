@@ -435,10 +435,68 @@ export default function ASOAuditPage() {
               {activeTab === 'Competitors' && (
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Users size={18} color="#8b5cf6" /> Weighted Competitor Discovery
+                    <Users size={18} color="#8b5cf6" /> Niche Competitor Analysis & Benchmarking
                   </h3>
 
-                  <div className={styles.evidenceBox}>
+                  {/* Executive Narrative Summary (StoreSignal style) */}
+                  {auditData.competitorEngine?.narrativeSummary && (
+                    <div style={{ padding: 16, background: 'rgba(99, 102, 241, 0.08)', borderRadius: 12, border: '1px solid rgba(99, 102, 241, 0.25)', color: '#e0e7ff', fontSize: '0.92rem', lineHeight: 1.6, marginBottom: 16 }}>
+                      <div style={{ fontWeight: 800, fontSize: '0.78rem', color: '#818cf8', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        Competitive Executive Narrative
+                      </div>
+                      {auditData.competitorEngine.narrativeSummary}
+                    </div>
+                  )}
+
+                  {/* StoreSignal Style Competitor Table */}
+                  <div style={{ overflowX: 'auto', background: 'rgba(255,255,255,0.02)', borderRadius: 12, border: '1px solid var(--border-subtle)', padding: 12, marginBottom: 20 }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+                      <thead>
+                        <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-tertiary)', textAlign: 'left' }}>
+                          <th style={{ padding: '10px 12px', fontWeight: 700 }}>GAME</th>
+                          <th style={{ padding: '10px 12px', fontWeight: 700 }}>RATING</th>
+                          <th style={{ padding: '10px 12px', fontWeight: 700 }}>INSTALLS</th>
+                          <th style={{ padding: '10px 12px', fontWeight: 700 }}>DESC LEN</th>
+                          <th style={{ padding: '10px 12px', fontWeight: 700, textAlign: 'right' }}>SIMILARITY</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {auditData.competitors?.map((comp, i) => (
+                          <tr key={i} style={{ borderBottom: i === auditData.competitors.length - 1 ? 'none' : '1px solid rgba(255,255,255,0.04)' }}>
+                            <td style={{ padding: '12px 12px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                <img src={comp.icon} alt="" style={{ width: 34, height: 34, borderRadius: 8, objectFit: 'cover' }} />
+                                <div>
+                                  <div style={{ fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: 6 }}>
+                                    {comp.title}
+                                    <a href={`https://play.google.com/store/apps/details?id=${comp.appId}`} target="_blank" rel="noopener noreferrer" style={{ color: '#818cf8', display: 'inline-flex' }}>
+                                      <ExternalLink size={13} />
+                                    </a>
+                                  </div>
+                                  <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>{comp.developer}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px 12px', color: '#f59e0b', fontWeight: 700, whitespace: 'nowrap' }}>
+                              ★ {typeof comp.score === 'number' ? comp.score.toFixed(2) : (comp.score || 'N/A')}
+                            </td>
+                            <td style={{ padding: '12px 12px', color: 'var(--text-secondary)', whitespace: 'nowrap' }}>
+                              ~{comp.installs}
+                            </td>
+                            <td style={{ padding: '12px 12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                              {comp.descLen || '—'}
+                            </td>
+                            <td style={{ padding: '12px 12px', textAlign: 'right', whitespace: 'nowrap' }}>
+                              <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#10b981' }}>{comp.similarityScore}%</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Engine Details & Individual Breakdown Cards */}
+                  <div className={styles.evidenceBox} style={{ marginBottom: 16 }}>
                     <div className={styles.evidenceRow}>
                       <span className={styles.detailLabel}>Selection Evidence: </span>
                       {auditData.competitorEngine?.evidence}
@@ -450,6 +508,9 @@ export default function ASOAuditPage() {
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      Detailed 7-Stage Similarity Breakdowns
+                    </div>
                     {auditData.competitors?.map((comp, i) => (
                       <div key={i} style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -457,7 +518,7 @@ export default function ASOAuditPage() {
                             <img src={comp.icon} alt="" style={{ width: 40, height: 40, borderRadius: 10 }} />
                             <div>
                               <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#fff' }}>{comp.title}</div>
-                              <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>{comp.developer} · Installs: {comp.installs}</div>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>{comp.developer} · Installs: {comp.installs} · Desc Len: {comp.descLen || 'N/A'}</div>
                             </div>
                           </div>
                           <div style={{ textAlign: 'right' }}>

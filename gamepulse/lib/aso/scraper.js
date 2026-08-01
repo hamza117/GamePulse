@@ -29,7 +29,28 @@ export function extractPackageId(input) {
 }
 
 /**
- * Fetch complete Play Store metadata, reviews, and similar apps
+ * Extract top search phrase candidates from title and summary
+ */
+function extractSearchPhrases(title, summary) {
+  const combined = `${title || ''} ${summary || ''}`.toLowerCase();
+  const words = combined.match(/\b[a-z]{3,}\b/g) || [];
+  const stopWords = new Set(['the','and','for','with','app','game','games','play','new','get','free','make','your','from','can','you','out','off','run','find','way']);
+  const cleanWords = words.filter(w => !stopWords.has(w));
+  
+  const phrases = [];
+  // Take 2-word phrases
+  for (let i = 0; i < cleanWords.length - 1; i++) {
+    phrases.push(`${cleanWords[i]} ${cleanWords[i+1]}`);
+  }
+  // If title has clean words, take first 3 clean words as a targeted search phrase
+  if (cleanWords.length >= 2) {
+    phrases.unshift(cleanWords.slice(0, 3).join(' '));
+  }
+  return Array.from(new Set(phrases)).slice(0, 3);
+}
+
+/**
+ * Fetch complete Play Store metadata, reviews, and niche competitors
  */
 export async function scrapeAppAuditData(packageInput) {
   const appId = extractPackageId(packageInput);
@@ -37,11 +58,10 @@ export async function scrapeAppAuditData(packageInput) {
     throw new Error('Invalid Google Play package ID or URL');
   }
 
-  // Execute requests in parallel with error handling
-  const [appData, reviewsData, similarData] = await Promise.all([
+  // Step 1: Fetch target app metadata and reviews
+  const [appData, reviewsData] = await Promise.all([
     gplay.app({ appId }).catch(() => null),
-    gplay.reviews({ appId, sort: gplay.sort.HELPFULNESS, num: 40 }).catch(() => ({ data: [] })),
-    gplay.similar({ appId }).catch(() => [])
+    gplay.reviews({ appId, sort: gplay.sort.HELPFULNESS, num: 40 }).catch(() => ({ data: [] }))
   ]);
 
   if (!appData) {
@@ -49,13 +69,88 @@ export async function scrapeAppAuditData(packageInput) {
   }
 
   const rawReviews = Array.isArray(reviewsData) ? reviewsData : (reviewsData.data || []);
+  const cleanTitle = cleanHtml(appData.title || '');
+  const cleanSummary = cleanHtml(appData.summary || '');
+  const cleanDescription = cleanHtml(appData.description || '');
+
+  // Step 2: Extract search phrases and fetch candidates from similar + multi-query search
+  const searchPhrases = extractSearchPhrases(cleanTitle, cleanSummary);
+  
+  const searchPromises = searchPhrases.map(phrase =>
+    gplay.search({ term: phrase, num: 10 }).catch(() => [])
+  );
+  
+  const [similarData, ...searchResults] = await Promise.all([
+    gplay.similar({ appId }).catch(() => []),
+    ...searchPromises
+  ]);
+
+  // Combine and deduplicate candidates
+  const candidateMap = new Map();
+  
+  [...(similarData || []), ...searchResults.flat()].forEach(c => {
+    if (c && c.appId && c.appId !== appId && c.developer !== appData.developer) {
+      if (!candidateMap.has(c.appId)) {
+        candidateMap.set(c.appId, c);
+      }
+    }
+  });
+
+  const candidateList = Array.from(candidateMap.values()).slice(0, 15);
+
+  // Step 3: Fetch full details for top candidate apps in parallel
+  const detailedCandidates = await Promise.all(
+    candidateList.map(async (c) => {
+      try {
+        const fullDetails = await gplay.app({ appId: c.appId }).catch(() => null);
+        if (fullDetails) {
+          return {
+            appId: fullDetails.appId,
+            title: cleanHtml(fullDetails.title || ''),
+            summary: cleanHtml(fullDetails.summary || ''),
+            description: cleanHtml(fullDetails.description || ''),
+            icon: fullDetails.icon || '',
+            screenshots: fullDetails.screenshots || [],
+            score: typeof fullDetails.score === 'number' ? fullDetails.score : (c.score || null),
+            developer: fullDetails.developer || c.developer || 'Data unavailable',
+            developerId: fullDetails.developerId || c.developerId || null,
+            installs: fullDetails.installs || c.installs || 'Data unavailable',
+            minInstalls: fullDetails.minInstalls || c.minInstalls || null,
+            genre: fullDetails.genre || c.genre || null,
+            genreId: fullDetails.genreId || c.genreId || null,
+            contentRating: fullDetails.contentRating || c.contentRating || null,
+            free: fullDetails.free != null ? Boolean(fullDetails.free) : true
+          };
+        }
+      } catch {
+        // Fallback to basic search result object
+      }
+      return {
+        appId: c.appId,
+        title: cleanHtml(c.title || ''),
+        summary: cleanHtml(c.summary || ''),
+        description: cleanHtml(c.description || ''),
+        icon: c.icon || '',
+        screenshots: c.screenshots || [],
+        score: typeof c.score === 'number' ? c.score : null,
+        developer: c.developer || 'Data unavailable',
+        developerId: c.developerId || null,
+        installs: c.installs || 'Data unavailable',
+        minInstalls: c.minInstalls || null,
+        genre: c.genre || null,
+        genreId: c.genreId || null,
+        contentRating: c.contentRating || null,
+        free: c.free != null ? Boolean(c.free) : true
+      };
+    })
+  );
 
   return {
     appId: appData.appId,
-    title: cleanHtml(appData.title || ''),
+    title: cleanTitle,
     rawTitle: appData.title || '',
-    summary: cleanHtml(appData.summary || ''),
-    description: cleanHtml(appData.description || ''),
+    summary: cleanSummary,
+    description: cleanDescription,
     rawDescription: appData.description || '',
     icon: appData.icon || '',
     headerImage: appData.headerImage || '',
@@ -87,22 +182,7 @@ export async function scrapeAppAuditData(packageInput) {
       text: cleanHtml(r.text || ''),
       date: r.date || null
     })),
-    similarApps: similarData.map(s => ({
-      appId: s.appId,
-      title: cleanHtml(s.title || ''),
-      summary: cleanHtml(s.summary || ''),
-      description: cleanHtml(s.description || ''),
-      icon: s.icon || '',
-      screenshots: s.screenshots || [],
-      score: typeof s.score === 'number' ? s.score : null,
-      developer: s.developer || 'Data unavailable',
-      developerId: s.developerId || null,
-      installs: s.installs || 'Data unavailable',
-      minInstalls: s.minInstalls || null,
-      genre: s.genre || null,
-      genreId: s.genreId || null,
-      contentRating: s.contentRating || null,
-      free: s.free != null ? Boolean(s.free) : null
-    }))
+    similarApps: detailedCandidates
   };
 }
+
