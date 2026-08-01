@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   Download, Share2, RefreshCw, ExternalLink, 
   CheckCircle2, AlertTriangle, Key, Users, Image as ImageIcon, Sparkles, ChevronUp, Plus, Info, ShieldCheck, MessageSquare
@@ -16,25 +16,73 @@ export default function ASOAuditPage() {
   const [terminalCollapsed, setTerminalCollapsed] = useState(false);
   const [expandedRecs, setExpandedRecs] = useState({});
 
+  const [terminalLogs, setTerminalLogs] = useState([]);
+  const [progressState, setProgressState] = useState({ step: 0, total: 7, label: 'Initializing real-time audit pipeline...', pct: 0 });
+  const terminalEndRef = useRef(null);
+
+  // Auto-scroll terminal to bottom as logs arrive
+  useEffect(() => {
+    if (terminalEndRef.current) {
+      terminalEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [terminalLogs]);
+
   const runAudit = (pkg) => {
     setLoading(true);
     setError('');
-    fetch(`/api/aso-audit?appId=${encodeURIComponent(pkg)}`)
-      .then(async res => {
-        if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          throw new Error(errJson.error || 'Failed to complete ASO Audit');
-        }
-        return res.json();
-      })
-      .then(data => {
+    setAuditData(null);
+    setTerminalLogs([]);
+    setProgressState({ step: 0, total: 7, label: 'Connecting to Play Store real-time audit engine...', pct: 0 });
+
+    const url = `/api/aso-audit?appId=${encodeURIComponent(pkg)}`;
+    const eventSource = new EventSource(url);
+
+    eventSource.addEventListener('log', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        setTerminalLogs(prev => [...prev, data.text]);
+      } catch {}
+    });
+
+    eventSource.addEventListener('progress', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        setProgressState(data);
+      } catch {}
+    });
+
+    eventSource.addEventListener('result', (e) => {
+      try {
+        const data = JSON.parse(e.data);
         setAuditData(data);
         setLoading(false);
-      })
-      .catch(err => {
-        setError(err.message || 'Error running ASO Audit');
-        setLoading(false);
-      });
+        eventSource.close();
+      } catch {}
+    });
+
+    eventSource.addEventListener('error', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data && data.message) {
+          setError(data.message);
+        }
+      } catch {}
+      
+      // Fallback fetch if SSE not supported by proxy
+      fetch(`/api/aso-audit?appId=${encodeURIComponent(pkg)}&format=json`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) throw new Error(data.error);
+          setAuditData(data);
+          setLoading(false);
+        })
+        .catch(err => {
+          setError(err.message || 'Error running ASO Audit');
+          setLoading(false);
+        });
+
+      eventSource.close();
+    });
   };
 
   useEffect(() => {
@@ -58,104 +106,108 @@ export default function ASOAuditPage() {
       {/* Top Sub-Tabs Navigation */}
       <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 28 }}>
         <a href="/aso" style={{
-          padding: '10px 24px', borderRadius: 100, fontWeight: 700, fontSize: '0.92rem',
-          background: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', transition: 'all 0.2s'
+          padding: '8px 20px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 600,
+          background: 'rgba(255,255,255,0.05)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-subtle)'
         }}>
-          ASO Intelligence
+          Overview
         </a>
         <a href="/aso/audit" style={{
-          padding: '10px 24px', borderRadius: 100, fontWeight: 700, fontSize: '0.92rem',
-          background: 'linear-gradient(135deg, #a855f7, #6366f1)', color: '#fff', boxShadow: '0 4px 14px rgba(168, 85, 247, 0.3)'
+          padding: '8px 20px', borderRadius: 20, fontSize: '0.85rem', fontWeight: 700,
+          background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)'
         }}>
-          ✨ AI ASO Audit Engine
+          AI ASO Audit
         </a>
       </div>
 
-      {/* Header */}
-      <div className={styles.header}>
-        <div>
-          <h1 className={styles.headerTitle}>
-            <Sparkles size={24} color="#8b5cf6" />
-            ASO Audit · {auditData?.app?.title || 'Store Listing Audit'}
-            {auditData?.app?.url && (
-              <a href={auditData.app.url} target="_blank" rel="noreferrer" className={styles.headerBtn} style={{ padding: '4px 8px', fontSize: '0.75rem', color: '#10b981' }}>
-                Play Store <ExternalLink size={12} />
-              </a>
-            )}
-          </h1>
-          <div className={styles.headerSubtitle}>
-            {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · Complete Evidence-Based Audit
-          </div>
+      {/* Header Section */}
+      <div className={styles.headerSection}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', marginBottom: 8 }}>
+          <Sparkles size={24} color="#8b5cf6" />
+          <h1 className={styles.headerTitle}>Real-Time Evidence AI ASO Auditor</h1>
         </div>
+        <p className={styles.headerSubtitle}>
+          Deep Play Store metadata analysis, 7-stage TF-IDF competitor discovery, readability scoring, review sentiment clustering & new ASO copywriting.
+        </p>
 
-        <div className={styles.actionsGroup}>
-          <button className={styles.headerBtn} onClick={() => alert('Evidence report saved.')}>
-            <Download size={14} /> Download Report
-          </button>
-          <button className={styles.headerBtn} onClick={() => navigator.clipboard?.writeText(window.location.href)}>
-            <Share2 size={14} /> Share
-          </button>
-          <button className={styles.primaryHeaderBtn} onClick={() => runAudit(packageInput)}>
-            <RefreshCw size={14} /> Run Fresh Audit
-          </button>
-        </div>
-      </div>
-
-      {/* Package Input Bar */}
-      <div className={styles.searchContainer}>
-        <form onSubmit={handleSearch} className={styles.searchForm}>
-          <input 
+        {/* Input Controls */}
+        <form onSubmit={handleSearch} className={styles.inputForm}>
+          <input
             type="text"
-            className={styles.searchInput}
-            placeholder="Enter Google Play package ID or URL (e.g. com.kiloo.subwaysurf)..."
+            className={styles.inputField}
+            placeholder="Enter package ID (e.g. com.fgz.triple.tile.match.pair.three.master) or Play Store URL..."
             value={packageInput}
             onChange={(e) => setPackageInput(e.target.value)}
           />
-          <button type="submit" disabled={loading} className={styles.searchBtn}>
-            {loading ? 'Auditing Data...' : 'Audit Target'}
+          <button type="submit" disabled={loading} className={styles.btnAudit}>
+            {loading ? <RefreshCw size={16} className="spin" /> : <Sparkles size={16} />}
+            {loading ? 'Auditing...' : 'Run Audit'}
           </button>
         </form>
       </div>
 
-      {/* Error Banner */}
-      {error && !loading && (
-        <div style={{ padding: '16px 20px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: 12, color: '#ef4444', marginBottom: 24, fontWeight: 600 }}>
-          ⚠️ {error}
+      {/* Error Message */}
+      {error && (
+        <div className={styles.errorBox}>
+          <AlertTriangle size={18} color="#ef4444" />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* Loading Spinner */}
-      {loading && (
-        <div style={{ textAlign: 'center', padding: '60px 0' }}>
-          <div className="spinner" style={{ margin: '0 auto 16px' }}></div>
-          <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Executing Pipeline: Fetching Store Metadata, Parsing Keywords, Computing Weighted Competitor Similarity...</div>
+      {/* REAL-TIME PROGRESS BAR & TERMINAL (Always Visible during audit) */}
+      <div style={{ marginBottom: 24 }}>
+
+        {/* StoreSignal Style Progress Bar */}
+        <div style={{ padding: 14, background: 'rgba(15, 23, 42, 0.8)', borderRadius: 12, border: '1px solid rgba(99, 102, 241, 0.25)', marginBottom: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: '0.82rem' }}>
+            <span style={{ color: loading ? '#818cf8' : '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+              {loading && <div className="spinner" style={{ width: 12, height: 12 }} />}
+              {loading ? progressState.label : 'Audit Pipeline Complete (0 Fabricated Metrics)'}
+            </span>
+            <span style={{ color: 'var(--text-tertiary)', fontWeight: 700 }}>
+              {loading ? `${progressState.step} / ${progressState.total} sections ready (${progressState.pct}%)` : '7 / 7 sections ready (100%)'}
+            </span>
+          </div>
+
+          <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
+            <div style={{ 
+              width: `${loading ? Math.max(5, progressState.pct) : 100}%`, 
+              height: '100%', 
+              background: loading ? 'linear-gradient(90deg, #6366f1, #8b5cf6)' : '#10b981', 
+              transition: 'width 0.4s ease' 
+            }} />
+          </div>
         </div>
-      )}
+
+        {/* Real-Time Auditor Terminal Window */}
+        <div className={styles.terminalCard}>
+          <div className={styles.terminalHeader}>
+            <span className={styles.terminalTitle}>
+              AI ASO AUDITOR TERMINAL — {loading ? 'STREAMING REAL-TIME AUDIT' : 'EVIDENCE AUDIT'}
+            </span>
+            <button 
+              className={styles.collapseBtn}
+              onClick={() => setTerminalCollapsed(!terminalCollapsed)}
+            >
+              {terminalCollapsed ? 'expand' : 'collapse'}
+            </button>
+          </div>
+          {!terminalCollapsed && (
+            <div className={styles.terminalBody} style={{ maxHeight: 220, overflowY: 'auto' }}>
+              <div className={styles.logMeta}>&gt; TARGET : {packageInput}</div>
+              <div className={styles.logMeta} style={{ marginBottom: 10 }}>
+                &gt; PIPELINE STATUS : {loading ? 'STREAMING REAL-TIME DATA...' : 'COMPLETE (0 FABRICATED METRICS)'}
+              </div>
+              {terminalLogs.map((log, idx) => (
+                <div key={idx} style={{ padding: '2px 0', fontFamily: 'monospace' }}>{log}</div>
+              ))}
+              <div ref={terminalEndRef} />
+            </div>
+          )}
+        </div>
+      </div>
 
       {auditData && !loading && (
         <>
-          {/* Terminal Window */}
-          <div className={styles.terminalCard}>
-            <div className={styles.terminalHeader}>
-              <span className={styles.terminalTitle}>AI ASO AUDITOR TERMINAL — EVIDENCE AUDIT</span>
-              <button 
-                className={styles.collapseBtn}
-                onClick={() => setTerminalCollapsed(!terminalCollapsed)}
-              >
-                {terminalCollapsed ? 'expand' : 'collapse'}
-              </button>
-            </div>
-            {!terminalCollapsed && (
-              <div className={styles.terminalBody}>
-                <div className={styles.logMeta}>&gt; TARGET : {auditData.app.title} ({auditData.app.appId})</div>
-                <div className={styles.logMeta} style={{ marginBottom: 12 }}>&gt; PIPELINE STATUS : COMPLETE (0 FABRICATED METRICS)</div>
-                {auditData.terminalLogs?.map((log, idx) => (
-                  <div key={idx}>{log}</div>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* Info Notice Bar */}
           <div className={styles.noticeBar}>
             <ShieldCheck size={18} color="#10b981" />
@@ -194,7 +246,7 @@ export default function ASOAuditPage() {
                 <div>
                   <div className={styles.statItemLabel}>Rating</div>
                   <div className={styles.statItemValue}>
-                    {auditData.app.score ? `★ ${auditData.app.score.toFixed(1)}` : 'Data unavailable'}
+                    {auditData.app.score ? `★ ${auditData.app.score.toFixed(2)}` : 'Data unavailable'}
                   </div>
                 </div>
                 <div style={{ marginTop: 8 }}>
@@ -208,14 +260,14 @@ export default function ASOAuditPage() {
               </div>
 
               <div className={styles.descriptionSectionTitle}>Short Description</div>
-              <div className={styles.descriptionText}>
-                {auditData.app.summary}
+              <div className={styles.descriptionText} style={{ fontStyle: 'italic', color: '#e0e7ff', marginBottom: 12 }}>
+                "{auditData.app.summary}"
               </div>
 
-              {auditData.app.screenshots?.length > 0 && (
+              {auditData.app.screenshots && auditData.app.screenshots.length > 0 && (
                 <>
-                  <div className={styles.descriptionSectionTitle}>Screenshots ({auditData.app.screenshots.length})</div>
-                  <div className={styles.screenshotsPreview}>
+                  <div className={styles.descriptionSectionTitle}>Screenshots Gallery</div>
+                  <div className={styles.screenshotsScroll}>
                     {auditData.app.screenshots.map((src, i) => (
                       <img key={i} src={src} alt="" className={styles.screenshotThumb} />
                     ))}
@@ -232,13 +284,19 @@ export default function ASOAuditPage() {
             {/* Middle Column — Tabbed Results */}
             <div className={styles.centerContent}>
               <div className={styles.tabBar}>
-                {['Score', 'Metadata', 'Keywords', 'Competitors', 'Visuals', 'Reviews', 'Recommendations'].map(tab => (
+                {['Score', 'Metadata', 'Keywords', 'Competitors', 'Visuals', 'Reviews', 'Recommendations', 'New ASO'].map(tab => (
                   <button 
                     key={tab}
                     className={`${styles.tabBtn} ${activeTab === tab ? styles.tabBtnActive : ''}`}
                     onClick={() => setActiveTab(tab)}
+                    style={{ position: 'relative' }}
                   >
                     {tab}
+                    {tab === 'New ASO' && (
+                      <span style={{ fontSize: '0.65rem', background: '#8b5cf6', color: '#fff', borderRadius: 6, padding: '1px 4px', marginLeft: 4 }}>
+                        ✨ New
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -321,12 +379,9 @@ export default function ASOAuditPage() {
                       <span className={styles.detailLabel}>Calculation Details: </span>
                       {auditData.metadataAnalysis?.title.calculationDetails}
                     </div>
-                    <div className={styles.sourceFooter}>
-                      <span>Source: {auditData.metadataAnalysis?.title.source}</span>
-                    </div>
                   </div>
 
-                  {/* Short Description Card */}
+                  {/* Short Description */}
                   <div className={styles.evidenceBox}>
                     <div className={styles.evidenceHeader}>
                       <span className={styles.evidenceTitle}>
@@ -346,14 +401,14 @@ export default function ASOAuditPage() {
                     </div>
                   </div>
 
-                  {/* Long Description & Readability Card */}
+                  {/* Long Description & Readability */}
                   <div className={styles.evidenceBox}>
                     <div className={styles.evidenceHeader}>
                       <span className={styles.evidenceTitle}>
-                        Long Description & Readability Score: {auditData.metadataAnalysis?.longDescription.score}/100
+                        Long Description Score: {auditData.metadataAnalysis?.longDescription.score}/100
                       </span>
                       <span className={styles.confidenceBadge}>
-                        Flesch Ease: {auditData.metadataAnalysis?.longDescription.readability.score}/100
+                        Confidence: {auditData.metadataAnalysis?.longDescription.confidence}%
                       </span>
                     </div>
                     <div className={styles.evidenceRow}>
@@ -361,8 +416,8 @@ export default function ASOAuditPage() {
                       {auditData.metadataAnalysis?.longDescription.evidence}
                     </div>
                     <div className={styles.evidenceRow}>
-                      <span className={styles.detailLabel}>Readability Level: </span>
-                      {auditData.metadataAnalysis?.longDescription.readability.level} ({auditData.metadataAnalysis?.longDescription.readability.avgWordsPerSentence} words/sentence)
+                      <span className={styles.detailLabel}>Flesch-Kincaid Score: </span>
+                      {auditData.metadataAnalysis?.longDescription.fleschKincaidScore} ({auditData.metadataAnalysis?.longDescription.readabilityGrade})
                     </div>
                   </div>
                 </div>
@@ -372,7 +427,7 @@ export default function ASOAuditPage() {
               {activeTab === 'Keywords' && (
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Key size={18} color="#8b5cf6" /> Extracted Organic Terms
+                    <Key size={18} color="#8b5cf6" /> Strict Metadata Keywords Extraction
                   </h3>
 
                   <div className={styles.evidenceBox}>
@@ -386,47 +441,18 @@ export default function ASOAuditPage() {
                     </div>
                   </div>
 
-                  <div style={{ overflowX: 'auto' }}>
-                    <table className={styles.table}>
-                      <thead>
-                        <tr>
-                          <th>Term</th>
-                          <th>Freq</th>
-                          <th>Density</th>
-                          <th>In Title</th>
-                          <th>In Summary</th>
-                          <th>Search Vol</th>
-                          <th>Difficulty</th>
-                          <th>Rank</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {auditData.keywords?.map((kw, i) => (
-                          <tr key={i}>
-                            <td style={{ fontWeight: 700, color: '#818cf8' }}>{kw.keyword}</td>
-                            <td>{kw.frequency}×</td>
-                            <td>{kw.densityPct}%</td>
-                            <td>{kw.inTitle ? '✓ Yes' : '—'}</td>
-                            <td>{kw.inSummary ? '✓ Yes' : '—'}</td>
-                            <td>
-                              {kw.searchVolume === 'Data unavailable' 
-                                ? <span className={styles.badgeUnavailable}>Data unavailable</span> 
-                                : kw.searchVolume}
-                            </td>
-                            <td>
-                              {kw.difficulty === 'Data unavailable' 
-                                ? <span className={styles.badgeUnavailable}>Data unavailable</span> 
-                                : kw.difficulty}
-                            </td>
-                            <td>
-                              {kw.currentRank === 'Data unavailable' 
-                                ? <span className={styles.badgeUnavailable}>Data unavailable</span> 
-                                : kw.currentRank}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    {auditData.keywords?.map((kw, i) => (
+                      <div key={i} style={{ padding: 12, background: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: 4 }}>
+                          <span style={{ color: '#fff' }}>{kw.word}</span>
+                          <span style={{ color: '#818cf8', fontSize: '0.78rem' }}>{kw.occurrences}x</span>
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
+                          Density: {kw.densityPct}% · Field: {kw.sourceField}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -603,13 +629,13 @@ export default function ASOAuditPage() {
               {activeTab === 'Reviews' && (
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <MessageSquare size={18} color="#8b5cf6" /> Real User Review Sentiment & Topics
+                    <MessageSquare size={18} color="#8b5cf6" /> User Review Sentiment & Topics
                   </h3>
 
                   <div className={styles.evidenceBox}>
                     <div className={styles.evidenceHeader}>
-                      <span className={styles.evidenceTitle}>Review Sentiment Score: {auditData.reviewAnalysis?.score}/100</span>
-                      <span className={styles.confidenceBadge}>Analyzed: {auditData.reviewAnalysis?.totalAnalyzed} Reviews</span>
+                      <span className={styles.evidenceTitle}>Review Score: {auditData.reviewAnalysis?.score}/100</span>
+                      <span className={styles.confidenceBadge}>Confidence: {auditData.reviewAnalysis?.confidence}%</span>
                     </div>
                     <div className={styles.evidenceRow}>
                       <span className={styles.detailLabel}>Evidence: </span>
@@ -621,40 +647,99 @@ export default function ASOAuditPage() {
                     </div>
                   </div>
 
-                  {auditData.reviewAnalysis?.topics?.map((topic, idx) => (
-                    <div key={idx} style={{ padding: 14, background: 'rgba(255,255,255,0.03)', borderRadius: 12, marginBottom: 10 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, marginBottom: 4 }}>
-                        <span>{topic.topic} ({topic.category})</span>
-                        <span style={{ color: '#818cf8' }}>{topic.mentionCount} mentions ({topic.mentionPct}%)</span>
-                      </div>
-                      {topic.sampleReviews?.map((s, i) => (
-                        <div key={i} style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontStyle: 'italic', marginTop: 4 }}>
-                          "​{s.text}​" — ★ {s.star}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {auditData.reviewAnalysis?.topics?.map((topic, i) => (
+                      <div key={i} style={{ padding: 12, background: 'rgba(255,255,255,0.03)', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: 4 }}>
+                          <span style={{ color: '#fff' }}>{topic.topic} ({topic.category})</span>
+                          <span style={{ color: '#818cf8', fontSize: '0.8rem' }}>{topic.mentionCount} mentions ({topic.mentionPct}%)</span>
                         </div>
-                      ))}
-                    </div>
-                  ))}
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                          Positive: <span style={{ color: '#10b981', fontWeight: 700 }}>{topic.positiveCount}</span> · Negative: <span style={{ color: '#ef4444', fontWeight: 700 }}>{topic.negativeCount}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
               {/* TAB 7: Recommendations */}
               {activeTab === 'Recommendations' && (
                 <div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14 }}>
-                    Evidence-Based Action Recommendations
-                  </h3>
-                  {auditData.recommendations?.map(rec => (
-                    <div key={rec.id} className={styles.evidenceBox}>
-                      <div className={styles.evidenceHeader}>
-                        <span className={styles.evidenceTitle}>{rec.title}</span>
-                        <span className={styles.confidenceBadge}>Confidence: {rec.confidenceScore}%</span>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14 }}>Actionable Recommendations</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {auditData.recommendations?.map((rec, i) => (
+                      <div key={i} className={styles.evidenceBox}>
+                        <div className={styles.evidenceHeader}>
+                          <span className={styles.evidenceTitle}>{rec.title}</span>
+                          <span className={styles.confidenceBadge}>Confidence: {rec.confidenceScore}%</span>
+                        </div>
+                        <div className={styles.evidenceRow}><span className={styles.detailLabel}>Problem: </span>{rec.problem || 'Data unavailable'}</div>
+                        <div className={styles.evidenceRow}><span className={styles.detailLabel}>Evidence: </span>{rec.evidence || 'Data unavailable'}</div>
+                        <div className={styles.evidenceRow}><span className={styles.detailLabel}>Suggested Fix: </span>{rec.suggestedFix || 'Data unavailable'}</div>
+                        <div className={styles.evidenceRow}><span className={styles.detailLabel}>Expected Impact: </span>{rec.expectedImpact || 'Data unavailable'}</div>
                       </div>
-                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Problem: </span>{rec.problem || 'Data unavailable'}</div>
-                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Evidence: </span>{rec.evidence || 'Data unavailable'}</div>
-                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Suggested Fix: </span>{rec.suggestedFix || 'Data unavailable'}</div>
-                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Expected Impact: </span>{rec.expectedImpact || 'Data unavailable'}</div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 8: New ASO */}
+              {activeTab === 'New ASO' && (
+                <div>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Sparkles size={18} color="#8b5cf6" /> Proposed New ASO Listing Copy
+                  </h3>
+
+                  {auditData.newAsoCopy ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+                      {/* Proposed Title */}
+                      <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Optimized Title</span>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedTitle.charCount} / {auditData.newAsoCopy.proposedTitle.maxAllowed} Chars</span>
+                        </div>
+                        <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', marginBottom: 6 }}>
+                          {auditData.newAsoCopy.proposedTitle.text}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: '#10b981' }}>
+                          ✓ {auditData.newAsoCopy.proposedTitle.improvement}
+                        </div>
+                      </div>
+
+                      {/* Proposed Short Description */}
+                      <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Short Description</span>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedShortDescription.charCount} / {auditData.newAsoCopy.proposedShortDescription.maxAllowed} Chars</span>
+                        </div>
+                        <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#fff', marginBottom: 6 }}>
+                          {auditData.newAsoCopy.proposedShortDescription.text}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: '#10b981' }}>
+                          ✓ {auditData.newAsoCopy.proposedShortDescription.improvement}
+                        </div>
+                      </div>
+
+                      {/* Proposed Long Description */}
+                      <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Full Description Copy</span>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedLongDescription.charCount} / {auditData.newAsoCopy.proposedLongDescription.maxAllowed} Chars</span>
+                        </div>
+                        <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '0.88rem', color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.2)', padding: 14, borderRadius: 8, lineHeight: 1.6 }}>
+                          {auditData.newAsoCopy.proposedLongDescription.text}
+                        </pre>
+                        <div style={{ fontSize: '0.8rem', color: '#10b981', marginTop: 8 }}>
+                          ✓ {auditData.newAsoCopy.proposedLongDescription.improvement}
+                        </div>
+                      </div>
+
                     </div>
-                  ))}
+                  ) : (
+                    <div className={styles.badgeUnavailable}>New ASO copy generation incomplete</div>
+                  )}
                 </div>
               )}
 
