@@ -16,6 +16,7 @@ export default function ASOAuditPage() {
   const [activeTab, setActiveTab] = useState('Score');
   const [terminalCollapsed, setTerminalCollapsed] = useState(false);
   const [expandedRecs, setExpandedRecs] = useState({});
+  const [copiedState, setCopiedState] = useState({});
 
   const [terminalLogs, setTerminalLogs] = useState([]);
   const [progressState, setProgressState] = useState({ step: 0, total: 7, label: 'Initializing real-time audit pipeline...', pct: 0 });
@@ -817,53 +818,160 @@ export default function ASOAuditPage() {
               {activeTab === 'New ASO' && (
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Sparkles size={18} color="#8b5cf6" /> Proposed New ASO Listing Copy
+                    <Sparkles size={18} color="#8b5cf6" /> Senior ASO Copywriting & Growth Suite
                   </h3>
 
                   {auditData.newAsoCopy ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
 
-                      {/* Proposed Title */}
-                      <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Optimized Title</span>
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedTitle.charCount} / {auditData.newAsoCopy.proposedTitle.maxAllowed} Chars</span>
+                      {/* Targeted Keywords Badge Header */}
+                      {auditData.newAsoCopy.targetedKeywords?.length > 0 && (
+                        <div style={{ padding: 14, background: 'rgba(99, 102, 241, 0.08)', borderRadius: 12, border: '1px solid rgba(99, 102, 241, 0.25)' }}>
+                          <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#818cf8', textTransform: 'uppercase', marginBottom: 8, letterSpacing: '0.05em' }}>
+                            🎯 High-Intent Keywords Injected into New Copy
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                            {auditData.newAsoCopy.targetedKeywords.map((kw, i) => (
+                              <span key={i} style={{ padding: '4px 10px', background: 'rgba(255,255,255,0.06)', borderRadius: 6, fontSize: '0.78rem', fontWeight: 700, color: '#10b981' }}>
+                                + {kw}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                        <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', marginBottom: 6 }}>
+                      )}
+
+                      {/* 1. PROPOSED TITLE */}
+                      <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Title (Primary Variant)</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedTitle.charCount} / {auditData.newAsoCopy.proposedTitle.maxAllowed} Chars</span>
+                            <button 
+                              onClick={() => {
+                                navigator.clipboard.writeText(auditData.newAsoCopy.proposedTitle.text);
+                                setCopiedState(prev => ({ ...prev, title: true }));
+                                setTimeout(() => setCopiedState(prev => ({ ...prev, title: false })), 2000);
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: 6, background: copiedState.title ? '#10b981' : 'rgba(255,255,255,0.08)', color: '#fff', border: 'none', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              {copiedState.title ? '✓ Copied!' : 'Copy Title'}
+                            </button>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff', marginBottom: 6 }}>
                           {auditData.newAsoCopy.proposedTitle.text}
                         </div>
+                        {auditData.newAsoCopy.proposedTitle.altText && (
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
+                            <strong>Alt Variant:</strong> {auditData.newAsoCopy.proposedTitle.altText}
+                          </div>
+                        )}
                         <div style={{ fontSize: '0.8rem', color: '#10b981' }}>
                           ✓ {auditData.newAsoCopy.proposedTitle.improvement}
                         </div>
                       </div>
 
-                      {/* Proposed Short Description */}
+                      {/* 2. PROPOSED SHORT DESCRIPTION */}
                       <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Short Description</span>
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedShortDescription.charCount} / {auditData.newAsoCopy.proposedShortDescription.maxAllowed} Chars</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Short Description (Conversion Snippet)</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedShortDescription.charCount} / {auditData.newAsoCopy.proposedShortDescription.maxAllowed} Chars</span>
+                            <button 
+                              onClick={() => {
+                                navigator.clipboard.writeText(auditData.newAsoCopy.proposedShortDescription.text);
+                                setCopiedState(prev => ({ ...prev, shortDesc: true }));
+                                setTimeout(() => setCopiedState(prev => ({ ...prev, shortDesc: false })), 2000);
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: 6, background: copiedState.shortDesc ? '#10b981' : 'rgba(255,255,255,0.08)', color: '#fff', border: 'none', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              {copiedState.shortDesc ? '✓ Copied!' : 'Copy Short Desc'}
+                            </button>
+                          </div>
                         </div>
-                        <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#fff', marginBottom: 6 }}>
+                        <div style={{ fontSize: '0.98rem', fontWeight: 600, color: '#fff', marginBottom: 6 }}>
                           {auditData.newAsoCopy.proposedShortDescription.text}
                         </div>
+                        {auditData.newAsoCopy.proposedShortDescription.altText && (
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
+                            <strong>Alt Variant:</strong> {auditData.newAsoCopy.proposedShortDescription.altText}
+                          </div>
+                        )}
                         <div style={{ fontSize: '0.8rem', color: '#10b981' }}>
                           ✓ {auditData.newAsoCopy.proposedShortDescription.improvement}
                         </div>
                       </div>
 
-                      {/* Proposed Long Description */}
+                      {/* 3. PROPOSED FULL DESCRIPTION */}
                       <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Full Description Copy</span>
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedLongDescription.charCount} / {auditData.newAsoCopy.proposedLongDescription.maxAllowed} Chars</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <span style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase' }}>Proposed Full Description Copy (4,000 Chars Limit)</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>{auditData.newAsoCopy.proposedLongDescription.charCount} / {auditData.newAsoCopy.proposedLongDescription.maxAllowed} Chars</span>
+                            <button 
+                              onClick={() => {
+                                navigator.clipboard.writeText(auditData.newAsoCopy.proposedLongDescription.text);
+                                setCopiedState(prev => ({ ...prev, longDesc: true }));
+                                setTimeout(() => setCopiedState(prev => ({ ...prev, longDesc: false })), 2000);
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: 6, background: copiedState.longDesc ? '#10b981' : 'rgba(255,255,255,0.08)', color: '#fff', border: 'none', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              {copiedState.longDesc ? '✓ Copied!' : 'Copy Full Copy'}
+                            </button>
+                          </div>
                         </div>
-                        <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '0.88rem', color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.2)', padding: 14, borderRadius: 8, lineHeight: 1.6 }}>
+                        <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '0.88rem', color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.3)', padding: 16, borderRadius: 10, lineHeight: 1.6, border: '1px solid rgba(255,255,255,0.05)' }}>
                           {auditData.newAsoCopy.proposedLongDescription.text}
                         </pre>
-                        <div style={{ fontSize: '0.8rem', color: '#10b981', marginTop: 8 }}>
+                        <div style={{ fontSize: '0.8rem', color: '#10b981', marginTop: 10 }}>
                           ✓ {auditData.newAsoCopy.proposedLongDescription.improvement}
                         </div>
                       </div>
+
+                      {/* 4. VISUAL CREATIVE DIRECTIVES (Screenshots & Icon Strategy) */}
+                      {auditData.newAsoCopy.visualDirectives && (
+                        <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
+                          <div style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase', marginBottom: 12 }}>
+                            🖼️ Screenshots & Graphic Designer Headline Directives
+                          </div>
+
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14, padding: 10, background: 'rgba(255,255,255,0.02)', borderRadius: 8 }}>
+                            <strong>Icon Strategy Directive:</strong> {auditData.newAsoCopy.visualDirectives.iconStrategy.details}
+                          </div>
+
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
+                            {auditData.newAsoCopy.visualDirectives.screenshotHeadlines.map((ss, idx) => (
+                              <div key={idx} style={{ padding: 10, background: 'rgba(99, 102, 241, 0.06)', borderRadius: 8, border: '1px solid rgba(99, 102, 241, 0.2)' }}>
+                                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#818cf8', marginBottom: 2 }}>SCREENSHOT #{ss.index}</div>
+                                <div style={{ fontWeight: 800, color: '#fff', fontSize: '0.85rem' }}>"{ss.headline}"</div>
+                                <div style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', marginTop: 2 }}>{ss.subhead}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 5. PLAY CONSOLE A/B EXPERIMENT ROADMAP */}
+                      {auditData.newAsoCopy.abExperiments && (
+                        <div style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
+                          <div style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.85rem', textTransform: 'uppercase', marginBottom: 12 }}>
+                            🧪 Google Play Console A/B Testing Experiment Roadmap
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {auditData.newAsoCopy.abExperiments.map((exp, idx) => (
+                              <div key={idx} style={{ padding: 12, background: 'rgba(255,255,255,0.02)', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: 4 }}>
+                                  <span style={{ color: '#fff', fontSize: '0.88rem' }}>{exp.name}</span>
+                                  <span style={{ color: '#10b981', fontSize: '0.75rem', fontWeight: 800 }}>{exp.metric}</span>
+                                </div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                                  <strong>Hypothesis:</strong> {exp.hypothesis}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                     </div>
                   ) : (
