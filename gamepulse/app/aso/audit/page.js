@@ -469,6 +469,16 @@ export default function ASOAuditPage() {
                         <div style={{ fontSize: '0.82rem', color: '#818cf8', fontWeight: 600 }}>
                           Match Reason: {comp.reason}
                         </div>
+                        {comp.similarityBreakdown && (
+                          <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
+                            {Object.entries(comp.similarityBreakdown).map(([key, val]) => (
+                              <div key={key} style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', padding: '4px 8px', background: 'rgba(255,255,255,0.03)', borderRadius: 6 }}>
+                                <span style={{ fontWeight: 700 }}>{key.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').trim()}: </span>
+                                <span style={{ color: val >= 70 ? '#10b981' : val >= 40 ? '#f59e0b' : '#ef4444', fontWeight: 800 }}>{val}%</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -498,14 +508,29 @@ export default function ASOAuditPage() {
                   </div>
 
                   <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 10 }}>
-                    {auditData.visualAnalysis?.screenshotCount > 0 ? (
-                      auditData.app.screenshots.map((src, i) => (
-                        <img key={i} src={src} alt="" style={{ width: 90, height: 160, borderRadius: 10, objectFit: 'cover' }} />
+                    {(auditData.visualAnalysis?.screenshots?.length > 0 || auditData.app?.screenshots?.length > 0) ? (
+                      (auditData.visualAnalysis?.screenshots || auditData.app?.screenshots || []).map((src, i) => (
+                        <img key={i} src={src} alt={`Screenshot ${i + 1}`} style={{ width: 90, height: 160, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--border-subtle)' }} />
                       ))
                     ) : (
                       <div className={styles.badgeUnavailable}>No screenshots available to display</div>
                     )}
                   </div>
+                  {auditData.visualAnalysis?.screenshotAnalysis?.length > 0 && (
+                    <div style={{ marginTop: 16 }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-tertiary)', marginBottom: 10, textTransform: 'uppercase' }}>Per-Screenshot Analysis</div>
+                      {auditData.visualAnalysis.screenshotAnalysis.map((ss, idx) => (
+                        <div key={idx} style={{ padding: 12, background: 'rgba(255,255,255,0.02)', borderRadius: 10, marginBottom: 8, border: '1px solid var(--border-subtle)' }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: 4 }}>Screenshot #{ss.index} — {ss.aspectRatio}</div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Text Overlay: {ss.hasTextOverlay}</div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Readability: {ss.readability}</div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>CTA Presence: {ss.ctaPresence}</div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Brand Consistency: {ss.brandConsistency}</div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>UI Clarity: {ss.uiClarity}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -559,10 +584,10 @@ export default function ASOAuditPage() {
                         <span className={styles.evidenceTitle}>{rec.title}</span>
                         <span className={styles.confidenceBadge}>Confidence: {rec.confidenceScore}%</span>
                       </div>
-                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Problem: </span>{rec.problem}</div>
-                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Evidence: </span>{rec.evidence}</div>
-                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Suggested Fix: </span>{rec.suggestedFix}</div>
-                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Expected Impact: </span>{rec.expectedImpact}</div>
+                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Problem: </span>{rec.problem || 'Data unavailable'}</div>
+                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Evidence: </span>{rec.evidence || 'Data unavailable'}</div>
+                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Suggested Fix: </span>{rec.suggestedFix || 'Data unavailable'}</div>
+                      <div className={styles.evidenceRow}><span className={styles.detailLabel}>Expected Impact: </span>{rec.expectedImpact || 'Data unavailable'}</div>
                     </div>
                   ))}
                 </div>

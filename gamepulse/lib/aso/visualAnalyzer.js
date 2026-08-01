@@ -54,9 +54,23 @@ export function analyzeVisualAssets(scrapedData) {
     deductions.push('Featured promo header banner image missing.');
   }
 
+  const screenshotAnalysis = screenshots.map((url, index) => {
+    return {
+      url,
+      index: index + 1,
+      aspectRatio: 'portrait (estimated)',
+      hasTextOverlay: 'Analysis requires OCR integration — Data unavailable',
+      readability: 'Data unavailable — requires image processing',
+      ctaPresence: 'Data unavailable — requires OCR',
+      brandConsistency: 'Data unavailable — requires visual comparison engine',
+      uiClarity: 'Data unavailable — requires image analysis'
+    };
+  });
+
   return {
     score: Math.min(100, Math.round(visualScore)),
     screenshotCount,
+    screenshots,
     hasVideo,
     videoUrl: scrapedData.video || null,
     hasIcon,
@@ -67,6 +81,9 @@ export function analyzeVisualAssets(scrapedData) {
     source: 'Google Play Store Media API Assets',
     lastUpdated: timestamp,
     highlights,
-    deductions
+    deductions,
+    screenshotAnalysis,
+    ocrAvailable: false,
+    imageProcessingAvailable: false
   };
 }
