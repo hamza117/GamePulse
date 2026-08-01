@@ -447,11 +447,11 @@ export default function ASOAuditPage() {
                     {auditData.keywords?.map((kw, i) => (
                       <div key={i} style={{ padding: 12, background: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: 4 }}>
-                          <span style={{ color: '#fff' }}>{kw.word}</span>
-                          <span style={{ color: '#818cf8', fontSize: '0.78rem' }}>{kw.occurrences}x</span>
+                          <span style={{ color: '#fff', fontSize: '0.92rem', textTransform: 'capitalize' }}>{kw.word || kw.keyword}</span>
+                          <span style={{ color: '#818cf8', fontSize: '0.78rem' }}>{kw.occurrences || kw.frequency}x</span>
                         </div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
-                          Density: {kw.densityPct}% · Field: {kw.sourceField}
+                          Density: {kw.densityPct}% · Field: {kw.sourceField || (kw.inTitle ? 'Title' : kw.inSummary ? 'Short Desc' : 'Long Desc')}
                         </div>
                       </div>
                     ))}

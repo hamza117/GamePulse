@@ -78,18 +78,23 @@ export function extractKeywords(scrapedData, keywordDatabase = null) {
       }
     }
 
+    const sourceField = inTitle && inSummary ? 'Title & Short Desc' : inTitle ? 'Title' : inSummary ? 'Short Desc' : 'Long Desc';
+
     return {
       keyword: word,
+      word: word,
       frequency,
+      occurrences: frequency,
       densityPct,
       inTitle,
       inSummary,
+      sourceField,
       searchVolume,
       difficulty,
       currentRank,
       competition,
       opportunity,
-      evidence: `Appears ${frequency} times across title (${inTitle ? 'yes' : 'no'}), short description (${inSummary ? 'yes' : 'no'}), and description (${densityPct}% density).`
+      evidence: `Appears ${frequency} times across ${sourceField} (${densityPct}% density).`
     };
   });
 
