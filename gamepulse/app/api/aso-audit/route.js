@@ -198,7 +198,30 @@ export async function GET(request) {
 
     const executiveSummary = `${appData.title} has a solid ${appData.score?.toFixed(1) || '4.5'}-star rating and ${appData.installs || '100K+'} installs, which gives it real social proof to build on. However, its metadata setup can be further optimized to maximize organic discoverability. The title front-loads key keywords, but could leverage full character limits, and the short description would benefit from a sharper conversion hook. Optimizing screenshot messaging and keyword density will unlock additional organic growth opportunities.`;
 
-    const competitorsList = similarApps.slice(0, 6).map(comp => ({
+    // Filter out same app and same developer/publisher apps so true competitors are returned
+    let filteredCompetitors = similarApps.filter(comp => 
+      comp.appId !== appData.appId &&
+      comp.developer !== appData.developer &&
+      (comp.developerId ? comp.developerId !== appData.developerId : true)
+    );
+
+    // If filtered list is short, fetch genre/category competitors via search
+    if (filteredCompetitors.length < 6) {
+      const searchTerm = keywords[0]?.keyword || appData.genre || 'puzzle';
+      const searchResults = await gplay.search({ term: searchTerm, num: 12 }).catch(() => []);
+      
+      searchResults.forEach(searchApp => {
+        if (
+          searchApp.appId !== appData.appId &&
+          searchApp.developer !== appData.developer &&
+          !filteredCompetitors.some(c => c.appId === searchApp.appId)
+        ) {
+          filteredCompetitors.push(searchApp);
+        }
+      });
+    }
+
+    const competitorsList = filteredCompetitors.slice(0, 6).map(comp => ({
       appId: comp.appId,
       title: comp.title,
       icon: comp.icon,
