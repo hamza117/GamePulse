@@ -21,7 +21,8 @@ function resolveDatabaseUrl() {
 }
 
 const dbUrl = resolveDatabaseUrl();
-const adapter = new PrismaBetterSqlite3({ url: dbUrl });
+const cleanDbUrl = dbUrl.replace(/^file:/, '');
+const adapter = new PrismaBetterSqlite3({ url: cleanDbUrl });
 
 const globalForPrisma = globalThis;
 

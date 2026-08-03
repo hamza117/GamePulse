@@ -15,8 +15,16 @@ export async function GET(request) {
     // Autocomplete mode only returns top 5 minimal matches
     const isAutocomplete = searchParams.get('autocomplete') === 'true';
 
-    // Base query setup for Games
+    const mode = searchParams.get('mode'); // 'games', 'apps', 'all'
+
+    // Base query setup
     const where = { deletedAt: null };
+
+    if (mode === 'games') {
+      where.category = { playStoreId: { startsWith: 'GAME' } };
+    } else if (mode === 'apps') {
+      where.category = { NOT: { playStoreId: { startsWith: 'GAME' } } };
+    }
 
     if (q) {
       where.OR = [
