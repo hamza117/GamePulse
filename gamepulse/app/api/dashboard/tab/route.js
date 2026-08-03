@@ -37,8 +37,8 @@ export async function GET(request) {
       scrapeAndIngestNewReleases().catch(() => {});
     }
 
-    // Cache key — bump version to V26 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V26:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V30 to bust old cached results
+    const cacheKey = `api:dashboard:tab_V30:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {

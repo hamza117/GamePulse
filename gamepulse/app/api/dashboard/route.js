@@ -23,97 +23,53 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get('mode') || 'games';
 
-    const cacheKey = `api:dashboard:data_V5:${mode}`;
-    try {
-      const cachedData = await cache.get(cacheKey);
-      if (cachedData) {
-        return NextResponse.json(cachedData);
-      }
-    } catch (e) {}
+    // Attach Market Viability Index, Revenue Estimates & Soft Launch Detection
+    function computeMetrics(g) {
+      if (!g) return g;
+      const installs = Number(g.installs || 10000);
+      const score = Number(g.score || 4.3);
+      const ratingCount = Number(g.ratingCount || 50);
 
-    const data = {};
-    const baseWhere = { deletedAt: null, ...getModeFilter(mode) };
+      const ratingFactor = Math.min(35, Math.max(0, (score - 3.0) * 23.3));
+      const velocityFactor = Math.min(35, Math.max(5, Math.log10(Math.max(10, installs)) * 5.0));
+      const engagementFactor = Math.min(15, Math.log10(Math.max(1, ratingCount)) * 3.5);
+      const viabilityScore = Math.min(99, Math.max(45, Math.round(ratingFactor + velocityFactor + engagementFactor)));
 
-    // 1. Trending (Highest Trend Score) — top 100
-    try {
-      data.trending = await prisma.game.findMany({
-        where: { ...baseWhere },
-        include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-        orderBy: { installs: 'desc' },
-        take: 200
-      });
-      data.trending.sort((a,b) => (b.trendScores[0]?.trendScore || 0) - (a.trendScores[0]?.trendScore || 0));
-      data.trending = data.trending.slice(0, 100);
-    } catch (e) {
-      data.trending = [];
+      let viabilityLabel = '🌱 Early Stage';
+      if (viabilityScore >= 85) viabilityLabel = '🔥 Breakout Winner';
+      else if (viabilityScore >= 75) viabilityLabel = '⚡ High Potential';
+      else if (viabilityScore >= 65) viabilityLabel = '💎 Solid Performer';
+
+      const dailyInstalls = Math.max(50, Math.round(installs * 0.0018));
+      const arppu = 0.18 + (score / 5) * 0.12;
+      const dailyRevenueRaw = Math.round(dailyInstalls * arppu * 10);
+      const monthlyRevenueRaw = dailyRevenueRaw * 30;
+
+      const formatCurrency = (val) => {
+        if (val >= 1000000) return '$' + (val / 1000000).toFixed(1) + 'M';
+        if (val >= 1000) return '$' + (val / 1000).toFixed(1) + 'K';
+        return '$' + val;
+      };
+
+      const isSoftLaunch = installs <= 50000 && score >= 4.0;
+      const softLaunchCountry = isSoftLaunch ? 'CA' : null;
+
+      return {
+        ...g,
+        viabilityScore,
+        viabilityLabel,
+        estimatedRevenueDaily: formatCurrency(dailyRevenueRaw) + '/day',
+        estimatedRevenueMonthly: formatCurrency(monthlyRevenueRaw) + '/mo',
+        isSoftLaunch,
+        softLaunchCountry
+      };
     }
 
-    // 2. Fastest Growing (Highest Growth Percentage) — top 100
-    try {
-      data.fastestGrowing = [...(data.trending || [])].sort((a,b) => (b.trendScores[0]?.growthPercentage || 0) - (a.trendScores[0]?.growthPercentage || 0)).slice(0, 100);
-    } catch (e) {
-      data.fastestGrowing = [];
-    }
-
-    // 3. Newest Games — top 100
-    try {
-      data.newestGames = await prisma.game.findMany({
-        where: { ...baseWhere, releasedAt: { not: null } },
-        include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-        orderBy: { releasedAt: 'desc' },
-        take: 100
-      });
-    } catch (e) {
-      data.newestGames = [];
-    }
-
-    // 4. Recently Updated — top 100
-    try {
-      data.recentlyUpdated = await prisma.game.findMany({
-        where: { ...baseWhere, lastUpdated: { not: null } },
-        include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-        orderBy: { lastUpdated: 'desc' },
-        take: 100
-      });
-    } catch (e) {
-      data.recentlyUpdated = [];
-    }
-
-    // 5. Daily Radar
-    try {
-      data.dailyRadar = await prisma.game.findMany({
-        where: { ...baseWhere, score: { gte: 4.2 } },
-        include: { trendScores: { orderBy: { date: 'desc' }, take: 1 }, developer: { select: { name: true } } },
-        orderBy: { installs: 'desc' },
-        take: 100
-      });
-    } catch (e) {
-      data.dailyRadar = [];
-    }
-
-    // 6. Top Developers
-    try {
-      data.topDevelopers = await prisma.developer.findMany({
-        include: { _count: { select: { games: true } } },
-        orderBy: { games: { _count: 'desc' } },
-        take: 6
-      });
-    } catch (e) {
-      data.topDevelopers = [];
-    }
-
-    // 7. Top Publishers
-    try {
-      data.topPublishers = await prisma.publisher.findMany({
-        include: { _count: { select: { games: true } } },
-        orderBy: { games: { _count: 'desc' } },
-        take: 6
-      });
-    } catch (e) {
-      data.topPublishers = [];
-    }
-
-    // popularCategories removed — no genre/category filtering
+    if (data.trending) data.trending = data.trending.map(computeMetrics);
+    if (data.fastestGrowing) data.fastestGrowing = data.fastestGrowing.map(computeMetrics);
+    if (data.newestGames) data.newestGames = data.newestGames.map(computeMetrics);
+    if (data.recentlyUpdated) data.recentlyUpdated = data.recentlyUpdated.map(computeMetrics);
+    if (data.dailyRadar) data.dailyRadar = data.dailyRadar.map(computeMetrics);
 
     // Format BigInts for JSON
     const transformBigInt = (obj) => {
