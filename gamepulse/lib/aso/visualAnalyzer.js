@@ -3,10 +3,12 @@
  * Evaluates real screenshot counts, promo video assets, header image, and icon properties.
  */
 
+import { deduplicateScreenshots } from './scraper';
+
 export function analyzeVisualAssets(scrapedData) {
   const timestamp = new Date().toISOString();
 
-  const screenshots = scrapedData.screenshots || [];
+  const screenshots = deduplicateScreenshots(scrapedData.screenshots || []);
   const screenshotCount = screenshots.length;
   const hasVideo = Boolean(scrapedData.video);
   const hasIcon = Boolean(scrapedData.icon);

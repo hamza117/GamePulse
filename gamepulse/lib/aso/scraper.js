@@ -8,6 +8,18 @@ export function cleanHtml(text) {
   return text.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
 }
 
+export function deduplicateScreenshots(screenshots) {
+  if (!Array.isArray(screenshots)) return [];
+  const seen = new Set();
+  return screenshots.filter(url => {
+    if (!url || typeof url !== 'string') return false;
+    const cleanUrl = url.trim();
+    if (seen.has(cleanUrl)) return false;
+    seen.add(cleanUrl);
+    return true;
+  });
+}
+
 /**
  * Extract clean package ID from user input (URL or package string)
  */
@@ -110,7 +122,7 @@ export async function scrapeAppAuditData(packageInput) {
             summary: cleanHtml(fullDetails.summary || ''),
             description: cleanHtml(fullDetails.description || ''),
             icon: fullDetails.icon || '',
-            screenshots: fullDetails.screenshots || [],
+            screenshots: deduplicateScreenshots(fullDetails.screenshots || []),
             score: typeof fullDetails.score === 'number' ? fullDetails.score : (c.score || null),
             developer: fullDetails.developer || c.developer || 'Data unavailable',
             developerId: fullDetails.developerId || c.developerId || null,
@@ -154,7 +166,7 @@ export async function scrapeAppAuditData(packageInput) {
     rawDescription: appData.description || '',
     icon: appData.icon || '',
     headerImage: appData.headerImage || '',
-    screenshots: appData.screenshots || [],
+    screenshots: deduplicateScreenshots(appData.screenshots || []),
     video: appData.video || null,
     score: typeof appData.score === 'number' ? appData.score : null,
     ratings: typeof appData.ratings === 'number' ? appData.ratings : null,

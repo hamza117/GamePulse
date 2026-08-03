@@ -215,7 +215,7 @@ export default function AppDetails() {
                   </div>
                 </a>
               )}
-              {app.screenshots?.map((url, i) => (
+              {Array.from(new Set(app.screenshots || [])).map((url, i) => (
                 <img key={i} src={getResizedImage(url, '=w1024')} alt={`Screenshot ${i}`} className={styles.screenshotImage} />
               ))}
             </div>

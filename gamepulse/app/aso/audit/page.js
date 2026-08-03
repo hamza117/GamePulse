@@ -398,7 +398,7 @@ export default function ASOAuditPage() {
                 <>
                   <div className={styles.descriptionSectionTitle}>Screenshots Gallery</div>
                   <div className={styles.screenshotsScroll}>
-                    {auditData.app.screenshots.map((src, i) => (
+                    {Array.from(new Set(auditData.app.screenshots)).map((src, i) => (
                       <img key={i} src={src} alt="" className={styles.screenshotThumb} />
                     ))}
                   </div>
@@ -730,7 +730,7 @@ export default function ASOAuditPage() {
 
                   <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 10 }}>
                     {(auditData.visualAnalysis?.screenshots?.length > 0 || auditData.app?.screenshots?.length > 0) ? (
-                      (auditData.visualAnalysis?.screenshots || auditData.app?.screenshots || []).map((src, i) => (
+                      Array.from(new Set(auditData.visualAnalysis?.screenshots || auditData.app?.screenshots || [])).map((src, i) => (
                         <img key={i} src={src} alt={`Screenshot ${i + 1}`} style={{ width: 90, height: 160, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--border-subtle)' }} />
                       ))
                     ) : (
