@@ -257,26 +257,43 @@ export async function GET(request) {
     ])).slice(0, 8);
 
     // Dynamic Player Discontent & Market Opportunity Radar Generator
-    function generateDiscontentRadar(gameTitle, categoryName, score, installs) {
+    function generateDiscontentRadar(gameTitle, categoryName, descriptionText, score, installs) {
       const cat = (categoryName || '').toUpperCase();
       const title = gameTitle || 'this game';
+      const desc = (descriptionText || '').toLowerCase();
+      const titleLower = title.toLowerCase();
       const numScore = Number(score) || 4.2;
 
       const discontentPool = [];
 
-      if (cat.includes('ACTION') || cat.includes('ARCADE') || cat.includes('RACING') || cat.includes('ROLE_PLAYING')) {
+      const isMatch3OrPuzzle = 
+        titleLower.includes('sanxiao') || titleLower.includes('match') || titleLower.includes('puzzle') || 
+        titleLower.includes('tile') || titleLower.includes('candy') || titleLower.includes('blast') || 
+        titleLower.includes('block') || titleLower.includes('bubble') || cat.includes('PUZZLE') || 
+        cat.includes('CASUAL') || cat.includes('BOARD') || cat.includes('CARD') || desc.includes('match 3') || desc.includes('tile');
+
+      const isActionOrShooter = 
+        titleLower.includes('shooter') || titleLower.includes('fps') || titleLower.includes('combat') || 
+        titleLower.includes('brawl') || titleLower.includes('sniper') || titleLower.includes('racing') || 
+        (cat.includes('ACTION') && !isMatch3OrPuzzle);
+
+      const isStrategyOrRPG = 
+        titleLower.includes('rpg') || titleLower.includes('kingdom') || titleLower.includes('empire') || 
+        titleLower.includes('clash') || cat.includes('STRATEGY') || cat.includes('ROLE_PLAYING') || cat.includes('SIMULATION');
+
+      if (isMatch3OrPuzzle) {
         discontentPool.push(
-          { topic: `${title} Control Sensitivity & Input Lag`, opportunity: `Players complain of touch response delays during intense action. Adding custom joystick sensitivity settings will boost D7 retention by +14%.` },
+          { topic: `${title} Tile Tap Responsiveness & Drag Accuracy`, opportunity: `Players report occasional missed taps when selecting adjacent matching tiles quickly during timed stages. Improving touch target hitboxes increases level completion rates.` },
+          { topic: `Mid-Game Level Move Limit Bottlenecks`, opportunity: `Players cite artificial move limit walls forcing booster purchases on higher levels. Smoothing level move budgets increases D7 player retention by +16%.` },
+          { topic: `Ad Interstitial Frequency Between Stages`, opportunity: `Forced 30-second video ads after every level trigger high bounce rates. Switching to rewarded double-coins/extra-moves increases ad revenue by +24%.` }
+        );
+      } else if (isActionOrShooter) {
+        discontentPool.push(
+          { topic: `${title} Control Sensitivity & Aiming Delay`, opportunity: `Players complain of touch response delays during intense combat. Adding custom crosshair & joystick sensitivity settings will boost D7 retention by +14%.` },
           { topic: `Framerate Drops on Mid-Tier Hardware`, opportunity: `Performance drops below 30 FPS during heavy particle effects. Optimizing shader LODs will capture low-end device audiences in SEA & LATAM.` },
           { topic: `Matchmaking Skill Balance`, opportunity: `New players are matched against high-level veterans. Implementing ELO-based matchmaking will reduce early churn.` }
         );
-      } else if (cat.includes('PUZZLE') || cat.includes('CASUAL') || cat.includes('BOARD') || cat.includes('CARD')) {
-        discontentPool.push(
-          { topic: `${title} Ad Interstitial Density`, opportunity: `Forced 30-second ad interstitials trigger high bounce rates after level 10. Replacing forced ads with rewarded video double-coins increases ad revenue by +18%.` },
-          { topic: `Difficulty Spike at Mid-Game Levels`, opportunity: `Players report artificial difficulty spikes forcing boosters. Smoothing the level progression curve prevents rage-quits.` },
-          { topic: `Offline Mode & Energy Timers`, opportunity: `High user request for full offline play without waiting on energy recharge timers.` }
-        );
-      } else if (cat.includes('STRATEGY') || cat.includes('SIMULATION') || cat.includes('ADVENTURE')) {
+      } else if (isStrategyOrRPG) {
         discontentPool.push(
           { topic: `${title} Pay-to-Win Progression Wall`, opportunity: `Free-to-play users encounter steep timer bottlenecks at higher castle/hero levels. Adding daily quest reward passes retains F2P players.` },
           { topic: `Inventory & Resource Management Clutter`, opportunity: `UI clutter makes managing gear/resources tedious on mobile screens. Auto-merge and 1-tap equip features improve session length.` },
@@ -300,7 +317,7 @@ export async function GET(request) {
       return discontentPool.slice(0, 3);
     }
 
-    const discontentRadar = generateDiscontentRadar(game.title, game.category?.name, numScore, numInstalls);
+    const discontentRadar = generateDiscontentRadar(game.title, game.category?.name, game.description, numScore, numInstalls);
 
     // Map properties for UI
     const payload = {
