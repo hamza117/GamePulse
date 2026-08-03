@@ -862,8 +862,13 @@ export default function ASOAuditPage() {
                           {auditData.newAsoCopy.proposedTitle.text}
                         </div>
                         {auditData.newAsoCopy.proposedTitle.altText && (
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 4 }}>
+                            <strong>Alt Variant #1:</strong> {auditData.newAsoCopy.proposedTitle.altText}
+                          </div>
+                        )}
+                        {auditData.newAsoCopy.proposedTitle.altText2 && (
                           <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
-                            <strong>Alt Variant:</strong> {auditData.newAsoCopy.proposedTitle.altText}
+                            <strong>Alt Variant #2:</strong> {auditData.newAsoCopy.proposedTitle.altText2}
                           </div>
                         )}
                         <div style={{ fontSize: '0.8rem', color: '#10b981' }}>
@@ -893,8 +898,13 @@ export default function ASOAuditPage() {
                           {auditData.newAsoCopy.proposedShortDescription.text}
                         </div>
                         {auditData.newAsoCopy.proposedShortDescription.altText && (
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 4 }}>
+                            <strong>Alt Variant #1 (Feature Hook):</strong> {auditData.newAsoCopy.proposedShortDescription.altText}
+                          </div>
+                        )}
+                        {auditData.newAsoCopy.proposedShortDescription.altText2 && (
                           <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
-                            <strong>Alt Variant:</strong> {auditData.newAsoCopy.proposedShortDescription.altText}
+                            <strong>Alt Variant #2 (Social Proof Hook):</strong> {auditData.newAsoCopy.proposedShortDescription.altText2}
                           </div>
                         )}
                         <div style={{ fontSize: '0.8rem', color: '#10b981' }}>

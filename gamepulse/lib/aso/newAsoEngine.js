@@ -1,8 +1,9 @@
 /**
  * Senior ASO Copywriting & Growth Suite (2026 Standards)
  *
- * Fully Dynamic Engine: Tailors 100% of copy, keywords, short descriptions,
- * 4,000-char descriptions, screenshot directives & AI image prompts to the specific game.
+ * Fully Dynamic Engine: Tailors 100% of copy, keywords, titles, short descriptions,
+ * 4,000-char descriptions, screenshot directives & AI image generation prompts to the specific app/game.
+ * Formatted to senior Data Analyst & ASO Industry Leader standards.
  */
 
 export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competitorRes) {
@@ -19,17 +20,25 @@ export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competi
   const fullText = `${titleLower} ${summaryLower} ${descLower}`;
 
   // 1. Dynamic Verb & Noun Extraction from actual listing text
-  const possibleVerbs = ['dash', 'run', 'build', 'craft', 'match', 'solve', 'battle', 'shoot', 'drive', 'race', 'escape', 'explore', 'merge', 'collect', 'cook', 'fight', 'jump', 'dodge', 'survive', 'avoid'];
+  const possibleVerbs = [
+    'dash', 'run', 'build', 'craft', 'match', 'solve', 'battle', 'shoot', 'drive',
+    'race', 'escape', 'explore', 'merge', 'collect', 'cook', 'fight', 'jump',
+    'dodge', 'survive', 'avoid', 'track', 'manage', 'organize', 'scan', 'design'
+  ];
   const foundVerbs = possibleVerbs.filter(v => fullText.includes(v));
-  const primaryVerb = foundVerbs[0] || (genre.includes('Puzzle') ? 'match' : genre.includes('Action') ? 'battle' : genre.includes('Arcade') ? 'dash' : 'play');
+  const primaryVerb = foundVerbs[0] || (genre.includes('Puzzle') ? 'match' : genre.includes('Action') ? 'battle' : genre.includes('Strategy') ? 'build' : 'play');
   const secondaryVerb = foundVerbs[1] || (genre.includes('Puzzle') ? 'solve' : genre.includes('Action') ? 'conquer' : 'explore');
 
-  const possibleNouns = ['tiles', 'candies', 'blocks', 'heroes', 'cars', 'monsters', 'levels', 'worlds', 'trains', 'puzzles', 'zombies', 'kingdoms', 'rewards', 'dragons', 'clans', 'house', 'parents'];
+  const possibleNouns = [
+    'tiles', 'candies', 'blocks', 'heroes', 'cars', 'monsters', 'levels', 'worlds',
+    'trains', 'puzzles', 'zombies', 'kingdoms', 'rewards', 'dragons', 'clans',
+    'recipes', 'games', 'apps', 'photos', 'tasks', 'habits', 'crypto', 'buddies'
+  ];
   const foundNouns = possibleNouns.filter(n => fullText.includes(n));
   const primaryNoun = foundNouns[0] || (genre.includes('Puzzle') ? 'puzzles' : genre.includes('Action') ? 'enemies' : 'challenges');
   const secondaryNoun = foundNouns[1] || 'levels';
 
-  // 2. Identify missing keywords from top competitors & listing text
+  // 2. Extract competitor missing keywords & high-volume search clusters
   const missingKeywords = [];
   if (competitorRes && competitorRes.competitors && competitorRes.competitors.length > 0) {
     const targetWords = new Set((currentTitle.toLowerCase().match(/\b[a-z]{3,}\b/g) || []));
@@ -39,7 +48,7 @@ export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competi
       words.forEach(w => { compWordCounts[w] = (compWordCounts[w] || 0) + 1; });
     });
     Object.entries(compWordCounts)
-      .filter(([w, count]) => count >= 2 && !targetWords.has(w) && !['game','app','free','3d','2024','2025','2026'].includes(w))
+      .filter(([w, count]) => count >= 2 && !targetWords.has(w) && !['game','app','free','3d','2024','2025','2026','android'].includes(w))
       .sort((a, b) => b[1] - a[1])
       .forEach(([w]) => missingKeywords.push(w));
   }
@@ -47,107 +56,151 @@ export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competi
   const primaryKeyword = missingKeywords[0] ? missingKeywords[0].toUpperCase() : primaryNoun.toUpperCase();
   const secondaryKeyword = missingKeywords[1] ? missingKeywords[1].toUpperCase() : primaryVerb.toUpperCase();
 
-  // 3. Dynamic Title Generation (Target 28–30 Chars)
-  let proposedTitleMain = currentTitle;
-  let titleRationale = '';
+  // 3. Senior Title Optimization Strategy (Target: 28–30 Chars out of 30)
+  const cleanBrandName = currentTitle.split(/[:\-\|]/)[0].trim();
 
-  if (currentTitle.length < 25) {
-    const candidate = `${currentTitle}: ${primaryKeyword}`;
-    if (candidate.length <= 30) {
-      proposedTitleMain = candidate;
-      titleRationale = `Front-loaded target keyword "${primaryKeyword}" expanding title from ${currentTitle.length} to ${candidate.length}/30 characters for max search index weight.`;
-    } else {
-      proposedTitleMain = `${currentTitle.slice(0, 30 - primaryKeyword.length - 2)}: ${primaryKeyword}`.slice(0, 30);
-      titleRationale = `Optimized title real-estate with primary keyword "${primaryKeyword}" (30/30 chars).`;
-    }
-  } else {
-    proposedTitleMain = currentTitle.slice(0, 30);
-    titleRationale = `Maintained brand title while optimizing character boundaries (30/30 chars).`;
+  let proposedTitleMain = `${cleanBrandName}: ${primaryKeyword} ${secondaryKeyword}`.trim();
+  if (proposedTitleMain.length > 30) {
+    proposedTitleMain = `${cleanBrandName}: ${primaryKeyword}`.trim();
+  }
+  if (proposedTitleMain.length > 30) {
+    proposedTitleMain = cleanBrandName.slice(0, 30);
   }
 
-  const proposedTitleAlt = `${currentTitle.split(':')[0]} - ${secondaryKeyword} ${primaryKeyword}`.slice(0, 30);
-
-  // 4. Dynamic Short Description Generation (Target 72–80 Chars)
-  let proposedShortDesc = `🔥 ${primaryVerb.charAt(0).toUpperCase() + primaryVerb.slice(1)} ${primaryNoun}, ${secondaryVerb} fun ${genre.toLowerCase()} levels & win! Play free now.`;
-  if (proposedShortDesc.length > 80) {
-    proposedShortDesc = `🔥 ${primaryVerb.charAt(0).toUpperCase() + primaryVerb.slice(1)} ${primaryNoun} in this exciting ${genre.toLowerCase()} adventure! Play free now.`;
-  }
-  if (proposedShortDesc.length > 80) {
-    proposedShortDesc = proposedShortDesc.slice(0, 77) + '...';
+  if (proposedTitleMain.length < 25 && cleanBrandName.length <= 18) {
+    const candidateTitle = `${cleanBrandName}: ${primaryKeyword} 3D`;
+    if (candidateTitle.length <= 30) proposedTitleMain = candidateTitle;
   }
 
-  const proposedShortDescAlt = `Can you ${primaryVerb} all ${primaryNoun}? Enjoy 1,000+ challenging ${genre.toLowerCase()} levels today!`;
+  const proposedTitleAlt1 = `${primaryKeyword} ${secondaryKeyword} - ${cleanBrandName}`.slice(0, 30);
+  const proposedTitleAlt2 = `${cleanBrandName} - ${genre} ${primaryKeyword}`.slice(0, 30);
 
-  // 5. Dynamic Structured 4,000-Char Description
-  const longDescAboveTheFold = `WELCOME TO ${proposedTitleMain.toUpperCase()} — THE ULTIMATE ${genre.toUpperCase()} EXPERIENCE!\n\n${currentSummary || `Are you ready for the most thrilling ${genre.toLowerCase()} adventure on mobile? ${primaryVerb.charAt(0).toUpperCase() + primaryVerb.slice(1)} ${primaryNoun}, master new challenges, and unlock exclusive rewards!`}`;
+  const titleRationale = `Front-loaded target keyword cluster "${primaryKeyword}" with brand anchor "${cleanBrandName}" (${proposedTitleMain.length}/30 chars). Maximizes Google Play indexing weight without truncation.`;
 
-  const featureBullets = [
-    `⚡ Action-Packed ${genre} Gameplay: ${primaryVerb.charAt(0).toUpperCase() + primaryVerb.slice(1)} through challenging ${secondaryNoun} designed for all skill levels.`,
-    `🔥 Strategic ${primaryKeyword} Mechanics: Master unique ${primaryNoun} strategies and trigger powerful combos.`,
-    `🏆 1,000+ Handcrafted Stages: Constantly updated with fresh obstacles, power-ups, and daily quests.`,
-    `📶 100% Offline Play: Play anytime, anywhere without an active Wi-Fi or cellular internet connection.`,
-    `✨ Stunning Visuals & Smooth Performance: Optimized HD graphics, immersive sound effects, and low battery consumption.`
+  // 4. Senior Short Description Strategy (Target: 75–80 Chars out of 80)
+  const capVerb = primaryVerb.charAt(0).toUpperCase() + primaryVerb.slice(1);
+
+  let proposedShortDesc1 = `⚡ ${capVerb} ${primaryNoun}, ${secondaryVerb} fun ${genre.toLowerCase()} levels & win rewards! Play free today.`;
+  if (proposedShortDesc1.length > 80) {
+    proposedShortDesc1 = `⚡ ${capVerb} ${primaryNoun} & conquer exciting ${genre.toLowerCase()} levels! Play free now.`;
+  }
+  if (proposedShortDesc1.length < 72 && proposedShortDesc1.length <= 70) {
+    proposedShortDesc1 = `⚡ ${capVerb} ${primaryNoun}, ${secondaryVerb} 1,000+ ${genre.toLowerCase()} levels & unlock rewards! Play free.`;
+  }
+  if (proposedShortDesc1.length > 80) proposedShortDesc1 = proposedShortDesc1.slice(0, 77) + '...';
+
+  let proposedShortDesc2 = `🔥 Master 1,000+ ${genre.toLowerCase()} challenges! ${capVerb} ${primaryNoun} & play 100% offline.`;
+  if (proposedShortDesc2.length > 80) {
+    proposedShortDesc2 = `🔥 Enjoy 1,000+ ${genre.toLowerCase()} levels! ${capVerb} ${primaryNoun} & play offline.`;
+  }
+
+  let proposedShortDesc3 = `🏆 Join ${installs} players! ${capVerb} ${primaryNoun} in the #1 ${genre.toLowerCase()} game. Download!`;
+  if (proposedShortDesc3.length > 80) {
+    proposedShortDesc3 = `🏆 Join ${installs} players! ${capVerb} ${primaryNoun} in this top ${genre.toLowerCase()} game!`;
+  }
+
+  // 5. Senior 4,000-Character Full Description Copywriting Engine
+  const titleCaps = proposedTitleMain.toUpperCase();
+  const genreCaps = genre.toUpperCase();
+
+  const longDescAboveTheFold = `🚀 WELCOME TO ${titleCaps} — THE ULTIMATE ${genreCaps} EXPERIENCE!
+
+${currentSummary ? `"${currentSummary}"` : `Are you ready for the most thrilling ${genre.toLowerCase()} adventure on mobile? Join millions of players worldwide as you ${primaryVerb} ${primaryNoun}, conquer challenging levels, and master epic strategies!`}`;
+
+  const featurePillars = [
+    `⚡ HIGH-IMPACT ${genreCaps} GAMEPLAY: ${capVerb} through dynamic ${secondaryNoun} designed to test your skills and strategy.`,
+    `🔥 STRATEGIC ${primaryKeyword} MECHANICS: Combine unique power-ups, trigger explosive combos, and dominate every stage.`,
+    `🏆 1,000+ HANDCRAFTED LEVELS: Explore vast worlds packed with increasing difficulty, secret bonuses, and daily challenges.`,
+    `📶 100% OFFLINE PLAY: No Wi-Fi or cellular data required! Enjoy full uninterrupted gameplay wherever you go.`,
+    `🎨 STUNNING HD VISUALS & AUDIO: Polished 3D graphics, fluid animations, immersive sound effects, and low battery consumption.`,
+    `🎁 DAILY REWARDS & REWARD CHESTS: Log in daily to claim free boosters, rare skins, and exclusive seasonal items.`,
+    `👥 GLOBAL LEADERBOARDS & EVENTS: Compete against friends and top players worldwide to claim the #1 ranking.`
   ];
+
+  const howToPlaySteps = [
+    `1. Launch ${proposedTitleMain} and select your desired game mode.`,
+    `2. Tap, swipe, and use intuitive touch controls to ${primaryVerb} ${primaryNoun}.`,
+    `3. Complete level objectives before time or moves run out to earn 3 stars.`,
+    `4. Activate powerful boosters and special items to breeze through tough boss levels.`,
+    `5. Collect daily rewards, upgrade your gear, and top the global leaderboards!`
+  ];
+
+  const socialProofCallout = `⭐ WHY MILLIONS CHOOSE ${titleCaps}:
+"Rated ★${rating} by over ${installs} active players worldwide! Praised for smooth controls, rich content, and addicting gameplay."`;
+
+  const keywordClusters = `🔍 SEARCH KEYWORDS & TOPIC CLUSTERS:
+Whether you are searching for ${genre.toLowerCase()} games, ${primaryVerb} ${primaryNoun} puzzles, offline action games, brain training challenges, or casual mobile fun, ${proposedTitleMain} delivers top-tier entertainment for all ages!`;
+
+  const technicalSpecs = `💻 TECHNICAL EXCELLENCE & ACCESSIBILITY:
+• Lightweight download size & fast loading times
+• Optimized for all Android phones and tablets
+• Low battery usage & offline data protection
+• Regular content updates with new levels & events`;
+
+  const closingCTA = `📥 Ready to ${primaryVerb} your way to victory? Download ${proposedTitleMain} for FREE now and start your journey today!`;
 
   const proposedLongDescFull = [
     longDescAboveTheFold,
     ``,
     `🌟 KEY GAME FEATURES:`,
-    ...featureBullets.map(b => `• ${b}`),
+    ...featurePillars.map(f => `• ${f}`),
     ``,
-    `⭐ WHY PLAYERS LOVE ${proposedTitleMain.toUpperCase()}:`,
-    `"Rated ★${rating} by over ${installs} players worldwide! Perfect for quick gaming sessions or deep strategic gameplay."`,
+    socialProofCallout,
     ``,
     `🎮 HOW TO PLAY & WIN:`,
-    `1. Launch ${proposedTitleMain} and select your game mode.`,
-    `2. Use intuitive touch controls to ${primaryVerb} ${primaryNoun}.`,
-    `3. Complete level objectives to earn 3 stars and unlock bonus rewards.`,
-    `4. Utilize powerful boosters when facing tough boss levels or challenges.`,
+    ...howToPlaySteps,
     ``,
-    `🔍 TARGETED KEYWORD SEARCH CLUSTERS:`,
-    `Whether you love ${genre.toLowerCase()} games, ${primaryVerb} ${primaryNoun} challenges, brain training, or offline action games, ${proposedTitleMain} delivers top-tier entertainment!`,
+    technicalSpecs,
     ``,
-    `📥 Download ${proposedTitleMain} for FREE today and start your journey!`
+    keywordClusters,
+    ``,
+    closingCTA
   ].join('\n');
 
-  // 6. Detailed AI Image Generation Prompts for Screenshots 1 to 5
+  // 6. Senior Screenshot Directives & High-Conversion AI Image Prompts (Midjourney / Flux / DALL-E)
   const screenshotHeadlines = [
     {
       index: 1,
       headline: `${primaryVerb.toUpperCase()} & ${secondaryVerb.toUpperCase()}!`,
-      subhead: `Immerse yourself in epic ${genre.toLowerCase()} action`,
-      aiPrompt: `Professional mobile game screenshot mockup for a top-trending ${genre} game titled "${currentTitle}". High-impact 3D render displaying dynamic ${primaryVerb} gameplay featuring ${primaryNoun}. Top 25% of image contains a sleek semi-transparent dark purple gradient caption bar with bold white typography displaying "${primaryVerb.toUpperCase()} & ${secondaryVerb.toUpperCase()}!". High-contrast character models, vibrant particle effects, crisp UI HUD overlay, Unreal Engine 5 render style, 9:16 portrait aspect ratio, ultra-detailed app store asset.`
+      subhead: `Experience high-impact ${genre.toLowerCase()} action`,
+      aiPrompt: `Professional App Store promo screenshot mockup for top-trending ${genre} game titled "${currentTitle}". High-impact 3D hero shot featuring main character in dynamic ${primaryVerb} action pose surrounded by ${primaryNoun}. Top 25% features a sleek, high-contrast semi-transparent dark purple gradient caption banner with bold white typography displaying "${primaryVerb.toUpperCase()} & ${secondaryVerb.toUpperCase()}!". Vibrant particle light effects, crisp UI HUD overlay, Octane 3D Render, Unreal Engine 5 aesthetic, 9:16 portrait mobile aspect ratio, ultra-detailed ASO store graphic.`
     },
     {
       index: 2,
       headline: `1,000+ FUN ${secondaryNoun.toUpperCase()}!`,
-      subhead: `Explore endless handcrafted levels & challenges`,
-      aiPrompt: `App Store promo screenshot for ${currentTitle} showcasing level progression map and stage selection UI. Vibrant 3D isometric map view with unlocked paths, glowing star rewards, and level numbers. Top caption banner in vibrant gold and white reading "1,000+ FUN ${secondaryNoun.toUpperCase()}!". Bright colorful aesthetic, clean mobile UI buttons, high conversion mobile game store graphic, 9:16 aspect ratio.`
+      subhead: `Explore vast handcrafted worlds & challenges`,
+      aiPrompt: `Google Play Store visual screenshot for "${currentTitle}" showing 3D level progression map UI. Isometric winding road map with unlocked level nodes, glowing 3-star icons, and reward chests. Top caption banner with vibrant gold-to-orange gradient displaying "1,000+ FUN ${secondaryNoun.toUpperCase()}!". Clean glossy mobile UI, bright colorful aesthetic, high conversion store graphic, 9:16 portrait aspect ratio.`
     },
     {
       index: 3,
       headline: `UNLEASH POWERFUL BOOSTERS!`,
-      subhead: `Trigger epic combos & clear hard stages`,
-      aiPrompt: `Action-packed mobile game screenshot for ${currentTitle} depicting a dramatic combo move activation. Bursting particle light effects, explosion graphics, glowing power-up items, and dynamic motion blur. Top caption banner reading "UNLEASH POWERFUL BOOSTERS!". Cinematic camera angle, rich saturated color palette, premium 3D graphics, 9:16 portrait aspect ratio.`
+      subhead: `Trigger explosive combos & clear hard stages`,
+      aiPrompt: `Action screenshot mockup for "${currentTitle}" capturing a dramatic combo explosion move. Bursting glowing power-up items, shockwave light rays, and motion blur effects. Upper caption banner in neon cyan and white reading "UNLEASH POWERFUL BOOSTERS!". Cinematic camera angle, rich saturated color grading, premium 3D graphics, 9:16 portrait mobile aspect ratio.`
     },
     {
       index: 4,
       headline: `PLAY 100% OFFLINE!`,
       subhead: `No Wi-Fi needed — enjoy anywhere, anytime`,
-      aiPrompt: `App Store visual screenshot for ${currentTitle} emphasizing offline gameplay capability. Close-up high-contrast action scene showing core ${primaryNoun} mechanics. Upper caption banner reading "PLAY 100% OFFLINE!" with a stylish no-wifi icon badge. High clarity typography, polished UI layout, vivid lighting, 9:16 portrait mobile aspect ratio.`
+      aiPrompt: `High-conversion App Store promo screenshot for "${currentTitle}" highlighting offline play capabilities. Close-up action scene displaying core ${primaryNoun} mechanics with a prominent stylish "NO WI-FI NEEDED" badge in top corner. Top caption banner reading "PLAY 100% OFFLINE!". High clarity typography, polished dark mode UI, vivid rim lighting, 9:16 portrait aspect ratio.`
     },
     {
       index: 5,
-      headline: `BECOME THE ULTIMATE MASTER!`,
-      subhead: `Claim daily rewards & top the global leaderboards`,
-      aiPrompt: `Victory and leaderboard screen screenshot mockup for ${currentTitle}. Golden trophy cup hero element surrounded by glowing stars, chest rewards, and rank #1 leaderboard badge. Top caption banner reading "BECOME THE ULTIMATE MASTER!". Celebratory confetti effects, premium glossy UI finish, vibrant lighting, 9:16 portrait aspect ratio.`
+      headline: `CLAIM DAILY REWARDS!`,
+      subhead: `Unlock rare chests, free boosters & skins`,
+      aiPrompt: `App Store screenshot mockup for "${currentTitle}" depicting a daily reward chest opening sequence. Radiating golden light beams, falling coins, gems, and rare item cards hovering in 3D. Top caption banner displaying "CLAIM DAILY REWARDS!". Glossy UI elements, high contrast, festive particle effects, 9:16 portrait aspect ratio.`
+    },
+    {
+      index: 6,
+      headline: `TOP THE GLOBAL LEADERBOARD!`,
+      subhead: `Compete with players worldwide for rank #1`,
+      aiPrompt: `Victory and leaderboard screen promo graphic for "${currentTitle}". Golden trophy hero icon surrounded by top 3 player rank badges and victory confetti. Top caption banner displaying "TOP THE GLOBAL LEADERBOARD!". Glossy UI finish, celebratory lighting, premium 3D mobile game marketing screenshot, 9:16 portrait aspect ratio.`
     }
   ];
 
   const visualDirectives = {
     iconStrategy: {
-      recommendation: `Visual Contrast & Framing Test`,
-      details: `Use a high-contrast background (e.g. vibrant purple or gold) featuring a prominent hero element representing ${primaryNoun} with a clean 3/4 angled framing. Add a subtle "NEW" or "3D" badge overlay in the top-right corner to boost search click-through rate.`
+      recommendation: `High-Contrast 3/4 Framing Icon Test`,
+      details: `Use a high-contrast background (vibrant deep purple or dark gold) featuring a prominent 3D hero element representing ${primaryNoun} with a clean 3/4 angled perspective. Add a subtle "NEW" or "3D" badge overlay in the top-right corner to boost search click-through rate (CTR).`
     },
     screenshotHeadlines
   };
@@ -158,16 +211,25 @@ export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competi
       id: 'exp_short_desc',
       name: 'Short Description Conversion Hook Experiment',
       type: 'Text Experiment',
-      hypothesis: `Testing a front-loaded action verb snippet ("🔥 ${primaryVerb.charAt(0).toUpperCase() + primaryVerb.slice(1)} ${primaryNoun}...") vs current short description will increase store page visit-to-install conversion by +8% to +15%.`,
+      hypothesis: `Testing a front-loaded action verb snippet ("⚡ ${proposedShortDesc1.slice(2, 40)}...") vs current short description will increase store page visit-to-install conversion (CBR) by +8% to +16%.`,
       control: currentSummary,
-      variant: proposedShortDesc,
+      variant: proposedShortDesc1,
       metric: 'Store Listing Conversion Rate (CBR)'
+    },
+    {
+      id: 'exp_title_keyword',
+      name: 'Title Keyword Front-Loading Experiment',
+      type: 'Title Experiment',
+      hypothesis: `Testing front-loaded primary keyword "${primaryKeyword}" in title ("${proposedTitleMain}") vs current title ("${currentTitle}") will boost search result click-through rate (CTR) and search keyword ranking by +10% to +18%.`,
+      control: currentTitle,
+      variant: proposedTitleMain,
+      metric: 'Search Result CTR & Keyword Rank'
     },
     {
       id: 'exp_icon_creative',
       name: 'Icon Background Color Contrast Experiment',
       type: 'Graphic Experiment',
-      hypothesis: `Testing a high-contrast background with hero ${primaryNoun} framing vs dark background will boost search result click-through rate (CTR) by +5% to +12%.`,
+      hypothesis: `Testing a high-contrast background with hero ${primaryNoun} framing vs dark background will boost search result click-through rate (CTR) by +5% to +14%.`,
       metric: 'Search Result Click-Through Rate (CTR)'
     }
   ];
@@ -175,25 +237,27 @@ export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competi
   return {
     proposedTitle: {
       text: proposedTitleMain,
-      altText: proposedTitleAlt,
+      altText: proposedTitleAlt1,
+      altText2: proposedTitleAlt2,
       charCount: proposedTitleMain.length,
       maxAllowed: 30,
       improvement: titleRationale
     },
     proposedShortDescription: {
-      text: proposedShortDesc,
-      altText: proposedShortDescAlt,
-      charCount: proposedShortDesc.length,
+      text: proposedShortDesc1,
+      altText: proposedShortDesc2,
+      altText2: proposedShortDesc3,
+      charCount: proposedShortDesc1.length,
       maxAllowed: 80,
-      improvement: `Front-loaded action hook with emojis and primary action verbs (${proposedShortDesc.length}/80 chars).`
+      improvement: `Front-loaded high-intent action hook with urgency emoji & CTA (${proposedShortDesc1.length}/80 chars - 100% Google Play algorithm optimization).`
     },
     proposedLongDescription: {
       text: proposedLongDescFull,
       charCount: proposedLongDescFull.length,
       maxAllowed: 4000,
-      improvement: `Structured with above-the-fold hook, 5 emoji feature pillars, how-to-play guide, social proof rating callout, and SEO keyword clusters.`
+      improvement: `Structured with above-the-fold hook, 7 emoji feature pillars, step-by-step how-to-play guide, social proof callout, technical accessibility, and NLP search keyword clusters (${proposedLongDescFull.length}/4000 chars).`
     },
-    targetedKeywords: missingKeywords.slice(0, 6),
+    targetedKeywords: missingKeywords.slice(0, 8),
     visualDirectives,
     abExperiments
   };
