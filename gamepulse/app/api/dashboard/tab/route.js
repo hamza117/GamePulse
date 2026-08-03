@@ -32,9 +32,11 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Trigger background release scraping if dailyRadar tab requested
+    // Trigger background release scraping asynchronously without blocking response
     if (tab === 'dailyRadar' || tab === 'newestGames') {
-      scrapeAndIngestNewReleases().catch(() => {});
+      setTimeout(() => {
+        scrapeAndIngestNewReleases().catch(() => {});
+      }, 0);
     }
 
     // Cache key — bump version to V30 to bust old cached results
@@ -331,32 +333,27 @@ export async function GET(request) {
 
     // popularCategories removed — no genre/category filtering
 
-    // 4. On-demand sync for main page items with old 10000 seed placeholders
-    for (let i = 0; i < Math.min(items.length, 30); i++) {
-      const item = items[i];
-      if (!item.installs || Number(item.installs) === 10000) {
-        try {
-          const liveApp = await gplay.app({ appId: item.appId });
-          if (liveApp) {
-            const liveInstalls = safeNumber(liveApp.minInstalls || liveApp.maxInstalls, 0);
-            item.installs = BigInt(liveInstalls);
-            item.score = liveApp.score || item.score;
-            if (liveApp.released) {
-              const parsedRel = new Date(liveApp.released);
-              if (!isNaN(parsedRel.getTime())) item.releasedAt = parsedRel;
+    // 4. On-demand sync processed in non-blocking background queue
+    setTimeout(() => {
+      for (let i = 0; i < Math.min(items.length, 10); i++) {
+        const item = items[i];
+        if (!item.installs || Number(item.installs) === 10000) {
+          gplay.app({ appId: item.appId }).then(liveApp => {
+            if (liveApp) {
+              const liveInstalls = safeNumber(liveApp.minInstalls || liveApp.maxInstalls, 0);
+              prisma.game.update({
+                where: { id: item.id },
+                data: {
+                  installs: BigInt(liveInstalls),
+                  score: liveApp.score || undefined,
+                  releasedAt: liveApp.released ? new Date(liveApp.released) : undefined
+                }
+              }).catch(() => {});
             }
-            prisma.game.update({
-              where: { id: item.id },
-              data: {
-                installs: BigInt(liveInstalls),
-                score: liveApp.score || undefined,
-                releasedAt: item.releasedAt || undefined
-              }
-            }).catch(() => {});
-          }
-        } catch (e) {}
+          }).catch(() => {});
+        }
       }
-    }
+    }, 0);
 
     // 5. Attach Hybrid Monetization Engine (IAA + IAP dual stream) & Intelligence Metrics
     function computeMetrics(g) {
