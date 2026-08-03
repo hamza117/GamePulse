@@ -21,9 +21,9 @@ export async function GET(request) {
   try {
     await ensureDatabaseSeeded(prisma);
     const { searchParams } = new URL(request.url);
-    const mode = searchParams.get('mode') || 'all';
+    const mode = searchParams.get('mode') || 'games';
 
-    const cacheKey = `api:dashboard:data_V2:${mode}`;
+    const cacheKey = `api:dashboard:data_V5:${mode}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData) {
