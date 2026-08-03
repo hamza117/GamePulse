@@ -382,15 +382,8 @@
 
 /* Bento Grid */
 .bentoLayout {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 32px;
-}
-
-@media (min-width: 1024px) {
-  .bentoLayout {
-    grid-template-columns: 1fr 300px;
-  }
+  display: block;
+  width: 100%;
 }
 
 /* Content Header (Range Filter) */

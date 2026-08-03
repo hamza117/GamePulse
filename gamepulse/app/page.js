@@ -402,53 +402,6 @@ function DashboardContent() {
             )}
 
           </div>
-
-          {/* Right Sidebar Column */}
-          <aside className={styles.sidebarColumn}>
-            
-            {data?.topDevelopers && (
-              <section className={styles.sidebarSection}>
-                <h2 className={styles.sidebarTitle}>
-                  <UserCircle2 color="var(--accent-cyan)" size={20} />
-                  Top Developers
-                </h2>
-                <div>
-                  {data.topDevelopers.map((dev, i) => (
-                    <Link href={`/developer/${dev.id}`} key={dev.id}>
-                      <div className={styles.listRow}>
-                        <span className={styles.listRank}>{i + 1}</span>
-                        <span className={styles.listName}>{dev.name}</span>
-                        <span className={`${styles.listStat} ${styles.statBlue}`}>{dev._count.games} Games</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {data?.topPublishers && (
-              <section className={styles.sidebarSection}>
-                <h2 className={styles.sidebarTitle}>
-                  <Building2 color="var(--accent-fuchsia)" size={20} />
-                  Top Publishers
-                </h2>
-                <div>
-                  {data.topPublishers.map((pub, i) => (
-                    <Link href={`/publisher/${encodeURIComponent(pub.name)}`} key={pub.id}>
-                      <div className={styles.listRow}>
-                        <span className={styles.listRank}>{i + 1}</span>
-                        <span className={styles.listName}>{pub.name}</span>
-                        <span className={`${styles.listStat} ${styles.statPurple}`}>{pub._count.games} Titles</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-
-
-
-          </aside>
         </div>
       </main>
     </div>
