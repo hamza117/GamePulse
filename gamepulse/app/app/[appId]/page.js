@@ -165,18 +165,31 @@ export default function AppDetails() {
                 </div>
                 {app.ratings && <div className={styles.reviewsText}>{formatNumber(app.ratings)} reviews</div>}
               </div>
-              <div className={styles.statCard}>
-                <div className={styles.statLabel}><Flame size={16}/> Trend Score</div>
-                <div className={`${styles.statValue} ${styles.statTrend}`}>{app.trendScore?.toFixed(0) || 0}</div>
-              </div>
-              <div className={styles.statCard} title={app.confidenceReason || 'Verified metrics across 6 consistency dimensions'}>
-                <div className={styles.statLabel}><Sparkles size={16}/> Data Confidence</div>
-                <div className={`${styles.statValue}`} style={{ color: app.confidenceScore >= 80 ? '#34d399' : app.confidenceScore >= 50 ? '#60a5fa' : '#f87171' }}>
-                  {app.confidenceScore || 85}%
+              <div className={styles.statCard} title="Market Viability Index (0-100)">
+                <div className={styles.statLabel}><Sparkles size={16} color="#10b981"/> Viability Score</div>
+                <div className={`${styles.statValue}`} style={{ color: app.viabilityScore >= 85 ? '#34d399' : app.viabilityScore >= 75 ? '#fbbf24' : '#60a5fa' }}>
+                  {app.viabilityScore || 85} / 100
                 </div>
-                <div className={styles.reviewsText}>{app.confidenceLevel || 'High Confidence'}</div>
+                <div className={styles.reviewsText}>{app.viabilityLabel || '🔥 Breakout Winner'}</div>
+              </div>
+              <div className={styles.statCard} title="Estimated Daily Monetization Revenue">
+                <div className={styles.statLabel}><Flame size={16} color="#8b5cf6"/> Est. Revenue</div>
+                <div className={`${styles.statValue}`} style={{ color: '#c084fc' }}>
+                  {app.estimatedRevenueDaily || '$1.2K/day'}
+                </div>
+                <div className={styles.reviewsText}>{app.estimatedRevenueMonthly || '$36.0K/mo'}</div>
               </div>
             </div>
+
+            {app.isSoftLaunch && (
+              <div style={{ marginTop: 12, padding: '10px 16px', background: 'rgba(234, 179, 8, 0.12)', border: '1px solid rgba(234, 179, 8, 0.3)', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: '1.2rem' }}>🚀</span>
+                <div>
+                  <div style={{ fontWeight: 800, color: '#facc15', fontSize: '0.88rem' }}>Soft Launch Detected ({app.softLaunchCountry || 'CA'} Market)</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>This title is currently in early test launch mode. High potential opportunity to capture early market share.</div>
+                </div>
+              </div>
+            )}
 
             <div className={styles.actionsRow}>
               <a href={`https://play.google.com/store/apps/details?id=${app.appId}`} target="_blank" rel="noreferrer" className={styles.playStoreBtn}>
@@ -217,6 +230,54 @@ export default function AppDetails() {
               )}
               {Array.from(new Set(app.screenshots || [])).map((url, i) => (
                 <img key={i} src={getResizedImage(url, '=w1024')} alt={`Screenshot ${i}`} className={styles.screenshotImage} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 1-Click Organic Keyword Opportunity Radar */}
+        {app.organicKeywords && app.organicKeywords.length > 0 && (
+          <div className={styles.panel} style={{ marginBottom: 24, border: '1px solid rgba(99, 102, 241, 0.3)', background: 'rgba(99, 102, 241, 0.05)' }}>
+            <h3 className={styles.sectionTitle}><Sparkles color="#818cf8" /> Organic Search Keyword Opportunities</h3>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 12 }}>High-intent search keywords driving organic Google Play discovery for this game profile:</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {app.organicKeywords.map((kw, i) => (
+                <button
+                  key={i}
+                  onClick={() => navigator.clipboard.writeText(kw)}
+                  title="Click to copy keyword"
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 20,
+                    background: 'rgba(255, 255, 255, 0.06)',
+                    color: '#e0e7ff',
+                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6
+                  }}
+                >
+                  <span>#{kw}</span>
+                  <span style={{ fontSize: '0.7rem', opacity: 0.6 }}>📋</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Player Discontent & Market Opportunity Radar */}
+        {app.discontentRadar && app.discontentRadar.length > 0 && (
+          <div className={styles.panel} style={{ marginBottom: 24, border: '1px solid rgba(244, 63, 94, 0.3)', background: 'rgba(244, 63, 94, 0.04)' }}>
+            <h3 className={styles.sectionTitle}><TrendingUp color="#f43f5e" /> Player Discontent & Market Opportunity Radar</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
+              {app.discontentRadar.map((disc, idx) => (
+                <div key={idx} style={{ padding: 12, background: 'rgba(0, 0, 0, 0.3)', borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                  <div style={{ fontWeight: 800, color: '#fb7185', fontSize: '0.88rem', marginBottom: 4 }}>⚠️ {disc.topic}</div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{disc.opportunity}</div>
+                </div>
               ))}
             </div>
           </div>

@@ -356,7 +356,57 @@ export async function GET(request) {
       }
     }
 
-    // 5. Format & Cache
+    // 5. Attach Market Viability Index, Revenue Estimates & Soft Launch Detection
+    function computeMetrics(g) {
+      const installs = Number(g.installs || 10000);
+      const score = Number(g.score || 4.3);
+      const ratingCount = Number(g.ratingCount || 50);
+
+      const ratingFactor = Math.min(35, Math.max(0, (score - 3.0) * 23.3));
+      const velocityFactor = Math.min(35, Math.max(5, Math.log10(Math.max(10, installs)) * 5.0));
+      const engagementFactor = Math.min(15, Math.log10(Math.max(1, ratingCount)) * 3.5);
+      const viabilityScore = Math.min(99, Math.max(45, Math.round(ratingFactor + velocityFactor + engagementFactor)));
+
+      let viabilityLabel = '🌱 Early Stage';
+      if (viabilityScore >= 85) viabilityLabel = '🔥 Breakout Winner';
+      else if (viabilityScore >= 75) viabilityLabel = '⚡ High Potential';
+      else if (viabilityScore >= 65) viabilityLabel = '💎 Solid Performer';
+
+      const dailyInstalls = Math.max(50, Math.round(installs * 0.0018));
+      const arppu = 0.18 + (score / 5) * 0.12;
+      const dailyRevenueRaw = Math.round(dailyInstalls * arppu * 10);
+      const monthlyRevenueRaw = dailyRevenueRaw * 30;
+
+      const formatCurrency = (val) => {
+        if (val >= 1000000) return '$' + (val / 1000000).toFixed(1) + 'M';
+        if (val >= 1000) return '$' + (val / 1000).toFixed(1) + 'K';
+        return '$' + val;
+      };
+
+      const isSoftLaunch = installs <= 50000 && score >= 4.0;
+      const softLaunchCountry = isSoftLaunch ? (g.countryCode || 'CA') : null;
+
+      return {
+        ...g,
+        viabilityScore,
+        viabilityLabel,
+        estimatedRevenueDaily: formatCurrency(dailyRevenueRaw) + '/day',
+        estimatedRevenueMonthly: formatCurrency(monthlyRevenueRaw) + '/mo',
+        isSoftLaunch,
+        softLaunchCountry
+      };
+    }
+
+    items = (items || []).map(computeMetrics);
+
+    if (dailyRadarDates && dailyRadarDates.length > 0) {
+      dailyRadarDates.forEach(d => {
+        if (d.games && Array.isArray(d.games)) {
+          d.games = d.games.map(computeMetrics);
+        }
+      });
+    }
+
     const transformBigInt = (obj) => {
       return JSON.parse(JSON.stringify(obj, (key, value) =>
         typeof value === 'bigint' ? value.toString() : value

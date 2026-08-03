@@ -45,7 +45,31 @@ export default function AppCard({ app }) {
     <Link href={`/app/${encodeURIComponent(appId)}`}>
       <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', height: '100%', cursor: 'pointer', animation: 'fadeIn 0.5s ease forwards', position: 'relative' }}>
         
-        {app.isBreakout && (
+        {app.viabilityScore ? (
+          <div 
+            title={`Market Viability Index: ${app.viabilityScore}/100 — ${app.viabilityLabel}`}
+            style={{
+              position: 'absolute',
+              top: '12px',
+              left: '12px',
+              background: app.viabilityScore >= 85 ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : app.viabilityScore >= 75 ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+              color: '#ffffff',
+              padding: '3px 9px',
+              borderRadius: '6px',
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.4)',
+              zIndex: 2
+            }}
+          >
+            <Zap size={12} fill="#ffffff" />
+            <span>{app.viabilityLabel || '🔥 Breakout Winner'}</span>
+            <span style={{ opacity: 0.85, fontSize: '0.68rem' }}>({app.viabilityScore})</span>
+          </div>
+        ) : app.isBreakout ? (
           <div 
             title={app.breakoutReason || 'Breakout hit: High growth across downloads, reviews & rankings'}
             style={{
@@ -69,7 +93,7 @@ export default function AppCard({ app }) {
             <Zap size={12} fill="#ffffff" />
             BREAKOUT {app.breakoutScore ? `(${app.breakoutScore})` : ''}
           </div>
-        )}
+        ) : null}
 
         <button 
           onClick={toggleWatchlist}
