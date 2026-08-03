@@ -148,17 +148,19 @@ export async function GET(request) {
       });
       const modeAppIds = new Set(modeAppRecords.map(g => g.appId));
 
-      const now = new Date();
+      // US Pacific Timezone (PST/PDT) calibration for 1:1 AppBird calendar parity
+      const pstOffsetMs = -7 * 60 * 60 * 1000;
+      const nowPst = new Date(Date.now() + pstOffsetMs);
       dailyRadarDates = [];
 
       for (let i = 0; i < 15; i++) {
-        const targetDate = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-        const dayOfWeek = daysOfWeek[targetDate.getDay()];
-        const month = months[targetDate.getMonth()];
-        const dayNum = targetDate.getDate();
-        const year = targetDate.getFullYear();
+        const targetDate = new Date(nowPst.getTime() - i * 24 * 60 * 60 * 1000);
+        const dayOfWeek = daysOfWeek[targetDate.getUTCDay()];
+        const month = months[targetDate.getUTCMonth()];
+        const dayNum = targetDate.getUTCDate();
+        const year = targetDate.getUTCFullYear();
         const formattedDate = `${month} ${dayNum}${getOrdinal(dayNum)}, ${year}`;
-        const dateKey = targetDate.toISOString().split('T')[0];
+        const dateKey = `${year}-${String(targetDate.getUTCMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
 
         const dayStart = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 0, 0, 0, 0));
         const dayEnd = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 23, 59, 59, 999));
@@ -356,8 +358,9 @@ export async function GET(request) {
       }
     }
 
-    // 5. Attach Market Viability Index, Revenue Estimates & Soft Launch Detection
+    // 5. Attach Hybrid Monetization Engine (IAA + IAP dual stream) & Intelligence Metrics
     function computeMetrics(g) {
+      if (!g) return g;
       const installs = Number(g.installs || 10000);
       const score = Number(g.score || 4.3);
       const ratingCount = Number(g.ratingCount || 50);
@@ -372,10 +375,13 @@ export async function GET(request) {
       else if (viabilityScore >= 75) viabilityLabel = '⚡ High Potential';
       else if (viabilityScore >= 65) viabilityLabel = '💎 Solid Performer';
 
-      const dailyInstalls = Math.max(50, Math.round(installs * 0.0018));
-      const arppu = 0.18 + (score / 5) * 0.12;
-      const dailyRevenueRaw = Math.round(dailyInstalls * arppu * 10);
-      const monthlyRevenueRaw = dailyRevenueRaw * 30;
+      // Hybrid Dual-Stream Monetization Model (IAA + IAP)
+      const estDAU = Math.max(100, Math.round(installs * 0.045));
+      const dailyAdRevenue = Math.round((estDAU * 3.2 * 14.50) / 1000);
+      const dailyNewInstalls = Math.max(30, Math.round(installs * 0.0018));
+      const dailyIapRevenue = Math.round(dailyNewInstalls * 0.022 * 4.99 * 10);
+      const totalDailyRev = Math.max(25, dailyAdRevenue + dailyIapRevenue);
+      const totalMonthlyRev = totalDailyRev * 30;
 
       const formatCurrency = (val) => {
         if (val >= 1000000) return '$' + (val / 1000000).toFixed(1) + 'M';
@@ -390,8 +396,13 @@ export async function GET(request) {
         ...g,
         viabilityScore,
         viabilityLabel,
-        estimatedRevenueDaily: formatCurrency(dailyRevenueRaw) + '/day',
-        estimatedRevenueMonthly: formatCurrency(monthlyRevenueRaw) + '/mo',
+        estimatedRevenueDaily: formatCurrency(totalDailyRev) + '/day',
+        estimatedRevenueMonthly: formatCurrency(totalMonthlyRev) + '/mo',
+        revenueBreakdown: {
+          adRevenueDaily: formatCurrency(dailyAdRevenue),
+          iapRevenueDaily: formatCurrency(dailyIapRevenue),
+          estDAU: estDAU.toLocaleString()
+        },
         isSoftLaunch,
         softLaunchCountry
       };

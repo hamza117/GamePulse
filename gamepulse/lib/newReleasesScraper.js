@@ -16,9 +16,34 @@ export async function scrapeAndIngestNewReleases() {
     gplay.category.GAME_ARCADE,
     gplay.category.GAME_STRATEGY,
     gplay.category.GAME_ROLE_PLAYING,
+    gplay.category.GAME_SIMULATION,
+    gplay.category.GAME_SPORTS,
+    gplay.category.GAME_RACING,
+    gplay.category.GAME_CARD,
+    gplay.category.GAME_BOARD,
+    gplay.category.GAME_ADVENTURE,
+    gplay.category.GAME_EDUCATIONAL,
+    gplay.category.GAME_MUSIC,
+    gplay.category.GAME_TRIVIA,
     gplay.category.PRODUCTIVITY,
     gplay.category.TOOLS,
-    gplay.category.ENTERTAINMENT
+    gplay.category.ENTERTAINMENT,
+    gplay.category.SOCIAL,
+    gplay.category.FINANCE,
+    gplay.category.LIFESTYLE,
+    gplay.category.HEALTH_AND_FITNESS,
+    gplay.category.PHOTOGRAPHY,
+    gplay.category.SHOPPING,
+    gplay.category.COMMUNICATION,
+    gplay.category.BUSINESS,
+    gplay.category.EDUCATION,
+    gplay.category.NEWS_AND_MAGAZINES,
+    gplay.category.MUSIC_AND_AUDIO,
+    gplay.category.PERSONALIZATION,
+    gplay.category.BOOKS_AND_REFERENCE,
+    gplay.category.FOOD_AND_DRINK,
+    gplay.category.MEDICAL,
+    gplay.category.WEATHER
   ];
 
   const scrapedAppIds = new Set();
@@ -37,9 +62,10 @@ export async function scrapeAndIngestNewReleases() {
   }
 
   try {
-    const generalNewFree = await gplay.list({ collection: gplay.collection.NEW_FREE, num: 40 }).catch(() => []);
-    const generalNewPaid = await gplay.list({ collection: gplay.collection.NEW_PAID, num: 40 }).catch(() => []);
-    [...(generalNewFree || []), ...(generalNewPaid || [])].forEach(item => {
+    const generalNewFree = await gplay.list({ collection: gplay.collection.NEW_FREE, num: 50 }).catch(() => []);
+    const generalTopFree = await gplay.list({ collection: gplay.collection.TOP_FREE, num: 50 }).catch(() => []);
+    const generalNewPaid = await gplay.list({ collection: gplay.collection.NEW_PAID, num: 50 }).catch(() => []);
+    [...(generalNewFree || []), ...(generalTopFree || []), ...(generalNewPaid || [])].forEach(item => {
       if (item && item.appId) scrapedAppIds.add(item.appId);
     });
   } catch {}
