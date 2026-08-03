@@ -22,7 +22,6 @@ const toolLinks = [
   { id: 'market', label: 'Market Overview', href: '/market', icon: BarChart3, color: '#a0a0a0' },
   { id: 'rankings', label: 'Global Rankings', href: '/rankings', icon: Trophy, color: '#a0a0a0' },
   { id: 'compare', label: 'Compare Apps', href: '/compare', icon: GitCompare, color: '#a0a0a0' },
-  { id: 'aso', label: 'ASO Intelligence', href: '/aso', icon: Target, color: '#a0a0a0' },
   { id: 'asoAudit', label: 'AI ASO Audit', href: '/aso/audit', icon: Sparkles, color: '#a855f7' },
   { id: 'watchlist', label: 'My Watchlist', href: '/watchlist', icon: Bookmark, color: '#a0a0a0' },
 ];
