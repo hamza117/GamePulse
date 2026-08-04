@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Star, Download, Flame, ExternalLink, Sparkles, TrendingUp, Calendar, Tag } from 'lucide-react';
 import styles from './GameHoverCard.module.css';
 
-export default function GameHoverCard({ game, children, disabled = false }) {
+export default function GameHoverCard({ game, children, disabled = false, wrapperStyle }) {
   const [isVisible, setIsVisible] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [mounted, setMounted] = useState(false);
@@ -14,7 +14,6 @@ export default function GameHoverCard({ game, children, disabled = false }) {
   const enterTimerRef = useRef(null);
   const leaveTimerRef = useRef(null);
   const containerRef = useRef(null);
-  const cardRef = useRef(null);
 
   useEffect(() => {
     setMounted(true);
@@ -73,18 +72,25 @@ export default function GameHoverCard({ game, children, disabled = false }) {
 
   const formatInstalls = (val) => {
     if (!val) return '100K+';
+    if (typeof val === 'string' && (val.includes('+') || val.includes('M') || val.includes('K') || val.includes('B'))) {
+      return val;
+    }
     const n = Number(val);
+    if (isNaN(n)) return String(val);
     if (n >= 1000000000) return (n / 1000000000).toFixed(1) + 'B+';
     if (n >= 1000000) return (n / 1000000).toFixed(0) + 'M+';
     if (n >= 1000) return (n / 1000).toFixed(0) + 'K+';
     return n.toLocaleString();
   };
 
-  const ratingStr = typeof game.score === 'number' ? game.score.toFixed(1) : (game.score || '4.5');
+  const scoreNum = Number(game.score);
+  const ratingStr = !isNaN(scoreNum) && scoreNum > 0 ? scoreNum.toFixed(1) : '4.5';
   const installsStr = formatInstalls(game.installs);
-  const categoryName = game.category?.name || game.genre?.name || game.genre || 'Game';
-  const developerName = game.developerName || game.developer?.name || 'Top Developer';
-  const headerImg = game.headerImage || game.screenshots?.[0] || game.icon;
+  const categoryName = game.category?.name || game.genre?.name || (typeof game.genre === 'string' ? game.genre : 'Game');
+  const developerName = game.developerName || game.developer?.name || (typeof game.developer === 'string' ? game.developer : 'Top Developer');
+  const headerImg = game.headerImage || (Array.isArray(game.screenshots) ? game.screenshots[0] : null) || game.icon;
+
+  const targetAppId = game.appId || game.packageName || game.id || '';
 
   // Extract screenshot gallery (up to 3)
   const screenshotUrls = (() => {
@@ -102,7 +108,6 @@ export default function GameHoverCard({ game, children, disabled = false }) {
 
   const previewCardJSX = (
     <div
-      ref={cardRef}
       className={styles.previewCard}
       style={{ top: `${position.top}px`, left: `${position.left}px` }}
       onMouseEnter={() => clearTimeout(leaveTimerRef.current)}
@@ -147,7 +152,7 @@ export default function GameHoverCard({ game, children, disabled = false }) {
           <div className={styles.metricItem}>
             <span className={styles.metricLabel}>Momentum</span>
             <span className={`${styles.metricValue} ${styles.valAmber}`}>
-              {game.isBreakout ? '🔥 Breakout' : (game.trendScore ? `${Math.round(game.trendScore)} TS` : '⚡ Trending')}
+              {game.isBreakout ? '🔥 Breakout' : (game.trendScore ? `${Math.round(Number(game.trendScore) || 80)} TS` : '⚡ Trending')}
             </span>
           </div>
           <div className={styles.metricItem}>
@@ -181,10 +186,10 @@ export default function GameHoverCard({ game, children, disabled = false }) {
 
         {/* Quick Action Bar */}
         <div className={styles.actionRow}>
-          <Link href={`/app/${game.appId}`} className={styles.actionBtnPrimary}>
+          <Link href={`/app/${encodeURIComponent(targetAppId)}`} className={styles.actionBtnPrimary}>
             <TrendingUp size={14} /> Full Analytics
           </Link>
-          <Link href={`/aso/audit?appId=${game.appId}`} className={styles.actionBtnSecondary}>
+          <Link href={`/aso/audit?appId=${encodeURIComponent(targetAppId)}`} className={styles.actionBtnSecondary}>
             <Sparkles size={14} color="#c084fc" /> ASO Audit
           </Link>
         </div>
@@ -197,7 +202,7 @@ export default function GameHoverCard({ game, children, disabled = false }) {
       ref={containerRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      style={{ display: 'inline-block', width: '100%', height: '100%' }}
+      style={{ display: 'contents', ...wrapperStyle }}
     >
       {children}
       {mounted && isVisible && createPortal(previewCardJSX, document.body)}

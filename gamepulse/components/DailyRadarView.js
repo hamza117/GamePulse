@@ -142,9 +142,9 @@ export default function DailyRadarView({ datesData }) {
               const isHighlight = dIdx === 0 && gIdx === 5; // Visual flourish matching "Project Eva" highlight in SS
 
               return (
-                <GameHoverCard game={game} key={`${game.id || game.appId}-${gIdx}`}>
+                <GameHoverCard game={game} key={`${game.id || game.appId || gIdx}-${gIdx}`}>
                   <Link
-                    href={`/app/${encodeURIComponent(game.appId)}`}
+                    href={`/app/${encodeURIComponent(game.appId || game.id || '')}`}
                     className={`${styles.miniCard} ${isHighlight ? styles.miniCardActive : ''}`}
                   >
                     <div className={styles.thumbWrapper}>
