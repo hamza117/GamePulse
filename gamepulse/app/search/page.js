@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Search as SearchIcon, Filter, SlidersHorizontal, Loader2, ChevronRight, X, TrendingUp, User, Globe, Hash, Calendar } from 'lucide-react';
+import GameHoverCard from '@/components/GameHoverCard';
 import styles from './Search.module.css';
 
 function SearchContent() {
@@ -302,43 +303,45 @@ function SearchContent() {
             ) : results.length > 0 ? (
               <div className={styles.gamesGrid}>
                 {results.map((app) => (
-                  <Link href={`/app/${app.appId}`} key={app.id} className={styles.gameCardLink}>
-                    <div className={styles.gameCard}>
-                      <div className={styles.gameCardHeader}>
-                        <img src={app.icon} alt={app.title} className={styles.gameIcon} />
-                        <div className={styles.gameInfo}>
-                          <h4 className={styles.gameTitle} title={app.title}>{app.title}</h4>
-                          <p className={styles.gameDeveloper}>{app.developer}</p>
-                          <p className={styles.gamePublisher}>Pub: {app.publisher}</p>
+                  <GameHoverCard game={app} key={app.id}>
+                    <Link href={`/app/${app.appId}`} className={styles.gameCardLink}>
+                      <div className={styles.gameCard}>
+                        <div className={styles.gameCardHeader}>
+                          <img src={app.icon} alt={app.title} className={styles.gameIcon} />
+                          <div className={styles.gameInfo}>
+                            <h4 className={styles.gameTitle} title={app.title}>{app.title}</h4>
+                            <p className={styles.gameDeveloper}>{app.developer}</p>
+                            <p className={styles.gamePublisher}>Pub: {app.publisher}</p>
+                          </div>
                         </div>
-                      </div>
-                      
-                      <div className={styles.metricsGrid}>
-                        <div className={styles.metricBox}>
-                          <p className={styles.metricLabel}>Installs</p>
-                          <p className={`${styles.metricValue} ${styles.metricInstalls}`}>{formatNumber(app.installs)}</p>
+                        
+                        <div className={styles.metricsGrid}>
+                          <div className={styles.metricBox}>
+                            <p className={styles.metricLabel}>Installs</p>
+                            <p className={`${styles.metricValue} ${styles.metricInstalls}`}>{formatNumber(app.installs)}</p>
+                          </div>
+                          <div className={styles.metricBox}>
+                            <p className={styles.metricLabel}>Growth</p>
+                            <p className={`${styles.metricValue} ${styles.metricGrowth}`}>+{app.growthPercentage?.toFixed(1) || 0}%</p>
+                          </div>
+                          <div className={styles.metricBox}>
+                            <p className={styles.metricLabel}>Rating</p>
+                            <p className={`${styles.metricValue} ${styles.metricRating}`}>★ {app.score?.toFixed(1) || 'N/A'}</p>
+                          </div>
+                          <div className={styles.metricBox}>
+                            <p className={styles.metricLabel}>Trend</p>
+                            <p className={`${styles.metricValue} ${styles.metricTrend}`}>{app.trendScore?.toFixed(0) || 0} TS</p>
+                          </div>
                         </div>
-                        <div className={styles.metricBox}>
-                          <p className={styles.metricLabel}>Growth</p>
-                          <p className={`${styles.metricValue} ${styles.metricGrowth}`}>+{app.growthPercentage?.toFixed(1) || 0}%</p>
-                        </div>
-                        <div className={styles.metricBox}>
-                          <p className={styles.metricLabel}>Rating</p>
-                          <p className={`${styles.metricValue} ${styles.metricRating}`}>★ {app.score?.toFixed(1) || 'N/A'}</p>
-                        </div>
-                        <div className={styles.metricBox}>
-                          <p className={styles.metricLabel}>Trend</p>
-                          <p className={`${styles.metricValue} ${styles.metricTrend}`}>{app.trendScore?.toFixed(0) || 0} TS</p>
-                        </div>
-                      </div>
 
-                      <div className={styles.gameTags}>
-                        {app.genre && <span className={styles.tagGenre}>{app.genre}</span>}
-                        {app.releasedAt && <span className={styles.tagDate}>Rel: {new Date(app.releasedAt).getFullYear()}</span>}
-                        {app.lastUpdated && <span className={styles.tagDate}>Upd: {new Date(app.lastUpdated).toLocaleDateString()}</span>}
+                        <div className={styles.gameTags}>
+                          {app.genre && <span className={styles.tagGenre}>{app.genre}</span>}
+                          {app.releasedAt && <span className={styles.tagDate}>Rel: {new Date(app.releasedAt).getFullYear()}</span>}
+                          {app.lastUpdated && <span className={styles.tagDate}>Upd: {new Date(app.lastUpdated).toLocaleDateString()}</span>}
+                        </div>
                       </div>
-                    </div>
-                  </Link>
+                    </Link>
+                  </GameHoverCard>
                 ))}
               </div>
             ) : (

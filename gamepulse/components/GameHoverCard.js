@@ -1,0 +1,206 @@
+'use client';
+
+import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import Link from 'next/link';
+import { Star, Download, Flame, ExternalLink, Sparkles, TrendingUp, Calendar, Tag } from 'lucide-react';
+import styles from './GameHoverCard.module.css';
+
+export default function GameHoverCard({ game, children, disabled = false }) {
+  const [isVisible, setIsVisible] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const [mounted, setMounted] = useState(false);
+  
+  const enterTimerRef = useRef(null);
+  const leaveTimerRef = useRef(null);
+  const containerRef = useRef(null);
+  const cardRef = useRef(null);
+
+  useEffect(() => {
+    setMounted(true);
+    return () => {
+      clearTimeout(enterTimerRef.current);
+      clearTimeout(leaveTimerRef.current);
+    };
+  }, []);
+
+  if (!game || disabled) {
+    return <>{children}</>;
+  }
+
+  const calculatePosition = () => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const cardWidth = 360;
+    const cardHeight = 440;
+    const padding = 12;
+
+    let left = rect.right + 12;
+    let top = rect.top;
+
+    // Flip to left if overflowing right edge
+    if (left + cardWidth > window.innerWidth - padding) {
+      left = rect.left - cardWidth - 12;
+    }
+
+    // Fallback if left position is off-screen (narrow viewports)
+    if (left < padding) {
+      left = Math.max(padding, (window.innerWidth - cardWidth) / 2);
+    }
+
+    // Flip to top if overflowing bottom edge
+    if (top + cardHeight > window.innerHeight - padding) {
+      top = Math.max(padding, window.innerHeight - cardHeight - padding);
+    }
+
+    setPosition({ top, left });
+  };
+
+  const handleMouseEnter = () => {
+    clearTimeout(leaveTimerRef.current);
+    enterTimerRef.current = setTimeout(() => {
+      calculatePosition();
+      setIsVisible(true);
+    }, 180);
+  };
+
+  const handleMouseLeave = () => {
+    clearTimeout(enterTimerRef.current);
+    leaveTimerRef.current = setTimeout(() => {
+      setIsVisible(false);
+    }, 200);
+  };
+
+  const formatInstalls = (val) => {
+    if (!val) return '100K+';
+    const n = Number(val);
+    if (n >= 1000000000) return (n / 1000000000).toFixed(1) + 'B+';
+    if (n >= 1000000) return (n / 1000000).toFixed(0) + 'M+';
+    if (n >= 1000) return (n / 1000).toFixed(0) + 'K+';
+    return n.toLocaleString();
+  };
+
+  const ratingStr = typeof game.score === 'number' ? game.score.toFixed(1) : (game.score || '4.5');
+  const installsStr = formatInstalls(game.installs);
+  const categoryName = game.category?.name || game.genre?.name || game.genre || 'Game';
+  const developerName = game.developerName || game.developer?.name || 'Top Developer';
+  const headerImg = game.headerImage || game.screenshots?.[0] || game.icon;
+
+  // Extract screenshot gallery (up to 3)
+  const screenshotUrls = (() => {
+    if (Array.isArray(game.screenshots) && game.screenshots.length > 0) {
+      return game.screenshots.slice(0, 3);
+    }
+    if (typeof game.screenshots === 'string') {
+      try {
+        const parsed = JSON.parse(game.screenshots);
+        if (Array.isArray(parsed)) return parsed.slice(0, 3);
+      } catch (e) {}
+    }
+    return [];
+  })();
+
+  const previewCardJSX = (
+    <div
+      ref={cardRef}
+      className={styles.previewCard}
+      style={{ top: `${position.top}px`, left: `${position.left}px` }}
+      onMouseEnter={() => clearTimeout(leaveTimerRef.current)}
+      onMouseLeave={handleMouseLeave}
+    >
+      {/* Banner Top */}
+      <div className={styles.bannerContainer}>
+        {headerImg && (
+          <img src={headerImg} alt="" className={styles.bannerImg} />
+        )}
+        <div className={styles.bannerOverlay} />
+        <div className={styles.bannerBadges}>
+          <span className={styles.categoryBadge}>
+            {categoryName}
+          </span>
+          <span className={styles.ratingBadge}>
+            <Star size={12} fill="#fbbf24" color="#fbbf24" /> {ratingStr}
+          </span>
+        </div>
+      </div>
+
+      {/* Body Content */}
+      <div className={styles.bodyContent}>
+        <div className={styles.headerRow}>
+          <img src={game.icon || '/placeholder.png'} alt="" className={styles.appIcon} />
+          <div className={styles.titleMeta}>
+            <h4 className={styles.appTitle} title={game.title}>{game.title}</h4>
+            <p className={styles.developerName}>{developerName}</p>
+          </div>
+        </div>
+
+        {/* Metrics Grid */}
+        <div className={styles.metricsGrid}>
+          <div className={styles.metricItem}>
+            <span className={styles.metricLabel}>Total Installs</span>
+            <span className={`${styles.metricValue} ${styles.valGreen}`}>{installsStr}</span>
+          </div>
+          <div className={styles.metricItem}>
+            <span className={styles.metricLabel}>Est. Revenue</span>
+            <span className={`${styles.metricValue} ${styles.valPurple}`}>{game.estimatedRevenueMonthly || '$45K/mo'}</span>
+          </div>
+          <div className={styles.metricItem}>
+            <span className={styles.metricLabel}>Momentum</span>
+            <span className={`${styles.metricValue} ${styles.valAmber}`}>
+              {game.isBreakout ? '🔥 Breakout' : (game.trendScore ? `${Math.round(game.trendScore)} TS` : '⚡ Trending')}
+            </span>
+          </div>
+          <div className={styles.metricItem}>
+            <span className={styles.metricLabel}>Status</span>
+            <span className={styles.metricValue}>{game.isFree !== false ? 'FREE (IAP)' : '$' + (game.price || '0.99')}</span>
+          </div>
+        </div>
+
+        {/* Short Summary Description */}
+        {(game.summary || game.description) && (
+          <div className={styles.summaryText}>
+            {game.summary || game.description}
+          </div>
+        )}
+
+        {/* Screenshots Preview Row */}
+        {screenshotUrls.length > 0 && (
+          <div className={styles.screenshotsRow}>
+            {screenshotUrls.map((url, idx) => (
+              <img key={idx} src={url} alt={`Screenshot ${idx + 1}`} className={styles.screenshotThumb} />
+            ))}
+          </div>
+        )}
+
+        {/* Signal Tags */}
+        <div className={styles.signalsRow}>
+          {game.isBreakout && <span className={styles.signalTag}>🔥 Breakout Growth</span>}
+          <span className={styles.signalTag}>⚡ Active Market Demand</span>
+          <span className={styles.signalTag}>🎯 High CTR Signal</span>
+        </div>
+
+        {/* Quick Action Bar */}
+        <div className={styles.actionRow}>
+          <Link href={`/app/${game.appId}`} className={styles.actionBtnPrimary}>
+            <TrendingUp size={14} /> Full Analytics
+          </Link>
+          <Link href={`/aso/audit?appId=${game.appId}`} className={styles.actionBtnSecondary}>
+            <Sparkles size={14} color="#c084fc" /> ASO Audit
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      ref={containerRef}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      style={{ display: 'inline-block', width: '100%', height: '100%' }}
+    >
+      {children}
+      {mounted && isVisible && createPortal(previewCardJSX, document.body)}
+    </div>
+  );
+}

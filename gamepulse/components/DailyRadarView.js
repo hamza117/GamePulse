@@ -15,6 +15,7 @@ import {
   Layers,
   Download
 } from 'lucide-react';
+import GameHoverCard from '@/components/GameHoverCard';
 import { exportToCSV } from '@/lib/export';
 import styles from './DailyRadarView.module.css';
 
@@ -141,51 +142,52 @@ export default function DailyRadarView({ datesData }) {
               const isHighlight = dIdx === 0 && gIdx === 5; // Visual flourish matching "Project Eva" highlight in SS
 
               return (
-                <Link
-                  key={`${game.id || game.appId}-${gIdx}`}
-                  href={`/app/${encodeURIComponent(game.appId)}`}
-                  className={`${styles.miniCard} ${isHighlight ? styles.miniCardActive : ''}`}
-                >
-                  <div className={styles.thumbWrapper}>
-                    <img
-                      src={game.icon || '/placeholder.png'}
-                      alt={game.title}
-                      className={styles.thumbImg}
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = 'https://play-lh.googleusercontent.com/s9XjK8n3P1=w240-h240';
-                      }}
-                    />
-                    
-                    {/* Country Badge (Only show if non-US country) */}
-                    {countryCode && countryCode !== 'US' && countryCode !== 'GLOBAL' && (
-                      <div className={styles.countryBadge}>
-                        {countryCode}
+                <GameHoverCard game={game} key={`${game.id || game.appId}-${gIdx}`}>
+                  <Link
+                    href={`/app/${encodeURIComponent(game.appId)}`}
+                    className={`${styles.miniCard} ${isHighlight ? styles.miniCardActive : ''}`}
+                  >
+                    <div className={styles.thumbWrapper}>
+                      <img
+                        src={game.icon || '/placeholder.png'}
+                        alt={game.title}
+                        className={styles.thumbImg}
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = 'https://play-lh.googleusercontent.com/s9XjK8n3P1=w240-h240';
+                        }}
+                      />
+                      
+                      {/* Country Badge (Only show if non-US country) */}
+                      {countryCode && countryCode !== 'US' && countryCode !== 'GLOBAL' && (
+                        <div className={styles.countryBadge}>
+                          {countryCode}
+                        </div>
+                      )}
+
+                      {/* Store Badge */}
+                      <div className={styles.storeBadge}>
+                        {game.store === 'appstore' ? <AppStoreIcon /> : <PlayStoreIcon />}
                       </div>
-                    )}
-
-                    {/* Store Badge */}
-                    <div className={styles.storeBadge}>
-                      {game.store === 'appstore' ? <AppStoreIcon /> : <PlayStoreIcon />}
                     </div>
-                  </div>
 
-                  {/* Title */}
-                  <h4 className={styles.gameTitle} title={game.title}>
-                    {game.title}
-                  </h4>
+                    {/* Title */}
+                    <h4 className={styles.gameTitle} title={game.title}>
+                      {game.title}
+                    </h4>
 
-                  {/* Developer Row */}
-                  <div className={styles.devRow}>
-                    <div className={styles.devLeft}>
-                      <Star size={11} fill="#eab308" color="#eab308" />
-                      <span className={styles.devName} title={game.developer?.name || game.developerName}>
-                        {game.developer?.name || game.developerName || 'Unknown'}
-                      </span>
+                    {/* Developer Row */}
+                    <div className={styles.devRow}>
+                      <div className={styles.devLeft}>
+                        <Star size={11} fill="#eab308" color="#eab308" />
+                        <span className={styles.devName} title={game.developer?.name || game.developerName}>
+                          {game.developer?.name || game.developerName || 'Unknown'}
+                        </span>
+                      </div>
+                      <Filter size={11} className={styles.filterIcon} />
                     </div>
-                    <Filter size={11} className={styles.filterIcon} />
-                  </div>
-                </Link>
+                  </Link>
+                </GameHoverCard>
               );
             })}
           </div>
