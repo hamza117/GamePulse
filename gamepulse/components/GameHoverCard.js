@@ -27,38 +27,56 @@ export default function GameHoverCard({ game, children, disabled = false, wrappe
     return <>{children}</>;
   }
 
-  const calculatePosition = () => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
+  const calculatePosition = (targetElement) => {
+    let el = targetElement || containerRef.current?.firstElementChild || containerRef.current;
+    if (!el) return;
+
+    let rect = el.getBoundingClientRect();
+    
+    // Safety check: if rect width/height is 0 (due to display: contents wrapper), search first non-zero child
+    if (rect.width === 0 || rect.height === 0) {
+      if (el.firstElementChild) {
+        const childRect = el.firstElementChild.getBoundingClientRect();
+        if (childRect.width > 0 && childRect.height > 0) {
+          rect = childRect;
+        }
+      }
+    }
+
     const cardWidth = 360;
     const cardHeight = 440;
-    const padding = 12;
+    const padding = 16;
 
     let left = rect.right + 12;
     let top = rect.top;
 
-    // Flip to left if overflowing right edge
+    // Flip to left of card if overflowing right screen edge
     if (left + cardWidth > window.innerWidth - padding) {
       left = rect.left - cardWidth - 12;
     }
 
-    // Fallback if left position is off-screen (narrow viewports)
+    // Fallback if left position is off-screen (near left margin or narrow viewports)
     if (left < padding) {
-      left = Math.max(padding, (window.innerWidth - cardWidth) / 2);
+      left = Math.max(padding, Math.min(rect.left, window.innerWidth - cardWidth - padding));
+      top = rect.bottom + 10;
     }
 
-    // Flip to top if overflowing bottom edge
+    // Ensure popover does not go off top or bottom of viewport
     if (top + cardHeight > window.innerHeight - padding) {
       top = Math.max(padding, window.innerHeight - cardHeight - padding);
+    }
+    if (top < padding) {
+      top = padding;
     }
 
     setPosition({ top, left });
   };
 
-  const handleMouseEnter = () => {
+  const handleMouseEnter = (e) => {
+    const currentTarget = e?.currentTarget;
     clearTimeout(leaveTimerRef.current);
     enterTimerRef.current = setTimeout(() => {
-      calculatePosition();
+      calculatePosition(currentTarget);
       setIsVisible(true);
     }, 180);
   };
