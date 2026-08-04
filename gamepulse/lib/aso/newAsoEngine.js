@@ -1,10 +1,4 @@
-/**
- * Senior ASO Copywriting & Growth Suite (2026 Standards)
- *
- * Fully Dynamic Engine: Tailors 100% of copy, keywords, titles, short descriptions,
- * 4,000-char descriptions, screenshot directives & AI image generation prompts to the specific app/game.
- * Formatted to senior Data Analyst & ASO Industry Leader standards.
- */
+import { detectOrientation } from './orientationDetector.js';
 
 export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competitorRes) {
   const currentTitle = scrapedData.title || '';
@@ -13,6 +7,15 @@ export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competi
   const genre = scrapedData.genre || 'Game';
   const rating = scrapedData.score ? scrapedData.score.toFixed(1) : '4.5';
   const installs = scrapedData.installs || '100,000+';
+
+  // Detect orientation (Landscape 16:9 vs Portrait 9:16)
+  const orientationData = detectOrientation(scrapedData);
+  const isLandscape = orientationData.isLandscape;
+  const ratioStr = orientationData.aspectRatio; // '16:9' or '9:16'
+  const ratioText = isLandscape ? '16:9 landscape aspect ratio' : '9:16 portrait aspect ratio';
+  const compositionText = isLandscape
+    ? 'Widescreen 16:9 horizontal panoramic mobile game view, top/bottom caption bar tuned for landscape mobile gaming'
+    : 'Vertical 9:16 mobile device frame, top header caption banner with high-contrast typography';
 
   const titleLower = currentTitle.toLowerCase();
   const summaryLower = currentSummary.toLowerCase();
@@ -163,41 +166,42 @@ Whether you are searching for ${genre.toLowerCase()} games, ${primaryVerb} ${pri
       index: 1,
       headline: `${primaryVerb.toUpperCase()} & ${secondaryVerb.toUpperCase()}!`,
       subhead: `Experience high-impact ${genre.toLowerCase()} action`,
-      aiPrompt: `Professional App Store promo screenshot mockup for top-trending ${genre} game titled "${currentTitle}". High-impact 3D hero shot featuring main character in dynamic ${primaryVerb} action pose surrounded by ${primaryNoun}. Top 25% features a sleek, high-contrast semi-transparent dark purple gradient caption banner with bold white typography displaying "${primaryVerb.toUpperCase()} & ${secondaryVerb.toUpperCase()}!". Vibrant particle light effects, crisp UI HUD overlay, Octane 3D Render, Unreal Engine 5 aesthetic, 9:16 portrait mobile aspect ratio, ultra-detailed ASO store graphic.`
+      aiPrompt: `Professional App Store promo screenshot mockup for top-trending ${genre} game titled "${currentTitle}". ${compositionText}. High-impact 3D hero shot featuring main character in dynamic ${primaryVerb} action pose surrounded by ${primaryNoun}. Sleek, high-contrast caption banner displaying "${primaryVerb.toUpperCase()} & ${secondaryVerb.toUpperCase()}!". Vibrant particle light effects, crisp UI HUD overlay, Octane 3D Render, Unreal Engine 5 aesthetic, ${ratioText}, ultra-detailed ASO store graphic.`
     },
     {
       index: 2,
       headline: `1,000+ FUN ${secondaryNoun.toUpperCase()}!`,
       subhead: `Explore vast handcrafted worlds & challenges`,
-      aiPrompt: `Google Play Store visual screenshot for "${currentTitle}" showing 3D level progression map UI. Isometric winding road map with unlocked level nodes, glowing 3-star icons, and reward chests. Top caption banner with vibrant gold-to-orange gradient displaying "1,000+ FUN ${secondaryNoun.toUpperCase()}!". Clean glossy mobile UI, bright colorful aesthetic, high conversion store graphic, 9:16 portrait aspect ratio.`
+      aiPrompt: `Google Play Store visual screenshot for "${currentTitle}" showing 3D level progression map UI. ${compositionText}. Isometric winding road map with unlocked level nodes, glowing 3-star icons, and reward chests. Caption banner with vibrant gold-to-orange gradient displaying "1,000+ FUN ${secondaryNoun.toUpperCase()}!". Clean glossy mobile UI, bright colorful aesthetic, high conversion store graphic, ${ratioText}.`
     },
     {
       index: 3,
       headline: `UNLEASH POWERFUL BOOSTERS!`,
       subhead: `Trigger explosive combos & clear hard stages`,
-      aiPrompt: `Action screenshot mockup for "${currentTitle}" capturing a dramatic combo explosion move. Bursting glowing power-up items, shockwave light rays, and motion blur effects. Upper caption banner in neon cyan and white reading "UNLEASH POWERFUL BOOSTERS!". Cinematic camera angle, rich saturated color grading, premium 3D graphics, 9:16 portrait mobile aspect ratio.`
+      aiPrompt: `Action screenshot mockup for "${currentTitle}" capturing a dramatic combo explosion move. ${compositionText}. Bursting glowing power-up items, shockwave light rays, and motion blur effects. Upper caption banner in neon cyan and white reading "UNLEASH POWERFUL BOOSTERS!". Cinematic camera angle, rich saturated color grading, premium 3D graphics, ${ratioText}.`
     },
     {
       index: 4,
       headline: `PLAY 100% OFFLINE!`,
       subhead: `No Wi-Fi needed — enjoy anywhere, anytime`,
-      aiPrompt: `High-conversion App Store promo screenshot for "${currentTitle}" highlighting offline play capabilities. Close-up action scene displaying core ${primaryNoun} mechanics with a prominent stylish "NO WI-FI NEEDED" badge in top corner. Top caption banner reading "PLAY 100% OFFLINE!". High clarity typography, polished dark mode UI, vivid rim lighting, 9:16 portrait aspect ratio.`
+      aiPrompt: `High-conversion App Store promo screenshot for "${currentTitle}" highlighting offline play capabilities. ${compositionText}. Close-up action scene displaying core ${primaryNoun} mechanics with a prominent stylish "NO WI-FI NEEDED" badge in corner. Caption banner reading "PLAY 100% OFFLINE!". High clarity typography, polished dark mode UI, vivid rim lighting, ${ratioText}.`
     },
     {
       index: 5,
       headline: `CLAIM DAILY REWARDS!`,
       subhead: `Unlock rare chests, free boosters & skins`,
-      aiPrompt: `App Store screenshot mockup for "${currentTitle}" depicting a daily reward chest opening sequence. Radiating golden light beams, falling coins, gems, and rare item cards hovering in 3D. Top caption banner displaying "CLAIM DAILY REWARDS!". Glossy UI elements, high contrast, festive particle effects, 9:16 portrait aspect ratio.`
+      aiPrompt: `App Store screenshot mockup for "${currentTitle}" depicting a daily reward chest opening sequence. ${compositionText}. Radiating golden light beams, falling coins, gems, and rare item cards hovering in 3D. Caption banner displaying "CLAIM DAILY REWARDS!". Glossy UI elements, high contrast, festive particle effects, ${ratioText}.`
     },
     {
       index: 6,
       headline: `TOP THE GLOBAL LEADERBOARD!`,
       subhead: `Compete with players worldwide for rank #1`,
-      aiPrompt: `Victory and leaderboard screen promo graphic for "${currentTitle}". Golden trophy hero icon surrounded by top 3 player rank badges and victory confetti. Top caption banner displaying "TOP THE GLOBAL LEADERBOARD!". Glossy UI finish, celebratory lighting, premium 3D mobile game marketing screenshot, 9:16 portrait aspect ratio.`
+      aiPrompt: `Victory and leaderboard screen promo graphic for "${currentTitle}". ${compositionText}. Golden trophy hero icon surrounded by top 3 player rank badges and victory confetti. Caption banner displaying "TOP THE GLOBAL LEADERBOARD!". Glossy UI finish, celebratory lighting, premium 3D mobile game marketing screenshot, ${ratioText}.`
     }
   ];
 
   const visualDirectives = {
+    detectedOrientation: orientationData,
     iconStrategy: {
       recommendation: `High-Contrast 3/4 Framing Icon Test`,
       details: `Use a high-contrast background (vibrant deep purple or dark gold) featuring a prominent 3D hero element representing ${primaryNoun} with a clean 3/4 angled perspective. Add a subtle "NEW" or "3D" badge overlay in the top-right corner to boost search click-through rate (CTR).`

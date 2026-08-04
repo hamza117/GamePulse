@@ -8,6 +8,9 @@ import { analyzeReviews } from '@/lib/aso/reviewAnalyzer';
 import { calculateMasterAsoScore } from '@/lib/aso/scoringEngine';
 import { generateRecommendations } from '@/lib/aso/recommendationEngine';
 import { generateNewAsoCopy } from '@/lib/aso/newAsoEngine';
+import { generateKeywordGapMatrix } from '@/lib/aso/competitorGapEngine';
+import { generateLocalizationAudit } from '@/lib/aso/localizationEngine';
+import { generateSeasonalAsoEngine } from '@/lib/aso/seasonalEngine';
 import { recordGameHistorySnapshot } from '@/lib/historyService';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +32,9 @@ export async function GET(request) {
       const masterScoreRes = calculateMasterAsoScore(metadataRes, keywordRes, visualRes, reviewRes);
       const recommendationsRes = generateRecommendations(scrapedData, metadataRes, keywordRes, visualRes, reviewRes, competitorRes);
       const newAsoRes = generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competitorRes);
+      const keywordGapRes = generateKeywordGapMatrix(scrapedData, competitorRes, keywordRes);
+      const localizationRes = generateLocalizationAudit(scrapedData);
+      const seasonalRes = generateSeasonalAsoEngine(scrapedData);
 
       try {
         await recordGameHistorySnapshot({
@@ -81,7 +87,10 @@ export async function GET(request) {
         visualAnalysis: visualRes,
         reviewAnalysis: reviewRes,
         recommendations: recommendationsRes,
-        newAsoCopy: newAsoRes
+        newAsoCopy: newAsoRes,
+        keywordGapMatrix: keywordGapRes,
+        localizationAudit: localizationRes,
+        seasonalEngine: seasonalRes
       });
     }
 
@@ -135,7 +144,7 @@ export async function GET(request) {
           log(`Step 5: Running Visual Asset & Review Sentiment Analyzers...`);
           const visualRes = analyzeVisualAssets(scrapedData);
           const reviewRes = analyzeReviews(scrapedData);
-          log(`Visual score: ${visualRes.score}/100. Review sentiment analyzed (${reviewRes.totalAnalyzed} reviews).`);
+          log(`Visual score: ${visualRes.score}/100 (${visualRes.orientationData.label}). Review sentiment analyzed (${reviewRes.totalAnalyzed} reviews).`);
 
           // Pipeline Step 6
           progress(6, 7, 'Computing Master Evidence-Based Score & Recommendations Feed...');
@@ -144,9 +153,12 @@ export async function GET(request) {
           const recommendationsRes = generateRecommendations(scrapedData, metadataRes, keywordRes, visualRes, reviewRes, competitorRes);
 
           // Pipeline Step 7
-          progress(7, 7, 'Generating New ASO Copy & Recording DB Snapshot...');
-          log(`Step 7: Generating New ASO Copywriting recommendations & DB snapshot...`);
+          progress(7, 7, 'Generating New ASO Copy, Keyword Gap Matrix, Localization & LiveOps Packs...');
+          log(`Step 7: Generating Keyword Gap Matrix, Localization Audit, Seasonal Packs & New ASO Copy...`);
           const newAsoRes = generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competitorRes);
+          const keywordGapRes = generateKeywordGapMatrix(scrapedData, competitorRes, keywordRes);
+          const localizationRes = generateLocalizationAudit(scrapedData);
+          const seasonalRes = generateSeasonalAsoEngine(scrapedData);
 
           try {
             await recordGameHistorySnapshot({
@@ -202,7 +214,10 @@ export async function GET(request) {
             visualAnalysis: visualRes,
             reviewAnalysis: reviewRes,
             recommendations: recommendationsRes,
-            newAsoCopy: newAsoRes
+            newAsoCopy: newAsoRes,
+            keywordGapMatrix: keywordGapRes,
+            localizationAudit: localizationRes,
+            seasonalEngine: seasonalRes
           });
 
         } catch (err) {

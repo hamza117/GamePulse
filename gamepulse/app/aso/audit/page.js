@@ -414,7 +414,7 @@ export default function ASOAuditPage() {
             {/* Middle Column — Tabbed Results */}
             <div className={styles.centerContent}>
               <div className={styles.tabBar}>
-                {['Score', 'Metadata', 'Keywords', 'Competitors', 'Visuals', 'Reviews', 'Recommendations', 'New ASO'].map(tab => (
+                {['Score', 'Metadata', 'Keywords', 'Gap Matrix', 'Competitors', 'Visuals', 'Global ASO', 'LiveOps', 'Reviews', 'Recommendations', 'New ASO'].map(tab => (
                   <button 
                     key={tab}
                     className={`${styles.tabBtn} ${activeTab === tab ? styles.tabBtnActive : ''}`}
@@ -422,8 +422,13 @@ export default function ASOAuditPage() {
                     style={{ position: 'relative' }}
                   >
                     {tab}
+                    {(tab === 'Gap Matrix' || tab === 'Global ASO' || tab === 'LiveOps') && (
+                      <span style={{ fontSize: '0.62rem', background: '#10b981', color: '#fff', borderRadius: 6, padding: '1px 4px', marginLeft: 4 }}>
+                        NEW
+                      </span>
+                    )}
                     {tab === 'New ASO' && (
-                      <span style={{ fontSize: '0.65rem', background: '#8b5cf6', color: '#fff', borderRadius: 6, padding: '1px 4px', marginLeft: 4 }}>
+                      <span style={{ fontSize: '0.62rem', background: '#8b5cf6', color: '#fff', borderRadius: 6, padding: '1px 4px', marginLeft: 4 }}>
                         ✨ New
                       </span>
                     )}
@@ -587,7 +592,65 @@ export default function ASOAuditPage() {
                 </div>
               )}
 
-              {/* TAB 4: Competitors */}
+              {/* TAB 4: Gap Matrix (Point 1) */}
+              {activeTab === 'Gap Matrix' && (
+                <div>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Key size={18} color="#10b981" /> Competitor Keyword Gap Matrix & Share of Voice
+                  </h3>
+
+                  {auditData.keywordGapMatrix ? (
+                    <div>
+                      {/* Share of Voice Card */}
+                      <div className={styles.evidenceBox} style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <span style={{ fontWeight: 800, color: '#34d399', fontSize: '0.9rem', textTransform: 'uppercase' }}>
+                            Keyword Share of Voice (SoV) vs Rivals
+                          </span>
+                          <span style={{ fontSize: '1.2rem', fontWeight: 900, color: '#34d399' }}>
+                            {auditData.keywordGapMatrix.shareOfVoiceScore}%
+                          </span>
+                        </div>
+                        <div className={styles.progressBarTrack} style={{ height: 10, marginBottom: 10 }}>
+                          <div className={styles.progressBarFill} style={{ width: `${auditData.keywordGapMatrix.shareOfVoiceScore}%`, background: 'linear-gradient(90deg, #10b981, #34d399)' }}></div>
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: '#e0e7ff' }}>
+                          {auditData.keywordGapMatrix.summary}
+                        </div>
+                      </div>
+
+                      <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#fff', marginTop: 20, marginBottom: 12 }}>
+                        High-Volume Missed Keywords (Competitor Gap Table)
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {auditData.keywordGapMatrix.topGaps?.map((row, idx) => (
+                          <div key={idx} style={{ padding: 14, background: 'rgba(255,255,255,0.03)', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#fff', textTransform: 'uppercase' }}>
+                                🔑 {row.keyword}
+                              </div>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: 'rgba(239, 68, 68, 0.15)', color: row.targetStatusColor, border: `1px solid ${row.targetStatusColor}` }}>
+                                {row.opportunityLevel}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', marginBottom: 4 }}>
+                              Target Status: <strong style={{ color: row.targetStatusColor }}>{row.targetStatus}</strong> · Competitors Using: {row.competitorCount} rivals ({row.competitorsUsing?.slice(0, 2).join(', ')})
+                            </div>
+                            <div style={{ fontSize: '0.8rem', color: '#34d399', fontWeight: 600 }}>
+                              💡 Action: {row.action}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.badgeUnavailable}>Keyword Gap Matrix data processing...</div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 5: Competitors */}
               {activeTab === 'Competitors' && (
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -739,6 +802,16 @@ export default function ASOAuditPage() {
                   </div>
                   {auditData.visualAnalysis?.screenshotAnalysis?.length > 0 && (
                     <div style={{ marginTop: 16 }}>
+                      {auditData.visualAnalysis?.orientationData && (
+                        <div style={{ padding: 12, background: 'rgba(139, 92, 246, 0.1)', borderRadius: 10, border: '1px solid rgba(139, 92, 246, 0.3)', marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#c084fc' }}>
+                            📱 DETECTED ORIENTATION: {auditData.visualAnalysis.orientationData.label}
+                          </span>
+                          <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: 6, background: '#8b5cf6', color: '#fff', fontWeight: 700 }}>
+                            {auditData.visualAnalysis.orientationData.aspectRatio} Aspect Ratio
+                          </span>
+                        </div>
+                      )}
                       <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-tertiary)', marginBottom: 10, textTransform: 'uppercase' }}>Per-Screenshot Analysis</div>
                       {auditData.visualAnalysis.screenshotAnalysis.map((ss, idx) => (
                         <div key={idx} style={{ padding: 12, background: 'rgba(255,255,255,0.02)', borderRadius: 10, marginBottom: 8, border: '1px solid var(--border-subtle)' }}>
@@ -751,6 +824,116 @@ export default function ASOAuditPage() {
                         </div>
                       ))}
                     </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB: Global ASO (Point 2) */}
+              {activeTab === 'Global ASO' && (
+                <div>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    🌐 Multi-Region & Localization Audit (5 Key Global Markets)
+                  </h3>
+
+                  {auditData.localizationAudit ? (
+                    <div>
+                      <div className={styles.evidenceBox} style={{ marginBottom: 16 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#e0e7ff', marginBottom: 4 }}>
+                          Global Readiness Score: {auditData.localizationAudit.readinessScore}/100
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)' }}>
+                          {auditData.localizationAudit.recommendation}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        {auditData.localizationAudit.regions?.map((reg, idx) => (
+                          <div key={idx} style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                              <span style={{ fontWeight: 800, fontSize: '1rem', color: '#fff' }}>
+                                {reg.flag} {reg.country} ({reg.language})
+                              </span>
+                              <span style={{ fontSize: '0.72rem', padding: '2px 8px', borderRadius: 6, background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+                                {reg.code} Market
+                              </span>
+                            </div>
+
+                            <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 4 }}>
+                              <strong>Proposed Title:</strong> <span style={{ color: '#fff', fontWeight: 700 }}>{reg.titleStrategy}</span>
+                            </div>
+                            <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
+                              <strong>Short Description Hook:</strong> <span style={{ color: '#e0e7ff' }}>"{reg.shortDescStrategy}"</span>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                              {reg.keywords?.map((kw, ki) => (
+                                <span key={ki} style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: 4, background: 'rgba(255,255,255,0.06)', color: '#94a3b8' }}>
+                                  #{kw}
+                                </span>
+                              ))}
+                            </div>
+
+                            <div style={{ fontSize: '0.78rem', color: '#34d399', fontStyle: 'italic' }}>
+                              💡 Insight: {reg.conversionTips}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.badgeUnavailable}>Localization Audit processing...</div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB: LiveOps (Point 7) */}
+              {activeTab === 'LiveOps' && (
+                <div>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    🗓️ Seasonal & LiveOps Event Engine
+                  </h3>
+
+                  {auditData.seasonalEngine ? (
+                    <div>
+                      <div className={styles.evidenceBox} style={{ marginBottom: 16, background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#fbbf24', marginBottom: 4 }}>
+                          ⚡ Seasonal LiveOps Opportunity
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: '#fef3c7' }}>
+                          {auditData.seasonalEngine.activeSeasonRecommendation}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        {auditData.seasonalEngine.seasonalEvents?.map((evt, idx) => (
+                          <div key={idx} style={{ padding: 16, background: 'rgba(255,255,255,0.03)', borderRadius: 12, border: '1px solid var(--border-subtle)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                              <span style={{ fontWeight: 800, fontSize: '1rem', color: '#fff' }}>
+                                {evt.name}
+                              </span>
+                              <span style={{ fontSize: '0.72rem', padding: '2px 8px', borderRadius: 6, background: 'rgba(16, 185, 129, 0.15)', color: '#34d399', fontWeight: 800 }}>
+                                {evt.expectedLift}
+                              </span>
+                            </div>
+
+                            <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 4 }}>
+                              <strong>Seasonal Title:</strong> <span style={{ color: '#fff', fontWeight: 700 }}>{evt.titleVariant}</span>
+                            </div>
+                            <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
+                              <strong>Short Desc Hook:</strong> <span style={{ color: '#e0e7ff' }}>"{evt.shortDescVariant}"</span>
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: 4 }}>
+                              🎨 <strong>Icon Overlay Directive:</strong> {evt.iconOverlayDirective}
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                              🖼️ <strong>Screenshot Directive:</strong> {evt.screenshotDirective}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.badgeUnavailable}>Seasonal LiveOps Engine processing...</div>
                   )}
                 </div>
               )}
