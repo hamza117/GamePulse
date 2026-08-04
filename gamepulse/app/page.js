@@ -124,6 +124,9 @@ function DashboardContent() {
         }
       });
 
+      // Always set strict mode (games or apps) for filter API
+      params.set('mode', filters.mode === 'apps' ? 'apps' : 'games');
+
       fetch(`/api/games/filter?${params.toString()}`, {
         cache: 'no-store',
         signal: controller.signal
@@ -331,11 +334,11 @@ function DashboardContent() {
               </button>
             </form>
 
-            {/* Games | Apps | All Mode Selector */}
+            {/* Games | Apps Mode Selector */}
             <div className={styles.modeToggleBar}>
               <button
                 type="button"
-                className={`${styles.modeTab} ${filters.mode === 'games' ? styles.modeTabActive : ''}`}
+                className={`${styles.modeTab} ${filters.mode !== 'apps' ? styles.modeTabActive : ''}`}
                 onClick={() => setFilters(prev => ({ ...prev, mode: 'games' }))}
               >
                 <Gamepad2 size={16} />
@@ -348,14 +351,6 @@ function DashboardContent() {
               >
                 <LayoutGrid size={16} />
                 <span>Apps</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.modeTab} ${filters.mode === 'all' ? styles.modeTabActive : ''}`}
-                onClick={() => setFilters(prev => ({ ...prev, mode: 'all' }))}
-              >
-                <Globe size={16} />
-                <span>All</span>
               </button>
             </div>
           </div>
@@ -374,7 +369,7 @@ function DashboardContent() {
               <div className={styles.sectionTitleGroup}>
                 {tabs.find(t => t.id === activeTab)?.icon}
                 <h2 className={styles.sectionTitle}>
-                  {tabs.find(t => t.id === activeTab)?.label} {filters.mode === 'games' ? 'Games' : filters.mode === 'apps' ? 'Apps' : ''}
+                  {tabs.find(t => t.id === activeTab)?.label}
                 </h2>
               </div>
             </div>

@@ -11,12 +11,10 @@ export const revalidate = 0;
 // Games have playStoreId starting with 'GAME' (e.g. GAME_ACTION, GAME_CASUAL, GAME, GAME_ARCADE)
 // Apps have playStoreId NOT starting with 'GAME'
 function getModeFilter(mode) {
-  if (mode === 'games') {
-    return { category: { playStoreId: { startsWith: 'GAME' } } };
-  } else if (mode === 'apps') {
+  if (mode === 'apps') {
     return { category: { NOT: { playStoreId: { startsWith: 'GAME' } } } };
   }
-  return {}; // 'all' — no filter
+  return { category: { playStoreId: { startsWith: 'GAME' } } };
 }
 
 export async function GET(request) {
@@ -24,7 +22,8 @@ export async function GET(request) {
     await ensureDatabaseSeeded(prisma);
     const { searchParams } = new URL(request.url);
     const tab = searchParams.get('tab') || 'trending';
-    const mode = searchParams.get('mode') || 'games';
+    const rawMode = searchParams.get('mode');
+    const mode = rawMode === 'apps' ? 'apps' : 'games';
     const range = searchParams.get('range') || '30d';
 
     const countryParam = searchParams.get('country') || 'global';
@@ -39,8 +38,8 @@ export async function GET(request) {
       }, 0);
     }
 
-    // Cache key — bump version to V30 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V30:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V31 to bust old cached results
+    const cacheKey = `api:dashboard:tab_V31:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {

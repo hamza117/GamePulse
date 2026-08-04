@@ -26,26 +26,24 @@ const APP_STOP_WORDS = new Set([
 
 export async function GET(request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const mode = searchParams.get('mode') || 'games'; // 'games' | 'apps' | 'all'
+    const rawMode = searchParams.get('mode');
+    const mode = rawMode === 'apps' ? 'apps' : 'games';
 
     // Build category filter based on mode
-    // Google Play category IDs: games start with "GAME_", apps don't
     let categoryFilter = {};
-    if (mode === 'games') {
-      categoryFilter = {
-        category: {
-          playStoreId: { startsWith: 'GAME' }
-        }
-      };
-    } else if (mode === 'apps') {
+    if (mode === 'apps') {
       categoryFilter = {
         category: {
           NOT: { playStoreId: { startsWith: 'GAME' } }
         }
       };
+    } else {
+      categoryFilter = {
+        category: {
+          playStoreId: { startsWith: 'GAME' }
+        }
+      };
     }
-    // mode === 'all' → no category filter
 
     const stopWords = mode === 'apps' ? APP_STOP_WORDS : GAME_STOP_WORDS;
 

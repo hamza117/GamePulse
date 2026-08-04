@@ -39,7 +39,7 @@ export default function TrendingKeywordsStrip({ selectedKeyword, onSelectKeyword
     }
   };
 
-  const modeLabel = mode === 'apps' ? 'App' : mode === 'all' ? '' : 'Game';
+  const modeLabel = mode === 'apps' ? 'App' : 'Game';
 
   if (!loading && keywords.length === 0) return null;
 

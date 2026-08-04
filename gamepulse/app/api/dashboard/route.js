@@ -9,19 +9,18 @@ export const revalidate = 0;
 
 // Consistent filter logic: games = playStoreId starts with 'GAME', apps = does not
 function getModeFilter(mode) {
-  if (mode === 'games') {
-    return { category: { playStoreId: { startsWith: 'GAME' } } };
-  } else if (mode === 'apps') {
+  if (mode === 'apps') {
     return { category: { NOT: { playStoreId: { startsWith: 'GAME' } } } };
   }
-  return {};
+  return { category: { playStoreId: { startsWith: 'GAME' } } };
 }
 
 export async function GET(request) {
   try {
     await ensureDatabaseSeeded(prisma);
     const { searchParams } = new URL(request.url);
-    const mode = searchParams.get('mode') || 'games';
+    const rawMode = searchParams.get('mode');
+    const mode = rawMode === 'apps' ? 'apps' : 'games';
 
     // Attach Market Viability Index, Revenue Estimates & Soft Launch Detection
     function computeMetrics(g) {

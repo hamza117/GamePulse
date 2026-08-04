@@ -21,7 +21,8 @@ export async function GET(request) {
     const country = searchParams.get('country');
     const developer = searchParams.get('developer');
     const publisher = searchParams.get('publisher');
-    const mode = searchParams.get('mode') || 'all'; // 'games', 'apps', 'all'
+    const rawMode = searchParams.get('mode');
+    const mode = rawMode === 'apps' ? 'apps' : 'games'; // strictly 'games' or 'apps'
     
     const priceType = searchParams.get('priceType'); // 'free', 'paid'
     const minPrice = searchParams.get('minPrice');
@@ -42,10 +43,10 @@ export async function GET(request) {
     const now = new Date();
 
     // Mode filter — games vs apps
-    if (mode === 'games') {
-      where.category = { playStoreId: { startsWith: 'GAME' } };
-    } else if (mode === 'apps') {
+    if (mode === 'apps') {
       where.category = { NOT: { playStoreId: { startsWith: 'GAME' } } };
+    } else {
+      where.category = { playStoreId: { startsWith: 'GAME' } };
     }
 
     // Released Date Filters

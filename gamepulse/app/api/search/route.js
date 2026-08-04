@@ -15,15 +15,16 @@ export async function GET(request) {
     // Autocomplete mode only returns top 5 minimal matches
     const isAutocomplete = searchParams.get('autocomplete') === 'true';
 
-    const mode = searchParams.get('mode'); // 'games', 'apps', 'all'
+    const rawMode = searchParams.get('mode');
+    const mode = rawMode === 'apps' ? 'apps' : 'games';
 
     // Base query setup
     const where = { deletedAt: null };
 
-    if (mode === 'games') {
-      where.category = { playStoreId: { startsWith: 'GAME' } };
-    } else if (mode === 'apps') {
+    if (mode === 'apps') {
       where.category = { NOT: { playStoreId: { startsWith: 'GAME' } } };
+    } else {
+      where.category = { playStoreId: { startsWith: 'GAME' } };
     }
 
     if (q) {
