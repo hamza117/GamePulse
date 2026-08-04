@@ -60,25 +60,52 @@ export function generateNewAsoCopy(scrapedData, metadataRes, keywordRes, competi
   const secondaryKeyword = missingKeywords[1] ? missingKeywords[1].toUpperCase() : primaryVerb.toUpperCase();
 
   // 3. Senior Title Optimization Strategy (Target: 28–30 Chars out of 30)
-  const cleanBrandName = currentTitle.split(/[:\-\|]/)[0].trim();
+  let cleanBrandName = currentTitle.split(/[:\-\|]/)[0].trim();
+  const titleWords = cleanBrandName.split(/\s+/);
+  if (cleanBrandName.length > 18 && titleWords.length > 2) {
+    cleanBrandName = titleWords.slice(0, 2).join(' ');
+  }
 
-  let proposedTitleMain = `${cleanBrandName}: ${primaryKeyword} ${secondaryKeyword}`.trim();
-  if (proposedTitleMain.length > 30) {
-    proposedTitleMain = `${cleanBrandName}: ${primaryKeyword}`.trim();
+  const kw1 = primaryKeyword.toUpperCase();
+  const kw2 = secondaryKeyword.toUpperCase();
+
+  // Primary Variant: Brand + Front-Loaded Target Keyword (Target 27-30 chars)
+  let proposedTitleMain = `${cleanBrandName}: ${kw1} 3D`.trim();
+  if (proposedTitleMain.length > 30 || proposedTitleMain.toLowerCase() === currentTitle.toLowerCase()) {
+    proposedTitleMain = `${cleanBrandName}: ${kw1} ${kw2}`.trim();
   }
   if (proposedTitleMain.length > 30) {
-    proposedTitleMain = cleanBrandName.slice(0, 30);
+    proposedTitleMain = `${cleanBrandName} ${kw1} Game`.trim();
+  }
+  if (proposedTitleMain.length > 30) {
+    proposedTitleMain = `${cleanBrandName}: ${kw1}`.trim();
+  }
+  if (proposedTitleMain.length > 30) {
+    proposedTitleMain = `${cleanBrandName.slice(0, 18)}: ${kw1}`.slice(0, 30);
   }
 
-  if (proposedTitleMain.length < 25 && cleanBrandName.length <= 18) {
-    const candidateTitle = `${cleanBrandName}: ${primaryKeyword} 3D`;
-    if (candidateTitle.length <= 30) proposedTitleMain = candidateTitle;
+  // Ensure proposedTitleMain is never identical to currentTitle
+  if (proposedTitleMain.toLowerCase() === currentTitle.toLowerCase()) {
+    if (currentTitle.length <= 26) {
+      proposedTitleMain = `${currentTitle} 3D`;
+    } else {
+      proposedTitleMain = `${cleanBrandName}: ${kw1} 3D`.slice(0, 30);
+    }
   }
 
-  const proposedTitleAlt1 = `${primaryKeyword} ${secondaryKeyword} - ${cleanBrandName}`.slice(0, 30);
-  const proposedTitleAlt2 = `${cleanBrandName} - ${genre} ${primaryKeyword}`.slice(0, 30);
+  // Alt Variant 1: Keyword-First Structure
+  let proposedTitleAlt1 = `${kw1} ${cleanBrandName} 3D`.slice(0, 30);
+  if (proposedTitleAlt1.toLowerCase() === currentTitle.toLowerCase()) {
+    proposedTitleAlt1 = `${kw1} ${kw2}: ${cleanBrandName}`.slice(0, 30);
+  }
 
-  const titleRationale = `Front-loaded target keyword cluster "${primaryKeyword}" with brand anchor "${cleanBrandName}" (${proposedTitleMain.length}/30 chars). Maximizes Google Play indexing weight without truncation.`;
+  // Alt Variant 2: Action / Genre Hook Structure
+  let proposedTitleAlt2 = `${cleanBrandName} - ${genre} ${kw1}`.slice(0, 30);
+  if (proposedTitleAlt2.toLowerCase() === currentTitle.toLowerCase()) {
+    proposedTitleAlt2 = `${cleanBrandName}: ${genre} Master`.slice(0, 30);
+  }
+
+  const titleRationale = `Front-loaded target keyword "${kw1}" with brand anchor "${cleanBrandName}" (${proposedTitleMain.length}/30 chars). Maximizes Google Play indexing weight vs original title.`;
 
   // 4. Senior Short Description Strategy (Target: 75–80 Chars out of 80)
   const capVerb = primaryVerb.charAt(0).toUpperCase() + primaryVerb.slice(1);
