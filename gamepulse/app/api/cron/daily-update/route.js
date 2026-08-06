@@ -15,6 +15,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { cache } from '@/lib/cache';
+import { normalizeCategoryPlayStoreId } from '@/lib/categoryHelper';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes max (Next.js)
@@ -80,9 +81,12 @@ async function processApps(apps, collectionDate, log) {
         });
       }
 
-      // 2. Resolve / upsert category
-      const catId = app.genreId || (app.genre?.toUpperCase().replace(/\s+/g, '_') || 'GAME_CASUAL');
+      // 2. Resolve / upsert category using strict normalizeCategoryPlayStoreId
+      const rawGenreId = app.genreId;
       const catName = app.genre || 'Casual';
+      const isAppHint = rawGenreId ? !rawGenreId.startsWith('GAME') : false;
+      const catId = normalizeCategoryPlayStoreId(rawGenreId, catName, isAppHint);
+
       let cat = await prisma.category.findUnique({ where: { playStoreId: catId } });
       if (!cat) {
         cat = await prisma.category.create({ data: { playStoreId: catId, name: catName } });

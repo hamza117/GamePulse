@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { normalizeCategoryPlayStoreId } from '@/lib/categoryHelper';
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 
 export const dynamic = 'force-dynamic';
@@ -39,9 +40,12 @@ export async function POST(request) {
       });
     }
 
-    // 2. Resolve Category
-    const catId = appData.genreId || (appData.genre?.toUpperCase().replace(/\s+/g, '_') || 'GAME_CASUAL');
+    // 2. Resolve Category using strict normalizeCategoryPlayStoreId
+    const rawGenreId = appData.genreId;
     const catName = appData.genre || 'Casual';
+    const isAppHint = rawGenreId ? !rawGenreId.startsWith('GAME') : false;
+    const catId = normalizeCategoryPlayStoreId(rawGenreId, catName, isAppHint);
+
     let category = await prisma.category.findUnique({ where: { playStoreId: catId } });
     if (!category) {
       category = await prisma.category.create({ data: { playStoreId: catId, name: catName } });

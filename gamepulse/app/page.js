@@ -9,6 +9,7 @@ import { GridSkeleton } from '@/components/SkeletonLoader';
 import VirtualizedTable from '@/components/VirtualizedTable';
 import MetricTooltip from '@/components/MetricTooltip';
 import GameHoverCard from '@/components/GameHoverCard';
+import { filterItemsByMode } from '@/lib/categoryHelper';
 import styles from './page.module.css';
 
 function DashboardContent() {
@@ -173,6 +174,9 @@ function DashboardContent() {
           return res.json();
         })
         .then(d => {
+          if (d && Array.isArray(d.items)) {
+            d.items = filterItemsByMode(d.items, filters.mode);
+          }
           setData(d);
           setLoading(false);
         })

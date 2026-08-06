@@ -78,6 +78,8 @@ function SidebarContent() {
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
+  const currentMode = searchParams.get('mode') || 'games';
+
   const NavLinks = ({ isMobile }) => (
     <>
       <div className={styles.navSection}>
@@ -85,10 +87,13 @@ function SidebarContent() {
         {intelligenceLinks.map(link => {
           const Icon = link.icon;
           const active = isActive(link);
+          const href = link.href.startsWith('/?tab=') 
+            ? `/?tab=${link.id}&mode=${currentMode}`
+            : link.href;
           return (
             <Link 
               key={link.id} 
-              href={link.href}
+              href={href}
               className={`${isMobile ? styles.mobileNavLink : styles.navLink} ${active ? styles.navLinkActive : ''}`}
               onClick={isMobile ? closeMobileMenu : undefined}
             >

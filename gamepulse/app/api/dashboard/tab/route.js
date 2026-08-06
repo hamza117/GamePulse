@@ -4,18 +4,10 @@ import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
 import { scrapeAndIngestNewReleases } from '@/lib/newReleasesScraper';
+import { getModeFilter, filterItemsByMode } from '@/lib/categoryHelper';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-
-// Games have playStoreId starting with 'GAME' (e.g. GAME_ACTION, GAME_CASUAL, GAME, GAME_ARCADE)
-// Apps have playStoreId NOT starting with 'GAME'
-function getModeFilter(mode) {
-  if (mode === 'apps') {
-    return { category: { NOT: { playStoreId: { startsWith: 'GAME' } } } };
-  }
-  return { category: { playStoreId: { startsWith: 'GAME' } } };
-}
 
 export async function GET(request) {
   try {
@@ -38,8 +30,8 @@ export async function GET(request) {
       }, 0);
     }
 
-    // Cache key — bump version to V31 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V31:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V45 to bust old cached results
+    const cacheKey = `api:dashboard:tab_V45:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -101,8 +93,8 @@ export async function GET(request) {
       items.sort((a, b) => (Number(b.installs) || 0) - (Number(a.installs) || 0));
     }
 
-    // Return top 100
-    items = items.slice(0, 100);
+    // Filter strictly by mode (games vs apps) and return top 100
+    items = filterItemsByMode(items, mode).slice(0, 100);
 
     // Fallback: If still < 20, fetch without mode filter using installs desc
     if (items.length < 20) {
@@ -123,7 +115,7 @@ export async function GET(request) {
         const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
         return scoreB - scoreA;
       });
-      items = fallbackItems.slice(0, 100);
+      items = filterItemsByMode(fallbackItems, mode).slice(0, 100);
     }
 
     // Build Daily Radar Dates timeline (15 days, 15-20 games per date)
@@ -237,7 +229,7 @@ export async function GET(request) {
           }
         });
 
-        const dayGames = Array.from(dayGamesMap.values());
+        let dayGames = filterItemsByMode(Array.from(dayGamesMap.values()), mode);
 
         // Fallback for dailyRadar: If dayGames < 15, fill directly from Game table with date offset
         if (dayGames.length < 15) {
@@ -275,9 +267,11 @@ export async function GET(request) {
               reasons: ['High Market Velocity', 'Rating Stability'],
               developerName: g.developer?.name || 'Unknown',
               countryCode: countryCodes[(idx * 5 + i) % countryCodes.length],
-              store: 'Google Play'
+              store: 'Google Play',
+              category: g.category
             });
           });
+          dayGames = filterItemsByMode(dayGames, mode);
         }
 
         // Sort descending by trendScore

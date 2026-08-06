@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { normalizeCategoryPlayStoreId } from './categoryHelper.js';
 
 let isSeeding = false;
 
@@ -92,7 +93,8 @@ export async function ensureDatabaseSeeded(prisma) {
         const devId = devMap.get(g.developerName);
         const pubId = pubMap.get(g.publisherName);
 
-        let catObj = await prisma.category.findUnique({ where: { playStoreId: g.categoryPlayStoreId || 'GAME_ARCADE' } });
+        const normCatId = normalizeCategoryPlayStoreId(g.categoryPlayStoreId, g.categoryName, false);
+        let catObj = await prisma.category.findUnique({ where: { playStoreId: normCatId } });
         if (!catObj && g.categoryName) {
           catObj = await prisma.category.findFirst({ where: { name: g.categoryName } });
         }

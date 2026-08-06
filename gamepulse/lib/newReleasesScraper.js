@@ -1,5 +1,6 @@
 import prisma from './prisma.js';
 import { deduplicateScreenshots } from './aso/scraper.js';
+import { normalizeCategoryPlayStoreId } from './categoryHelper.js';
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 
 const safeNumber = (val, fallback = 0) => {
@@ -78,8 +79,10 @@ export async function scrapeAndIngestNewReleases() {
       const fullApp = await gplay.app({ appId }).catch(() => null);
       if (!fullApp || !fullApp.appId) continue;
 
+      const rawGenreId = fullApp.genreId;
       const genreName = fullApp.genre || 'Casual';
-      const genreId = fullApp.genreId || 'GAME_CASUAL';
+      const isAppHint = rawGenreId ? !rawGenreId.startsWith('GAME') : false;
+      const genreId = normalizeCategoryPlayStoreId(rawGenreId, genreName, isAppHint);
       const devName = fullApp.developer || 'Unknown Developer';
       const devId = fullApp.developerId || devName;
 

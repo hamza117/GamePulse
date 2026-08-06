@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getModeFilter, filterItemsByMode } from '@/lib/categoryHelper';
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
-
-
-
 
 export const dynamic = 'force-dynamic';
 
@@ -19,13 +17,7 @@ export async function GET(request) {
     const mode = rawMode === 'apps' ? 'apps' : 'games';
 
     // Base query setup
-    const where = { deletedAt: null };
-
-    if (mode === 'apps') {
-      where.category = { NOT: { playStoreId: { startsWith: 'GAME' } } };
-    } else {
-      where.category = { playStoreId: { startsWith: 'GAME' } };
-    }
+    const where = { deletedAt: null, ...getModeFilter(mode) };
 
     if (q) {
       where.OR = [
@@ -86,9 +78,10 @@ export async function GET(request) {
     }
 
     // Execute query
-    const results = await prisma.game.findMany({
+    let rawResults = await prisma.game.findMany({
       where,
       include: {
+        category: true,
         developer: true,
         publisher: true,
         aiAnalysis: true,
@@ -100,6 +93,8 @@ export async function GET(request) {
       take: isAutocomplete ? 8 : 100,
       orderBy: { installs: 'desc' }
     });
+
+    const results = filterItemsByMode(rawResults, mode);
 
     // Safely transform BigInt to Strings for JSON response
     const transformBigInt = (obj) => {

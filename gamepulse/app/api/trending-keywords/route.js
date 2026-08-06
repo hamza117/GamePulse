@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getModeFilter } from '@/lib/categoryHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,25 +27,11 @@ const APP_STOP_WORDS = new Set([
 
 export async function GET(request) {
   try {
+    const { searchParams } = new URL(request.url);
     const rawMode = searchParams.get('mode');
     const mode = rawMode === 'apps' ? 'apps' : 'games';
 
-    // Build category filter based on mode
-    let categoryFilter = {};
-    if (mode === 'apps') {
-      categoryFilter = {
-        category: {
-          NOT: { playStoreId: { startsWith: 'GAME' } }
-        }
-      };
-    } else {
-      categoryFilter = {
-        category: {
-          playStoreId: { startsWith: 'GAME' }
-        }
-      };
-    }
-
+    const categoryFilter = getModeFilter(mode);
     const stopWords = mode === 'apps' ? APP_STOP_WORDS : GAME_STOP_WORDS;
 
     // Fetch top items by installs, filtered by mode

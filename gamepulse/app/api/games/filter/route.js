@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { calculateEstimatedRevenue } from '@/lib/historyService';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
+import { getModeFilter, filterItemsByMode } from '@/lib/categoryHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,15 +40,8 @@ export async function GET(request) {
     const skip = (page - 1) * limit;
 
     // 1. Build Base Prisma Where Clause
-    const where = { deletedAt: null };
+    const where = { deletedAt: null, ...getModeFilter(mode) };
     const now = new Date();
-
-    // Mode filter — games vs apps
-    if (mode === 'apps') {
-      where.category = { NOT: { playStoreId: { startsWith: 'GAME' } } };
-    } else {
-      where.category = { playStoreId: { startsWith: 'GAME' } };
-    }
 
     // Released Date Filters
     if (released === 'today') {
@@ -271,12 +265,14 @@ export async function GET(request) {
       ));
     };
 
+    const filteredItems = filterItemsByMode(items, mode);
+
     return NextResponse.json(transformBigInt({
-      totalCount,
+      totalCount: filteredItems.length,
       page,
       limit,
-      totalPages: Math.ceil(totalCount / limit),
-      items
+      totalPages: Math.ceil(filteredItems.length / limit),
+      items: filteredItems
     }));
 
   } catch (error) {
