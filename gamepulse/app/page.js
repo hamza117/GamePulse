@@ -9,6 +9,7 @@ import { GridSkeleton } from '@/components/SkeletonLoader';
 import VirtualizedTable from '@/components/VirtualizedTable';
 import MetricTooltip from '@/components/MetricTooltip';
 import GameHoverCard from '@/components/GameHoverCard';
+import TrendingKeywordsStrip from '@/components/TrendingKeywordsStrip';
 import { filterItemsByMode } from '@/lib/categoryHelper';
 import styles from './page.module.css';
 
@@ -354,6 +355,16 @@ function DashboardContent() {
         <div className={styles.bentoLayout}>
           {/* Main Content Column */}
           <div className={styles.mainColumn}>
+
+            {/* Keyword Cloud — Shown ONLY in Trending Tab */}
+            {activeTab === 'trending' && (
+              <TrendingKeywordsStrip
+                selectedKeyword={selectedKeyword}
+                onSelectKeyword={setSelectedKeyword}
+                mode={filters.mode}
+                items={data?.items || []}
+              />
+            )}
 
             {loading ? (
               <div style={{ padding: '16px 0' }}>
