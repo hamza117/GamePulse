@@ -1,13 +1,16 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Globe, Download, Trophy } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Globe, Download, Trophy, Search } from 'lucide-react';
 import AppCard from '@/components/AppCard';
 import styles from './Market.module.css';
 
 export default function MarketOverview() {
+  const router = useRouter();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   
   const [category, setCategory] = useState('GAME');
   
@@ -28,6 +31,13 @@ export default function MarketOverview() {
     setLoading(false);
   };
 
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
   return (
     <div className={styles.container}>
       <header className={styles.hero}>
@@ -39,6 +49,20 @@ export default function MarketOverview() {
           <p className={styles.heroSubtitle}>
             Analyze macro-trends, total downloads, and top publishers across entire categories in real-time.
           </p>
+
+          <form onSubmit={handleSearch} className={styles.searchForm}>
+            <Search className={styles.searchIcon} size={20} />
+            <input 
+              type="text" 
+              placeholder="Search games, apps, publishers..." 
+              className={styles.searchInput}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <button type="submit" className={styles.searchButton}>
+              Explore
+            </button>
+          </form>
         </div>
       </header>
 

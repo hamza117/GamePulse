@@ -312,71 +312,48 @@ function DashboardContent() {
 
   return (
     <div className={styles.container}>
-      
-      {/* Hero Header */}
-      <header className={styles.hero}>
-        <div className={styles.heroContent}>
-          <span className={styles.heroLabel}>GamePulse Intelligence</span>
-          <h1 className={styles.heroTitle}>
-            Market <span className="gradient-text">Intelligence</span>
-          </h1>
-          <p className={styles.heroSubtitle}>
-            Real-time analytics and deep insights for the mobile gaming ecosystem.
-          </p>
-          <div className={styles.heroActions}>
-            <form onSubmit={handleSearch} className={styles.searchForm}>
-              <Search className={styles.searchIcon} size={20} />
-              <input 
-                type="text" 
-                placeholder="Search games, apps, publishers..." 
-                className={styles.searchInput}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <button type="submit" className={styles.searchButton}>
-                Explore
-              </button>
-            </form>
-
-            {/* Games | Apps Mode Selector */}
-            <div className={styles.modeToggleBar}>
-              <button
-                type="button"
-                className={`${styles.modeTab} ${filters.mode !== 'apps' ? styles.modeTabActive : ''}`}
-                onClick={() => setFilters(prev => ({ ...prev, mode: 'games' }))}
-              >
-                <Gamepad2 size={16} />
-                <span>Games</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.modeTab} ${filters.mode === 'apps' ? styles.modeTabActive : ''}`}
-                onClick={() => setFilters(prev => ({ ...prev, mode: 'apps' }))}
-              >
-                <LayoutGrid size={16} />
-                <span>Apps</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
       <main className={styles.dashboard}>
 
-        
+        {/* Streamlined Top Navigation Bar */}
+        <div className={styles.topHeaderBar}>
+          <div className={styles.tabHeadingGroup}>
+            <div className={styles.tabIconBadge}>
+              {tabs.find(t => t.id === activeTab)?.icon}
+            </div>
+            <div>
+              <span className={styles.tabCategoryLabel}>
+                {tabs.find(t => t.id === activeTab)?.badge} INTELLIGENCE
+              </span>
+              <h1 className={styles.tabMainHeading}>
+                {tabs.find(t => t.id === activeTab)?.label}
+              </h1>
+            </div>
+          </div>
+
+          {/* Games | Apps Mode Selector */}
+          <div className={styles.modeToggleBar}>
+            <button
+              type="button"
+              className={`${styles.modeTab} ${filters.mode !== 'apps' ? styles.modeTabActive : ''}`}
+              onClick={() => setFilters(prev => ({ ...prev, mode: 'games' }))}
+            >
+              <Gamepad2 size={16} />
+              <span>Games</span>
+            </button>
+            <button
+              type="button"
+              className={`${styles.modeTab} ${filters.mode === 'apps' ? styles.modeTabActive : ''}`}
+              onClick={() => setFilters(prev => ({ ...prev, mode: 'apps' }))}
+            >
+              <LayoutGrid size={16} />
+              <span>Apps</span>
+            </button>
+          </div>
+        </div>
+
         <div className={styles.bentoLayout}>
-          
           {/* Main Content Column */}
           <div className={styles.mainColumn}>
-            
-            <div className={styles.contentHeader}>
-              <div className={styles.sectionTitleGroup}>
-                {tabs.find(t => t.id === activeTab)?.icon}
-                <h2 className={styles.sectionTitle}>
-                  {tabs.find(t => t.id === activeTab)?.label}
-                </h2>
-              </div>
-            </div>
 
             {loading ? (
               <div style={{ padding: '16px 0' }}>

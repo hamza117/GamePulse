@@ -247,17 +247,66 @@
 .dashboard {
   max-width: 1920px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 24px 16px 0;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
   animation: fadeIn 0.8s ease-out forwards;
 }
 
 @media (min-width: 640px) {
   .dashboard {
-    padding: 0 24px;
+    padding: 32px 24px 0;
   }
+}
+
+.topHeaderBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 8px;
+}
+
+.tabHeadingGroup {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tabIconBadge {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(212, 168, 83, 0.12);
+  border: 1px solid rgba(212, 168, 83, 0.3);
+  color: var(--accent-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tabCategoryLabel {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-gold);
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.tabMainHeading {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0;
 }
 
 /* Section Headers */
