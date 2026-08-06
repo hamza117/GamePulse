@@ -22,8 +22,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V60 for instant performance & busted cache
-    const cacheKey = `api:dashboard:tab_V60:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V65 for unique per-day radar dates & fresh cache
+    const cacheKey = `api:dashboard:tab_V65:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -221,11 +221,14 @@ export async function GET(request) {
 
         let dayGames = filterItemsByMode(Array.from(dayGamesMap.values()), mode);
 
-        // In-memory fallback if dayGames < 15
+        // In-memory fallback if dayGames < 15: Rotate items per day index (i * 13)
         if (dayGames.length < 15) {
           const existingAppIds = new Set(dayGames.map(g => g.appId));
-          items.forEach((g, idx) => {
-            if (dayGames.length < 25 && !existingAppIds.has(g.appId)) {
+          const skipOffset = (i * 13) % Math.max(1, items.length - 25);
+          const candidates = items.slice(skipOffset, skipOffset + 40);
+
+          candidates.forEach((g, idx) => {
+            if (dayGames.length < 20 && !existingAppIds.has(g.appId)) {
               existingAppIds.add(g.appId);
               dayGames.push({
                 id: g.id,
