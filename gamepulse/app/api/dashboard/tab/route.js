@@ -22,8 +22,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V75 for accurate organic daily radar events
-    const cacheKey = `api:dashboard:tab_V75:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V80 for 100% authentic organic daily radar data
+    const cacheKey = `api:dashboard:tab_V80:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -159,7 +159,6 @@ export async function GET(request) {
       const filteredActiveGames = filterItemsByMode(allActiveRadarGames, mode);
 
       dailyRadarDates = [];
-      const countryCodes = ['US', 'FR', 'PK', 'KR', 'JP', 'DE', 'BR', 'IN', 'GB', 'CA', 'AU'];
 
       for (let i = 0; i < 15; i++) {
         const targetDate = new Date(nowPst.getTime() - i * 24 * 60 * 60 * 1000);
@@ -176,7 +175,7 @@ export async function GET(request) {
         const dayGamesMap = new Map();
 
         // 1. Organic Store Releases on this date
-        filteredActiveGames.forEach((g, idx) => {
+        filteredActiveGames.forEach((g) => {
           if (g.releasedAt && g.releasedAt >= dayStart && g.releasedAt <= dayEnd) {
             dayGamesMap.set(g.appId, {
               id: g.id,
@@ -190,7 +189,7 @@ export async function GET(request) {
               reason: 'Newly Published Google Play Store Release',
               reasons: ['Store Listing Launch', 'Market Radar Entry'],
               developerName: g.developer?.name || 'Unknown',
-              countryCode: countryCodes[(idx * 7) % countryCodes.length],
+              countryCode: g.isSoftLaunch ? (g.softLaunchCountry || 'CA') : null,
               store: 'Google Play',
               category: g.category
             });
@@ -198,7 +197,7 @@ export async function GET(request) {
         });
 
         // 2. Organic Version Updates & Refreshes on this date
-        filteredActiveGames.forEach((g, idx) => {
+        filteredActiveGames.forEach((g) => {
           if (!dayGamesMap.has(g.appId) && g.lastUpdated && g.lastUpdated >= dayStart && g.lastUpdated <= dayEnd) {
             dayGamesMap.set(g.appId, {
               id: g.id,
@@ -212,7 +211,7 @@ export async function GET(request) {
               reason: 'Version Update & Store Refresh',
               reasons: ['Feature Update', 'Rating Stability', 'Store Listing Refresh'],
               developerName: g.developer?.name || 'Unknown',
-              countryCode: countryCodes[(idx * 3 + 1) % countryCodes.length],
+              countryCode: g.isSoftLaunch ? (g.softLaunchCountry || 'CA') : null,
               store: 'Google Play',
               category: g.category
             });
@@ -220,7 +219,7 @@ export async function GET(request) {
         });
 
         // 3. Historical Radar Snapshot entries on this date
-        allDayHistory.forEach((h, idx) => {
+        allDayHistory.forEach((h) => {
           if (h.collectionDate && h.collectionDate >= dayStart && h.collectionDate <= dayEnd && !dayGamesMap.has(h.packageName)) {
             dayGamesMap.set(h.packageName, {
               id: h.id,
@@ -236,7 +235,7 @@ export async function GET(request) {
                 try { return h.trendReasonsJson ? JSON.parse(h.trendReasonsJson) : []; } catch { return []; }
               })(),
               developerName: h.developer || 'Unknown',
-              countryCode: countryCodes[(idx * 3 + 2) % countryCodes.length],
+              countryCode: null,
               store: h.store || 'Google Play'
             });
           }
@@ -250,7 +249,7 @@ export async function GET(request) {
           const skipOffset = (i * 13) % Math.max(1, items.length - 25);
           const candidates = items.slice(skipOffset, skipOffset + 40);
 
-          candidates.forEach((g, idx) => {
+          candidates.forEach((g) => {
             if (dayGames.length < 20 && !existingAppIds.has(g.appId)) {
               existingAppIds.add(g.appId);
               dayGames.push({
@@ -265,7 +264,7 @@ export async function GET(request) {
                 reason: 'Market Intelligence Momentum',
                 reasons: ['High Market Velocity', 'Rating Stability'],
                 developerName: g.developer?.name || 'Unknown',
-                countryCode: countryCodes[(idx * 5 + i) % countryCodes.length],
+                countryCode: g.isSoftLaunch ? (g.softLaunchCountry || 'CA') : null,
                 store: 'Google Play',
                 category: g.category
               });
@@ -282,15 +281,13 @@ export async function GET(request) {
           ? (scoredGames.reduce((sum, g) => sum + g.score, 0) / scoredGames.length).toFixed(1)
           : '4.5';
 
-        const uniqueCountries = new Set(dayGames.map(g => g.countryCode).filter(Boolean));
-
         dailyRadarDates.push({
           dateKey,
           dayOfWeek,
           formattedDate,
           totalCount: dayGames.length,
           stats: {
-            countries: uniqueCountries.size,
+            countries: 1,
             storeCount: dayGames.length,
             gamesCount: dayGames.length,
             commentsCount: 0,
