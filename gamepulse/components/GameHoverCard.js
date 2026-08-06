@@ -47,26 +47,26 @@ export default function GameHoverCard({ game, children, disabled = false, wrappe
     const cardHeight = 440;
     const padding = 16;
 
-    let left = rect.right + 12;
-    let top = rect.top;
+    // Position UNDER (below) the hovered game card, centered horizontally relative to item
+    let top = rect.bottom + 8;
+    let left = rect.left + (rect.width / 2) - (cardWidth / 2);
 
-    // Flip to left of card if overflowing right screen edge
-    if (left + cardWidth > window.innerWidth - padding) {
-      left = rect.left - cardWidth - 12;
-    }
-
-    // Fallback if left position is off-screen (near left margin or narrow viewports)
-    if (left < padding) {
-      left = Math.max(padding, Math.min(rect.left, window.innerWidth - cardWidth - padding));
-      top = rect.bottom + 10;
-    }
-
-    // Ensure popover does not go off top or bottom of viewport
+    // If showing under overflows bottom of viewport, place ABOVE the hovered game card
     if (top + cardHeight > window.innerHeight - padding) {
-      top = Math.max(padding, window.innerHeight - cardHeight - padding);
+      const topAbove = rect.top - cardHeight - 8;
+      if (topAbove >= padding) {
+        top = topAbove;
+      } else {
+        top = Math.max(padding, window.innerHeight - cardHeight - padding);
+      }
     }
-    if (top < padding) {
-      top = padding;
+
+    // Keep horizontal bounds cleanly within screen edges
+    if (left + cardWidth > window.innerWidth - padding) {
+      left = window.innerWidth - cardWidth - padding;
+    }
+    if (left < padding) {
+      left = padding;
     }
 
     setPosition({ top, left });
