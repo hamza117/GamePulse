@@ -159,11 +159,8 @@ function DashboardContent() {
       if (selectedKeyword) {
         params.set('keyword', selectedKeyword);
       }
-      params.set('_t', Date.now().toString());
 
       fetch(`/api/dashboard/tab?${params.toString()}`, { 
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' },
         signal: controller.signal
       })
         .then(async res => {

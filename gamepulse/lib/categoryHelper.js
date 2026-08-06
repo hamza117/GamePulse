@@ -24,6 +24,26 @@ export const GAME_CATEGORY_IDS = new Set([
   'GAME_WORD'
 ]);
 
+// Title or Package Name indicators for Utility/Tool Apps that have "Game" in their name or category
+const APP_KEYWORD_INDICATORS = [
+  'vr store', 'market launcher', 'game booster', 'game launcher', 'gamepad',
+  'game companion', 'game wallpaper', 'game calculator', 'game tracker',
+  'game benchmark', 'game optimizer', 'game maker', 'skins maker',
+  'emulator for game', 'watch face', 'game manager', 'team manager',
+  'games tracker', 'live games & scores', 'watch live games',
+  'games&party&chat', 'games & party', 'find gamer friends', 'lower lag',
+  'joystick', 'gameplay clips', 'game network', 'photo game', 'game cashouts'
+];
+
+// Title indicators for actual playable Games
+const GAME_KEYWORD_INDICATORS = [
+  'subway surfers', 'candy crush', 'roblox', 'pubg', 'ludo', 'solitaire',
+  'chess', 'poker', 'temple run', 'angry birds', 'clash of clans',
+  'brawl stars', 'minecraft', 'call of duty', 'monopoly', 'free fire',
+  '8 ball pool', 'eight ball pool', 'puzzle games', 'bubble shooter',
+  'fps shooter', 'tower defense', 'mahjong', 'sudoku', 'crossword'
+];
+
 /**
  * Returns true if the playStoreId or genre string belongs to a Game category
  */
@@ -31,6 +51,27 @@ export function isGameCategory(playStoreId) {
   if (!playStoreId) return false;
   const upper = String(playStoreId).toUpperCase();
   return upper.startsWith('GAME') || GAME_CATEGORY_IDS.has(upper);
+}
+
+/**
+ * Determines whether an item is an actual playable Game or an App
+ */
+export function isItemAGame(item) {
+  if (!item) return false;
+  const title = (item.title || item.gameName || '').toLowerCase();
+  const appId = (item.appId || item.packageName || '').toLowerCase();
+  const catId = (item.category?.playStoreId || item.categoryPlayStoreId || item.genre || item.playStoreId || '').toUpperCase();
+
+  // Check if title or appId matches utility app indicators
+  const isUtilityApp = APP_KEYWORD_INDICATORS.some(kw => title.includes(kw) || appId.includes(kw));
+  if (isUtilityApp) return false;
+
+  // Check if title matches known game indicators
+  const isKnownGame = GAME_KEYWORD_INDICATORS.some(kw => title.includes(kw));
+  if (isKnownGame) return true;
+
+  // Default to category check
+  return catId.startsWith('GAME') || GAME_CATEGORY_IDS.has(catId);
 }
 
 /**
@@ -82,8 +123,7 @@ export function filterItemsByMode(items, mode) {
   const isAppMode = mode === 'apps';
   return items.filter(item => {
     if (!item) return false;
-    const catId = item.category?.playStoreId || item.categoryPlayStoreId || item.genre || item.playStoreId || '';
-    const isGame = isGameCategory(catId);
+    const isGame = isItemAGame(item);
     return isAppMode ? !isGame : isGame;
   });
 }

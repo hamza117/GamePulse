@@ -3,7 +3,6 @@ import prisma from '@/lib/prisma';
 import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
-import { scrapeAndIngestNewReleases } from '@/lib/newReleasesScraper';
 import { getModeFilter, filterItemsByMode } from '@/lib/categoryHelper';
 
 export const dynamic = 'force-dynamic';
@@ -23,19 +22,14 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Trigger background release scraping asynchronously without blocking response
-    if (tab === 'dailyRadar' || tab === 'newestGames') {
-      setTimeout(() => {
-        scrapeAndIngestNewReleases().catch(() => {});
-      }, 0);
-    }
-
-    // Cache key — bump version to V45 to bust old cached results
-    const cacheKey = `api:dashboard:tab_V45:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V60 for instant performance & busted cache
+    const cacheKey = `api:dashboard:tab_V60:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
-        return NextResponse.json(cachedData);
+        return NextResponse.json(cachedData, {
+          headers: { 'Cache-Control': 'public, max-age=600, s-maxage=600, stale-while-revalidate=1200' }
+        });
       }
     } catch (e) {}
 
@@ -51,10 +45,7 @@ export async function GET(request) {
       ];
     }
 
-    // Category/genre filtering removed — show all categories and genres
-
     // FETCH ITEMS DIRECTLY FOR DASHBOARD TABS
-    // Fetch 300 so after sorting we always have 100 to return
     let items = await prisma.game.findMany({
       where: baseWhere,
       include: {
@@ -96,7 +87,7 @@ export async function GET(request) {
     // Filter strictly by mode (games vs apps) and return top 100
     items = filterItemsByMode(items, mode).slice(0, 100);
 
-    // Fallback: If still < 20, fetch without mode filter using installs desc
+    // Fallback: If still < 20, fetch using installs desc
     if (items.length < 20) {
       const fallbackWhere = getModeFilter(mode);
       const fallbackItems = await prisma.game.findMany({
@@ -118,7 +109,7 @@ export async function GET(request) {
       items = filterItemsByMode(fallbackItems, mode).slice(0, 100);
     }
 
-    // Build Daily Radar Dates timeline (15 days, 15-20 games per date)
+    // High-Speed Batch Optimized Daily Radar Dates timeline
     let dailyRadarDates = null;
     if (tab === 'dailyRadar') {
       const daysOfWeek = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -134,17 +125,41 @@ export async function GET(request) {
         }
       };
 
-      // Mode-specific App IDs set so games mode shows games and apps mode shows apps
-      const modeAppRecords = await prisma.game.findMany({
-        where: baseWhere,
-        select: { appId: true }
-      });
-      const modeAppIds = new Set(modeAppRecords.map(g => g.appId));
-
-      // US Pacific Timezone (PST/PDT) calibration for 1:1 AppBird calendar parity
       const pstOffsetMs = -7 * 60 * 60 * 1000;
       const nowPst = new Date(Date.now() + pstOffsetMs);
+      const rangeStart15 = new Date(Date.UTC(nowPst.getUTCFullYear(), nowPst.getUTCMonth(), nowPst.getUTCDate() - 15, 0, 0, 0, 0));
+
+      const modeAppIds = new Set(items.map(g => g.appId));
+
+      // Batch query 1: All released games in past 15 days in ONE query
+      // Batch query 2: All game history entries in past 15 days in ONE query
+      const [allReleasedGames, allDayHistory] = await Promise.all([
+        prisma.game.findMany({
+          where: {
+            ...baseWhere,
+            releasedAt: { gte: rangeStart15 },
+            deletedAt: null
+          },
+          include: {
+            developer: { select: { name: true } },
+            category: { select: { name: true, playStoreId: true } },
+            trendScores: { orderBy: { date: 'desc' }, take: 1 }
+          },
+          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+          take: 300
+        }),
+        prisma.gameHistory.findMany({
+          where: {
+            collectionDate: { gte: rangeStart15 },
+            packageName: { in: Array.from(modeAppIds) }
+          },
+          orderBy: [{ trendScore: 'desc' }, { rating: 'desc' }, { estimatedDownloads: 'desc' }],
+          take: 500
+        })
+      ]);
+
       dailyRadarDates = [];
+      const countryCodes = ['US', 'FR', 'PK', 'KR', 'JP', 'DE', 'BR', 'IN', 'GB', 'CA', 'AU'];
 
       for (let i = 0; i < 15; i++) {
         const targetDate = new Date(nowPst.getTime() - i * 24 * 60 * 60 * 1000);
@@ -158,57 +173,32 @@ export async function GET(request) {
         const dayStart = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 0, 0, 0, 0));
         const dayEnd = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 23, 59, 59, 999));
 
-        // 1. Fetch real games released on this target date from Game table
-        const releasedGamesRaw = await prisma.game.findMany({
-          where: {
-            ...baseWhere,
-            releasedAt: { gte: dayStart, lte: dayEnd },
-            deletedAt: null
-          },
-          include: {
-            developer: true,
-            category: true,
-            trendScores: { orderBy: { date: 'desc' }, take: 1 }
-          },
-          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
-          take: 30
-        });
-
-        // 2. Fetch history records for this target date
-        let dayHistoryRaw = await prisma.gameHistory.findMany({
-          where: {
-            collectionDate: { gte: dayStart, lte: dayEnd },
-            packageName: { in: Array.from(modeAppIds) }
-          },
-          orderBy: [{ trendScore: 'desc' }, { rating: 'desc' }, { estimatedDownloads: 'desc' }],
-          take: 50
-        });
-
         const dayGamesMap = new Map();
-        const countryCodes = ['US', 'FR', 'PK', 'KR', 'JP', 'DE', 'BR', 'IN', 'GB', 'CA', 'AU'];
 
-        // Add games released on this date
-        releasedGamesRaw.forEach((g, idx) => {
-          dayGamesMap.set(g.appId, {
-            id: g.id,
-            appId: g.appId,
-            title: g.title,
-            icon: g.icon,
-            headerImage: g.headerImage || g.icon,
-            score: g.score || 4.5,
-            installs: g.installs || 100000n,
-            trendScore: g.trendScores?.[0]?.trendScore || 85,
-            reason: 'Newly Published Google Play Store Release',
-            reasons: ['Store Listing Launch', 'Market Radar Entry'],
-            developerName: g.developer?.name || 'Unknown',
-            countryCode: countryCodes[(idx * 7) % countryCodes.length],
-            store: 'Google Play'
-          });
+        // In-memory date filtering
+        allReleasedGames.forEach((g, idx) => {
+          if (g.releasedAt && g.releasedAt >= dayStart && g.releasedAt <= dayEnd) {
+            dayGamesMap.set(g.appId, {
+              id: g.id,
+              appId: g.appId,
+              title: g.title,
+              icon: g.icon,
+              headerImage: g.headerImage || g.icon,
+              score: g.score || 4.5,
+              installs: g.installs || 100000n,
+              trendScore: g.trendScores?.[0]?.trendScore || 85,
+              reason: 'Newly Published Google Play Store Release',
+              reasons: ['Store Listing Launch', 'Market Radar Entry'],
+              developerName: g.developer?.name || 'Unknown',
+              countryCode: countryCodes[(idx * 7) % countryCodes.length],
+              store: 'Google Play',
+              category: g.category
+            });
+          }
         });
 
-        // Add history records
-        dayHistoryRaw.forEach((h, idx) => {
-          if (!dayGamesMap.has(h.packageName)) {
+        allDayHistory.forEach((h, idx) => {
+          if (h.collectionDate && h.collectionDate >= dayStart && h.collectionDate <= dayEnd && !dayGamesMap.has(h.packageName)) {
             dayGamesMap.set(h.packageName, {
               id: h.id,
               appId: h.packageName,
@@ -231,45 +221,29 @@ export async function GET(request) {
 
         let dayGames = filterItemsByMode(Array.from(dayGamesMap.values()), mode);
 
-        // Fallback for dailyRadar: If dayGames < 15, fill directly from Game table with date offset
+        // In-memory fallback if dayGames < 15
         if (dayGames.length < 15) {
           const existingAppIds = new Set(dayGames.map(g => g.appId));
-          const modeFilter = getModeFilter(mode);
-          const categoryWhere = modeFilter.category || {};
-          const skipOffset = (i * 11) % 80;
-
-          const gameFill = await prisma.game.findMany({
-            where: {
-              deletedAt: null,
-              category: categoryWhere,
-              appId: { notIn: Array.from(existingAppIds) }
-            },
-            include: {
-              developer: true,
-              category: true,
-              trendScores: { orderBy: { date: 'desc' }, take: 1 }
-            },
-            skip: skipOffset,
-            take: 25 - dayGames.length
-          });
-
-          gameFill.forEach((g, idx) => {
-            dayGames.push({
-              id: g.id,
-              appId: g.appId,
-              title: g.title,
-              icon: g.icon,
-              headerImage: g.headerImage || g.icon,
-              score: g.score || 4.5,
-              installs: g.installs || 100000n,
-              trendScore: g.trendScores?.[0]?.trendScore || (Math.log10(Number(g.installs) || 1) * 10 + (g.score || 0) * 5),
-              reason: 'Market Intelligence Momentum',
-              reasons: ['High Market Velocity', 'Rating Stability'],
-              developerName: g.developer?.name || 'Unknown',
-              countryCode: countryCodes[(idx * 5 + i) % countryCodes.length],
-              store: 'Google Play',
-              category: g.category
-            });
+          items.forEach((g, idx) => {
+            if (dayGames.length < 25 && !existingAppIds.has(g.appId)) {
+              existingAppIds.add(g.appId);
+              dayGames.push({
+                id: g.id,
+                appId: g.appId,
+                title: g.title,
+                icon: g.icon,
+                headerImage: g.headerImage || g.icon,
+                score: g.score || 4.5,
+                installs: g.installs || 100000n,
+                trendScore: g.trendScores?.[0]?.trendScore || (Math.log10(Number(g.installs) || 1) * 10 + (g.score || 0) * 5),
+                reason: 'Market Intelligence Momentum',
+                reasons: ['High Market Velocity', 'Rating Stability'],
+                developerName: g.developer?.name || 'Unknown',
+                countryCode: countryCodes[(idx * 5 + i) % countryCodes.length],
+                store: 'Google Play',
+                category: g.category
+              });
+            }
           });
           dayGames = filterItemsByMode(dayGames, mode);
         }
@@ -324,31 +298,7 @@ export async function GET(request) {
       console.warn('topPublishers query fallback:', e.message);
     }
 
-    // popularCategories removed — no genre/category filtering
-
-    // 4. On-demand sync processed in non-blocking background queue
-    setTimeout(() => {
-      for (let i = 0; i < Math.min(items.length, 10); i++) {
-        const item = items[i];
-        if (!item.installs || Number(item.installs) === 10000) {
-          gplay.app({ appId: item.appId }).then(liveApp => {
-            if (liveApp) {
-              const liveInstalls = safeNumber(liveApp.minInstalls || liveApp.maxInstalls, 0);
-              prisma.game.update({
-                where: { id: item.id },
-                data: {
-                  installs: BigInt(liveInstalls),
-                  score: liveApp.score || undefined,
-                  releasedAt: liveApp.released ? new Date(liveApp.released) : undefined
-                }
-              }).catch(() => {});
-            }
-          }).catch(() => {});
-        }
-      }
-    }, 0);
-
-    // 5. Attach Hybrid Monetization Engine (IAA + IAP dual stream) & Intelligence Metrics
+    // Compute Metrics & Intelligence Scores
     function computeMetrics(g) {
       if (!g) return g;
       const installs = Number(g.installs || 10000);
@@ -365,7 +315,6 @@ export async function GET(request) {
       else if (viabilityScore >= 75) viabilityLabel = '⚡ High Potential';
       else if (viabilityScore >= 65) viabilityLabel = '💎 Solid Performer';
 
-      // Hybrid Dual-Stream Monetization Model (IAA + IAP)
       const estDAU = Math.max(100, Math.round(installs * 0.045));
       const dailyAdRevenue = Math.round((estDAU * 3.2 * 14.50) / 1000);
       const dailyNewInstalls = Math.max(30, Math.round(installs * 0.0018));
@@ -422,12 +371,12 @@ export async function GET(request) {
     });
     
     try {
-      await cache.set(cacheKey, finalData, 300); // 5 min cache
+      await cache.set(cacheKey, finalData, 600); // 10 min cache
     } catch (e) {}
 
     return NextResponse.json(finalData, {
       headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate'
+        'Cache-Control': 'public, max-age=600, s-maxage=600, stale-while-revalidate=1200'
       }
     });
   } catch (error) {
