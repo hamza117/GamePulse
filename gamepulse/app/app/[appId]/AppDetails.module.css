@@ -96,7 +96,7 @@
 @media (min-width: 768px) {
   .heroSection {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
   }
 }
 
@@ -109,6 +109,7 @@
   flex-shrink: 0;
   object-fit: cover;
   background: var(--bg-surface);
+  margin-top: 4px;
 }
 
 .heroContent {
@@ -164,7 +165,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 @media (min-width: 768px) {
@@ -217,31 +218,57 @@
   font-weight: 600;
 }
 
+.softLaunchBanner {
+  margin-top: 16px;
+  margin-bottom: 20px;
+  padding: 12px 18px;
+  background: rgba(234, 179, 8, 0.12);
+  border: 1px solid rgba(234, 179, 8, 0.3);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.softLaunchTitle {
+  font-weight: 800;
+  color: #facc15;
+  font-size: 0.88rem;
+}
+
+.softLaunchDesc {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
 .actionsRow {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
+  margin-top: 16px;
 }
 
 .playStoreBtn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 24px;
-  background: var(--gradient-brand);
-  color: #111111;
+  padding: 11px 24px;
+  background: linear-gradient(135deg, #c9756b 0%, #b85c52 100%);
+  color: #ffffff;
   font-weight: 700;
   font-size: 0.9rem;
   border-radius: 100px;
   transition: all 0.2s ease;
   border: none;
   text-decoration: none;
-  box-shadow: 0 4px 16px rgba(212, 168, 83, 0.25);
+  box-shadow: 0 4px 16px rgba(201, 117, 107, 0.3);
 }
 
 .playStoreBtn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 22px rgba(201, 117, 107, 0.35);
+  box-shadow: 0 6px 22px rgba(201, 117, 107, 0.45);
+  background: linear-gradient(135deg, #d48278 0%, #c9756b 100%);
 }
 
 .compareActionBtn {

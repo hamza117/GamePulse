@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Star, Download, Gamepad2, Info, History, User, Building2, Flame, TrendingUp, Sparkles, Hash, Link as LinkIcon, Share2, Play, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Star, Download, Gamepad2, Info, History, User, Building2, Flame, TrendingUp, Sparkles, Hash, Link as LinkIcon, Share2, Play, RefreshCw, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { getResizedImage } from '@/lib/image';
 import dynamic from 'next/dynamic';
@@ -182,18 +182,18 @@ export default function AppDetails() {
             </div>
 
             {app.isSoftLaunch && (
-              <div style={{ marginTop: 12, padding: '10px 16px', background: 'rgba(234, 179, 8, 0.12)', border: '1px solid rgba(234, 179, 8, 0.3)', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div className={styles.softLaunchBanner}>
                 <span style={{ fontSize: '1.2rem' }}>🚀</span>
                 <div>
-                  <div style={{ fontWeight: 800, color: '#facc15', fontSize: '0.88rem' }}>Soft Launch Detected ({app.softLaunchCountry || 'CA'} Market)</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>This title is currently in early test launch mode. High potential opportunity to capture early market share.</div>
+                  <div className={styles.softLaunchTitle}>Soft Launch Detected ({app.softLaunchCountry || 'CA'} Market)</div>
+                  <div className={styles.softLaunchDesc}>This title is currently in early test launch mode. High potential opportunity to capture early market share.</div>
                 </div>
               </div>
             )}
 
             <div className={styles.actionsRow}>
               <a href={`https://play.google.com/store/apps/details?id=${app.appId}`} target="_blank" rel="noreferrer" className={styles.playStoreBtn}>
-                <Share2 size={18} /> View on Google Play
+                <ExternalLink size={18} /> View on Google Play
               </a>
               <Link href={`/compare`} className={styles.compareActionBtn}>
                 <Sparkles size={18} color="#c9756b" /> Compare App
