@@ -12,9 +12,7 @@ import styles from './Sidebar.module.css';
 
 const intelligenceLinks = [
   { id: 'trending', label: 'Trending', href: '/?tab=trending', icon: Flame, color: '#d4a853' },
-  { id: 'fastestGrowing', label: 'Fastest Growing', href: '/?tab=fastestGrowing', icon: TrendingUp, color: '#5bb98c' },
   { id: 'dailyRadar', label: 'Daily Radar', href: '/?tab=dailyRadar', icon: Target, color: '#c9756b' },
-  { id: 'newestGames', label: 'New Releases', href: '/?tab=newestGames', icon: Sparkles, color: '#6bb8c9' },
   { id: 'recentlyUpdated', label: 'Recently Updated', href: '/?tab=recentlyUpdated', icon: Clock, color: '#d4a853' },
 ];
 
