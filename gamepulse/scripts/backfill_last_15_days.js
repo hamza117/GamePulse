@@ -5,14 +5,15 @@ const path = require('path');
 const fs = require('fs');
 
 function resolveDatabaseUrl() {
+  require('dotenv').config();
   if (process.env.DATABASE_URL) {
-    return process.env.DATABASE_URL.replace(/^file:/, '');
+    return process.env.DATABASE_URL;
   }
   const cwdDb = path.join(process.cwd(), 'gamepulse.db');
   const parentDb = path.join(process.cwd(), '..', 'gamepulse.db');
-  if (fs.existsSync(cwdDb)) return cwdDb;
-  if (fs.existsSync(parentDb)) return parentDb;
-  return './gamepulse.db';
+  if (fs.existsSync(cwdDb)) return `file:${cwdDb}`;
+  if (fs.existsSync(parentDb)) return `file:${parentDb}`;
+  return 'file:./gamepulse.db';
 }
 
 const adapter = new PrismaBetterSqlite3({ url: resolveDatabaseUrl() });
@@ -91,8 +92,7 @@ async function backfill() {
               score,
               installs,
               price: 0,
-              currency: 'USD',
-              free: true,
+              isFree: true,
               releasedAt,
               lastUpdated: new Date(),
               categoryId: dbCategory.id,
