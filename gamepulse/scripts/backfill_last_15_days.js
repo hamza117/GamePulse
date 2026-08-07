@@ -1,6 +1,22 @@
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const { PrismaBetterSqlite3 } = require('@prisma/adapter-better-sqlite3');
+const path = require('path');
+const fs = require('fs');
+
+function resolveDatabaseUrl() {
+  if (process.env.DATABASE_URL) {
+    return process.env.DATABASE_URL.replace(/^file:/, '');
+  }
+  const cwdDb = path.join(process.cwd(), 'gamepulse.db');
+  const parentDb = path.join(process.cwd(), '..', 'gamepulse.db');
+  if (fs.existsSync(cwdDb)) return cwdDb;
+  if (fs.existsSync(parentDb)) return parentDb;
+  return './gamepulse.db';
+}
+
+const adapter = new PrismaBetterSqlite3({ url: resolveDatabaseUrl() });
+const prisma = new PrismaClient({ adapter });
 
 const categoriesToScrape = [
   gplay.category.GAME_ACTION,
