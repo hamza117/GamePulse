@@ -128,33 +128,21 @@ export async function GET(request) {
       const nowPst = new Date(Date.now() + pstOffsetMs);
       const rangeStart15 = new Date(Date.UTC(nowPst.getUTCFullYear(), nowPst.getUTCMonth(), nowPst.getUTCDate() - 15, 0, 0, 0, 0));
 
-      // Query active items with releasedAt OR lastUpdated in past 15 days, plus history
-      const [allActiveRadarGames, allDayHistory] = await Promise.all([
-        prisma.game.findMany({
-          where: {
-            ...baseWhere,
-            deletedAt: null,
-            OR: [
-              { releasedAt: { gte: rangeStart15 } },
-              { lastUpdated: { gte: rangeStart15 } }
-            ]
-          },
-          include: {
-            developer: { select: { name: true } },
-            category: { select: { name: true, playStoreId: true } },
-            trendScores: { orderBy: { date: 'desc' }, take: 1 }
-          },
-          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
-          take: 500
-        }),
-        prisma.gameHistory.findMany({
-          where: {
-            collectionDate: { gte: rangeStart15 }
-          },
-          orderBy: [{ trendScore: 'desc' }, { rating: 'desc' }, { estimatedDownloads: 'desc' }],
-          take: 500
-        })
-      ]);
+      // Query active items with releasedAt in past 15 days
+      const allActiveRadarGames = await prisma.game.findMany({
+        where: {
+          ...baseWhere,
+          deletedAt: null,
+          releasedAt: { gte: rangeStart15 }
+        },
+        include: {
+          developer: { select: { name: true } },
+          category: { select: { name: true, playStoreId: true } },
+          trendScores: { orderBy: { date: 'desc' }, take: 1 }
+        },
+        orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+        take: 500
+      });
 
       const filteredActiveGames = filterItemsByMode(allActiveRadarGames, mode);
 
@@ -196,85 +184,17 @@ export async function GET(request) {
           }
         });
 
-        // 2. Organic Version Updates & Refreshes on this date
-        filteredActiveGames.forEach((g) => {
-          if (!dayGamesMap.has(g.appId) && g.lastUpdated && g.lastUpdated >= dayStart && g.lastUpdated <= dayEnd) {
-            dayGamesMap.set(g.appId, {
-              id: g.id,
-              appId: g.appId,
-              title: g.title,
-              icon: g.icon,
-              headerImage: g.headerImage || g.icon,
-              score: g.score || 4.5,
-              installs: g.installs || 100000n,
-              trendScore: g.trendScores?.[0]?.trendScore || 82,
-              reason: 'Version Update & Store Refresh',
-              reasons: ['Feature Update', 'Rating Stability', 'Store Listing Refresh'],
-              developerName: g.developer?.name || 'Unknown',
-              countryCode: g.isSoftLaunch ? (g.softLaunchCountry || 'CA') : null,
-              store: 'Google Play',
-              category: g.category
-            });
-          }
-        });
-
-        // 3. Historical Radar Snapshot entries on this date
-        allDayHistory.forEach((h) => {
-          if (h.collectionDate && h.collectionDate >= dayStart && h.collectionDate <= dayEnd && !dayGamesMap.has(h.packageName)) {
-            dayGamesMap.set(h.packageName, {
-              id: h.id,
-              appId: h.packageName,
-              title: h.gameName,
-              icon: h.iconUrl,
-              headerImage: h.bannerUrl,
-              score: h.rating,
-              installs: h.estimatedDownloads,
-              trendScore: h.trendScore || 80,
-              reason: h.trendReason || 'Active Trend Snapshot',
-              reasons: (() => {
-                try { return h.trendReasonsJson ? JSON.parse(h.trendReasonsJson) : []; } catch { return []; }
-              })(),
-              developerName: h.developer || 'Unknown',
-              countryCode: null,
-              store: h.store || 'Google Play'
-            });
-          }
-        });
-
         let dayGames = filterItemsByMode(Array.from(dayGamesMap.values()), mode);
 
-        // Fallback for dates with fewer than 15 organic events: top up with rotational pool
-        if (dayGames.length < 15) {
-          const existingAppIds = new Set(dayGames.map(g => g.appId));
-          const skipOffset = (i * 13) % Math.max(1, items.length - 25);
-          const candidates = items.slice(skipOffset, skipOffset + 40);
+        // Sort descending by score/installs
+        dayGames.sort((a, b) => {
+          const scoreA = Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5;
+          const scoreB = Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5;
+          return scoreB - scoreA;
+        });
 
-          candidates.forEach((g) => {
-            if (dayGames.length < 20 && !existingAppIds.has(g.appId)) {
-              existingAppIds.add(g.appId);
-              dayGames.push({
-                id: g.id,
-                appId: g.appId,
-                title: g.title,
-                icon: g.icon,
-                headerImage: g.headerImage || g.icon,
-                score: g.score || 4.5,
-                installs: g.installs || 100000n,
-                trendScore: g.trendScores?.[0]?.trendScore || (Math.log10(Number(g.installs) || 1) * 10 + (g.score || 0) * 5),
-                reason: 'Market Intelligence Momentum',
-                reasons: ['High Market Velocity', 'Rating Stability'],
-                developerName: g.developer?.name || 'Unknown',
-                countryCode: g.isSoftLaunch ? (g.softLaunchCountry || 'CA') : null,
-                store: 'Google Play',
-                category: g.category
-              });
-            }
-          });
-          dayGames = filterItemsByMode(dayGames, mode);
-        }
-
-        // Sort descending by trendScore
-        dayGames.sort((a, b) => b.trendScore - a.trendScore);
+        // Slice to top 20 new games
+        dayGames = dayGames.slice(0, 20);
 
         const scoredGames = dayGames.filter(g => typeof g.score === 'number' && g.score > 0);
         const avgScore = scoredGames.length > 0

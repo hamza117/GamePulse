@@ -177,20 +177,22 @@ async function runDailyRadarScrapeCycle() {
       console.warn(`    ⚠ ${countryObj.name} Games scrape warning:`, e.message);
     }
 
-    // 2. Scrape Apps for Country
+    // 2. Scrape New Releases (NEW_FREE) for Country
     try {
-      const topApps = await gplay.list({
-        collection: gplay.collection.TOP_FREE,
-        num: 40,
+      const newGames = await gplay.list({
+        category: gplay.category.GAME,
+        collection: gplay.collection.NEW_FREE,
+        num: 50,
+        fullDetail: true,
         country: countryObj.code
       });
 
-      const appsWithRank = topApps.map((a, idx) => ({ ...a, rank: idx + 1 }));
-      const aRes = await processAppBatch(appsWithRank, countryObj.name, collectionDate);
-      totalSavedGames += aRes.saved;
-      console.log(`    ✓ ${countryObj.name} Apps: ${aRes.saved} saved`);
+      const newGamesWithRank = newGames.map((g, idx) => ({ ...g, rank: idx + 1 }));
+      const nRes = await processAppBatch(newGamesWithRank, countryObj.name, collectionDate);
+      totalSavedGames += nRes.saved;
+      console.log(`    ✓ ${countryObj.name} New Games: ${nRes.saved} saved`);
     } catch (e) {
-      console.warn(`    ⚠ ${countryObj.name} Apps scrape warning:`, e.message);
+      console.warn(`    ⚠ ${countryObj.name} New Games scrape warning:`, e.message);
     }
 
     await delay(500);
