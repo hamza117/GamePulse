@@ -1,7 +1,7 @@
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 import { NextResponse } from 'next/server';
 import { generateInsights } from '@/lib/insightsEngine';
-
+import { isItemAGame } from '@/lib/categoryHelper';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
@@ -24,6 +24,9 @@ export async function GET(request) {
         country 
       });
     }
+
+    // STRICT FILTER: Remove any non-games that Google Play search might return
+    results = results.filter(app => isItemAGame(app));
 
     const enrichedApps = results.map((app, index) => generateInsights(app, index + 1));
 

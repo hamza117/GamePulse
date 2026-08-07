@@ -127,8 +127,10 @@ export async function GET(request) {
       // LIVE SCRAPER FALLBACK FOR AUTOCOMPLETE
       if (autocompletePayload.length === 0 && q) {
         try {
-          const liveResults = await gplay.search({ term: q, num: 5 });
-          liveResults.forEach(app => {
+          const liveResults = await gplay.search({ term: q, num: 10 });
+          const { isItemAGame } = require('@/lib/categoryHelper');
+          
+          liveResults.filter(app => isItemAGame(app)).slice(0, 5).forEach(app => {
             autocompletePayload.push({
               id: app.appId,
               appId: app.appId,
@@ -168,7 +170,9 @@ export async function GET(request) {
     if (payload.length === 0 && q) {
       try {
         const liveResults = await gplay.search({ term: q, num: 20, fullDetail: true });
-        const livePayload = liveResults.map(app => ({
+        const { isItemAGame } = require('@/lib/categoryHelper');
+        
+        const livePayload = liveResults.filter(app => isItemAGame(app)).map(app => ({
           id: app.appId, // Use appId as mock ID
           appId: app.appId,
           title: app.title,
