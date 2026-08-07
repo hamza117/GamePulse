@@ -195,49 +195,8 @@ async function runScrapeCycle() {
     const gamesResult = await processAppsList(uniqueGames, collectionDate);
     console.log(`  -> Games processed: ${gamesResult.saved} saved, ${gamesResult.failed} failed`);
 
-    // ── STEP 2: Fetch Top Apps ─────────────────────────────────────────────
-    console.log('\n[STEP 2/3] Fetching top non-game apps from Play Store...');
-    const rawApps = [];
-
-    try {
-      const topApps = await gplay.list({
-        collection: gplay.collection.TOP_FREE,
-        num: 200,
-        country: 'us'
-      });
-      rawApps.push(...topApps);
-      console.log(`  -> Fetched ${topApps.length} from TOP_FREE (Overall)`);
-    } catch (e) {
-      console.error(`  -> Failed TOP_FREE overall: ${e.message}`);
-    }
-
-    const appCategories = ['TOOLS', 'ENTERTAINMENT', 'PRODUCTIVITY'];
-    for (const catId of appCategories) {
-      try {
-        const res = await gplay.list({
-          category: catId,
-          collection: gplay.collection.TOP_FREE,
-          num: 50,
-          country: 'us'
-        });
-        rawApps.push(...res);
-        await delay(300);
-      } catch (e) {
-        // skip
-      }
-    }
-
-    const appMap = new Map();
-    rawApps.forEach((app, idx) => {
-      if (app && app.appId && !appMap.has(app.appId)) {
-        appMap.set(app.appId, { ...app, rank: idx + 1 });
-      }
-    });
-    const uniqueApps = Array.from(appMap.values()).slice(0, 300);
-    console.log(`  -> Unique apps to process: ${uniqueApps.length}`);
-
-    const appsResult = await processAppsList(uniqueApps, collectionDate);
-    console.log(`  -> Apps processed: ${appsResult.saved} saved, ${appsResult.failed} failed`);
+    // ── STEP 2: Fetch Top Apps (REMOVED) ───────────────────────────────────
+    console.log('\n[STEP 2/3] Skipping non-game apps to ensure ONLY GAMES are tracked.');
 
     // ── STEP 3: Bust Dashboard Cache ───────────────────────────────────────
     console.log('\n[STEP 3/3] Clearing dashboard caches...');
