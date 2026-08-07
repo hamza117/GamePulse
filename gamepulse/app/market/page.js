@@ -66,18 +66,6 @@ export default function MarketOverview() {
         </div>
       </header>
 
-      <div className={styles.selectWrapper}>
-        <div className={styles.modeToggle}>
-          <button 
-            className={`${styles.modeToggleBtn} ${category === 'GAME' ? styles.modeToggleBtnActive : ''}`} 
-            onClick={() => setCategory('GAME')}
-          >Games</button>
-          <button 
-            className={`${styles.modeToggleBtn} ${category === 'APPLICATION' ? styles.modeToggleBtnActive : ''}`} 
-            onClick={() => setCategory('APPLICATION')}
-          >Apps</button>
-        </div>
-      </div>
 
       {loading && (
         <div className={styles.loadingState}>

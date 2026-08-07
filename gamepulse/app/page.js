@@ -330,26 +330,6 @@ function DashboardContent() {
               </h1>
             </div>
           </div>
-
-          {/* Games | Apps Mode Selector */}
-          <div className={styles.modeToggleBar}>
-            <button
-              type="button"
-              className={`${styles.modeTab} ${filters.mode !== 'apps' ? styles.modeTabActive : ''}`}
-              onClick={() => setFilters(prev => ({ ...prev, mode: 'games' }))}
-            >
-              <Gamepad2 size={16} />
-              <span>Games</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.modeTab} ${filters.mode === 'apps' ? styles.modeTabActive : ''}`}
-              onClick={() => setFilters(prev => ({ ...prev, mode: 'apps' }))}
-            >
-              <LayoutGrid size={16} />
-              <span>Apps</span>
-            </button>
-          </div>
         </div>
 
         <div className={styles.bentoLayout}>

@@ -109,21 +109,17 @@ export function normalizeCategoryPlayStoreId(genreId, genreName, isAppHint = fal
  * Prisma Filter clause for Games vs Apps mode
  */
 export function getModeFilter(mode) {
-  if (mode === 'apps') {
-    return { category: { NOT: { playStoreId: { startsWith: 'GAME' } } } };
-  }
+  // Hardcoded to only return games
   return { category: { playStoreId: { startsWith: 'GAME' } } };
 }
 
 /**
- * Memory Safety Filter for Arrays of Games/Apps
+ * Memory Safety Filter for Arrays of Games
  */
 export function filterItemsByMode(items, mode) {
   if (!Array.isArray(items)) return [];
-  const isAppMode = mode === 'apps';
   return items.filter(item => {
     if (!item) return false;
-    const isGame = isItemAGame(item);
-    return isAppMode ? !isGame : isGame;
+    return isItemAGame(item);
   });
 }
