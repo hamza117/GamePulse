@@ -259,11 +259,10 @@ function scheduleNextRun(targetHour, targetMinute = 0) {
 
 function startSchedulerDaemon() {
   console.log('[SCHEDULE DAEMON] Play Store Scraper Daemon started.');
-  console.log('[SCHEDULE DAEMON] Configured for TWICE DAILY execution at 02:00 UTC and 14:00 UTC.');
+  console.log('[SCHEDULE DAEMON] Configured for HOURLY execution.');
 
-  // Schedule twice daily runs: 02:00 UTC and 14:00 UTC
-  scheduleNextRun(2, 0);
-  scheduleNextRun(14, 0);
+  // Schedule hourly runs (every hour at minute 0)
+  Array.from({ length: 24 }).forEach((_, h) => scheduleNextRun(h, 0));
 }
 
 // Graceful shutdown handling

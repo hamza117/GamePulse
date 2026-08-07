@@ -253,10 +253,10 @@ function scheduleRunAt(hour) {
 }
 
 function start4TimesDailyDaemon() {
-  console.log('[DAILY RADAR DAEMON] Starting 4-Times-Daily Automated Scraper...');
-  console.log('[DAILY RADAR DAEMON] Scheduled for 00:00, 06:00, 12:00, 18:00 UTC across 9 country stores.');
+  console.log('[DAILY RADAR DAEMON] Starting Hourly Automated Scraper...');
+  console.log('[DAILY RADAR DAEMON] Scheduled for every hour at minute 0 across 9 country stores.');
 
-  [0, 6, 12, 18].forEach(h => scheduleRunAt(h));
+  Array.from({ length: 24 }).forEach((_, h) => scheduleRunAt(h));
 }
 
 // Entry Point
