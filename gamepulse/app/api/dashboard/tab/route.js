@@ -22,8 +22,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V84 for force-filled daily radar data
-    const cacheKey = `api:dashboard:tab_V84:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V85 for force-filled daily radar data
+    const cacheKey = `api:dashboard:tab_V85:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {

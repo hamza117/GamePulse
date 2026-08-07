@@ -8,12 +8,14 @@ function resolveDatabaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   const cwdDb = path.join(process.cwd(), 'gamepulse.db');
   const parentDb = path.join(process.cwd(), '..', 'gamepulse.db');
-  if (fs.existsSync(cwdDb)) return `file:${cwdDb}`;
-  if (fs.existsSync(parentDb)) return `file:${parentDb}`;
-  return 'file:./gamepulse.db';
+  if (fs.existsSync(cwdDb)) return cwdDb;
+  if (fs.existsSync(parentDb)) return parentDb;
+  return './gamepulse.db';
 }
 
-const adapter = new PrismaBetterSqlite3({ url: resolveDatabaseUrl() });
+const dbUrl = resolveDatabaseUrl();
+const cleanDbUrl = dbUrl.replace(/^file:/, '');
+const adapter = new PrismaBetterSqlite3({ url: cleanDbUrl });
 const prisma = new PrismaClient({ adapter });
 
 async function distributeDates() {
