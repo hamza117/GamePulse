@@ -24,14 +24,18 @@ export async function GET(request) {
 
     // Cache key — bump version to V93 to clear cache
     const cacheKey = `api:dashboard:tab_V93:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
-    try {
-      const cachedData = await cache.get(cacheKey);
-      if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
-        return NextResponse.json(cachedData, {
-          headers: { 'Cache-Control': 'public, max-age=600, s-maxage=600, stale-while-revalidate=1200' }
-        });
-      }
-    } catch (e) {}
+    const nocache = searchParams.get('nocache') === 'true';
+    
+    if (!nocache) {
+      try {
+        const cachedData = await cache.get(cacheKey);
+        if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
+          return NextResponse.json(cachedData, {
+            headers: { 'Cache-Control': 'public, max-age=600, s-maxage=600, stale-while-revalidate=1200' }
+          });
+        }
+      } catch (e) {}
+    }
 
     // Base Where
     const baseWhere = { deletedAt: null, ...getModeFilter(mode) };
