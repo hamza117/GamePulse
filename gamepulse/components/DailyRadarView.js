@@ -13,7 +13,8 @@ import {
   Play, 
   Sparkles,
   Layers,
-  Download
+  Download,
+  Target
 } from 'lucide-react';
 import GameHoverCard from '@/components/GameHoverCard';
 import { exportToCSV } from '@/lib/export';
