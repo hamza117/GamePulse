@@ -98,31 +98,39 @@ async function processApp(app, countryCode) {
   }
 }
 
+const GAME_CATEGORIES = [
+  'GAME_ACTION', 'GAME_ADVENTURE', 'GAME_ARCADE', 'GAME_BOARD', 'GAME_CARD',
+  'GAME_CASINO', 'GAME_CASUAL', 'GAME_EDUCATIONAL', 'GAME_MUSIC', 'GAME_PUZZLE',
+  'GAME_RACING', 'GAME_ROLE_PLAYING', 'GAME_SIMULATION', 'GAME_SPORTS',
+  'GAME_STRATEGY', 'GAME_TRIVIA', 'GAME_WORD'
+];
+
 async function scrapeRealNewGames() {
-  console.log('Starting deep scrape of REAL new games across 9 countries...');
+  console.log('Starting deep scrape of REAL new games across 9 countries and 17 categories...');
   let totalSaved = 0;
 
   for (const country of TARGET_COUNTRIES) {
-    console.log(`Scraping NEW_FREE in ${country}...`);
-    try {
-      const newGames = await gplay.list({
-        category: gplay.category.GAME,
-        collection: gplay.collection.NEW_FREE,
-        num: 120, // get maximum new games possible
-        fullDetail: true,
-        country: country
-      });
+    for (const cat of GAME_CATEGORIES) {
+      console.log(`Scraping NEW_FREE in ${country} for category ${cat}...`);
+      try {
+        const newGames = await gplay.list({
+          category: gplay.category[cat] || cat,
+          collection: gplay.collection.NEW_FREE,
+          num: 120, // get maximum new games possible
+          fullDetail: true,
+          country: country
+        });
 
-      console.log(`Found ${newGames.length} new games in ${country}. Processing...`);
-      for (let i = 0; i < newGames.length; i++) {
-        const success = await processApp(newGames[i], country);
-        if (success) totalSaved++;
-        if ((i + 1) % 15 === 0) await delay(300);
+        console.log(`Found ${newGames.length} new games in ${country} (${cat}). Processing...`);
+        for (let i = 0; i < newGames.length; i++) {
+          const success = await processApp(newGames[i], country);
+          if (success) totalSaved++;
+        }
+      } catch (e) {
+        console.warn(`Failed to scrape ${country} (${cat}):`, e.message);
       }
-    } catch (e) {
-      console.warn(`Failed to scrape ${country}:`, e.message);
+      await delay(500); // polite delay between categories
     }
-    await delay(1000);
   }
 
   console.log(`\nSuccessfully saved ${totalSaved} REAL new games with authentic release dates!`);

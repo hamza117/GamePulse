@@ -148,6 +148,13 @@ async function processAppBatch(apps, countryCode, collectionDate) {
   return { saved, failed };
 }
 
+const GAME_CATEGORIES = [
+  'GAME_ACTION', 'GAME_ADVENTURE', 'GAME_ARCADE', 'GAME_BOARD', 'GAME_CARD',
+  'GAME_CASINO', 'GAME_CASUAL', 'GAME_EDUCATIONAL', 'GAME_MUSIC', 'GAME_PUZZLE',
+  'GAME_RACING', 'GAME_ROLE_PLAYING', 'GAME_SIMULATION', 'GAME_SPORTS',
+  'GAME_STRATEGY', 'GAME_TRIVIA', 'GAME_WORD'
+];
+
 async function runDailyRadarScrapeCycle() {
   const startTime = Date.now();
   const collectionDate = new Date();
@@ -160,42 +167,44 @@ async function runDailyRadarScrapeCycle() {
   for (const countryObj of TARGET_COUNTRIES) {
     console.log(`\n -> Scraping country store: ${countryObj.name} (${countryObj.code})...`);
 
-    // 1. Scrape Games for Country
-    try {
-      const topGames = await gplay.list({
-        category: gplay.category.GAME,
-        collection: gplay.collection.TOP_FREE,
-        num: 60,
-        country: countryObj.code
-      });
+    for (const cat of GAME_CATEGORIES) {
+      // 1. Scrape Games for Country/Category
+      try {
+        const topGames = await gplay.list({
+          category: gplay.category[cat] || cat,
+          collection: gplay.collection.TOP_FREE,
+          num: 60,
+          country: countryObj.code
+        });
 
-      const gamesWithRank = topGames.map((g, idx) => ({ ...g, rank: idx + 1 }));
-      const gRes = await processAppBatch(gamesWithRank, countryObj.name, collectionDate);
-      totalSavedGames += gRes.saved;
-      console.log(`    ✓ ${countryObj.name} Games: ${gRes.saved} saved`);
-    } catch (e) {
-      console.warn(`    ⚠ ${countryObj.name} Games scrape warning:`, e.message);
+        const gamesWithRank = topGames.map((g, idx) => ({ ...g, rank: idx + 1 }));
+        const gRes = await processAppBatch(gamesWithRank, countryObj.name, collectionDate);
+        totalSavedGames += gRes.saved;
+      } catch (e) {
+        console.warn(`    ⚠ ${countryObj.name} Games (${cat}) scrape warning:`, e.message);
+      }
+
+      // 2. Scrape New Releases (NEW_FREE) for Country/Category
+      try {
+        const newGames = await gplay.list({
+          category: gplay.category[cat] || cat,
+          collection: gplay.collection.NEW_FREE,
+          num: 50,
+          fullDetail: true,
+          country: countryObj.code
+        });
+
+        const newGamesWithRank = newGames.map((g, idx) => ({ ...g, rank: idx + 1 }));
+        const nRes = await processAppBatch(newGamesWithRank, countryObj.name, collectionDate);
+        totalSavedGames += nRes.saved;
+      } catch (e) {
+        console.warn(`    ⚠ ${countryObj.name} New Games (${cat}) scrape warning:`, e.message);
+      }
+
+      await delay(200); // Polite delay between categories
     }
-
-    // 2. Scrape New Releases (NEW_FREE) for Country
-    try {
-      const newGames = await gplay.list({
-        category: gplay.category.GAME,
-        collection: gplay.collection.NEW_FREE,
-        num: 50,
-        fullDetail: true,
-        country: countryObj.code
-      });
-
-      const newGamesWithRank = newGames.map((g, idx) => ({ ...g, rank: idx + 1 }));
-      const nRes = await processAppBatch(newGamesWithRank, countryObj.name, collectionDate);
-      totalSavedGames += nRes.saved;
-      console.log(`    ✓ ${countryObj.name} New Games: ${nRes.saved} saved`);
-    } catch (e) {
-      console.warn(`    ⚠ ${countryObj.name} New Games scrape warning:`, e.message);
-    }
-
-    await delay(500);
+    console.log(`    ✓ ${countryObj.name} complete.`);
+    await delay(500); // Polite delay between countries
   }
 
   // Clear Dashboard Cache Keys
