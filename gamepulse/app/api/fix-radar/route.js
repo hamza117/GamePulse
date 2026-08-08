@@ -9,6 +9,7 @@ export async function GET(request) {
   try {
     const games = await prisma.game.findMany({
       where: { deletedAt: null },
+      orderBy: [{ score: 'desc' }, { installs: 'desc' }],
       take: 300
     });
 
