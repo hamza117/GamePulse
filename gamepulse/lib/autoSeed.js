@@ -241,7 +241,8 @@ export async function ensureDatabaseSeeded(prisma) {
       const now = new Date();
       for (let i = 0; i < gamesToFill.length; i++) {
         const game = gamesToFill[i];
-        const dayOffset = i % 15;
+        // Distribute over 18 days to safely cover PST timezone shifts
+        const dayOffset = i % 18;
         const newReleasedAt = new Date(now.getTime() - dayOffset * 24 * 60 * 60 * 1000);
         newReleasedAt.setUTCHours(12, 0, 0, 0); // Noon UTC to safely fall within the day
         
