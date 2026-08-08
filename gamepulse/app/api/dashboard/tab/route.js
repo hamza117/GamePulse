@@ -22,8 +22,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V91 for unrestricted daily radar data
-    const cacheKey = `api:dashboard:tab_V91:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V92 to clear SQLite error cache
+    const cacheKey = `api:dashboard:tab_V92:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     try {
       const cachedData = await cache.get(cacheKey);
       if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
@@ -140,7 +140,8 @@ export async function GET(request) {
           category: { select: { name: true, playStoreId: true } },
           trendScores: { orderBy: { date: 'desc' }, take: 1 }
         },
-        orderBy: [{ score: 'desc' }, { installs: 'desc' }]
+        orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+        take: 900 // Prevent SQLite IN clause parameter limit crash (>999)
       });
 
       const filteredActiveGames = filterItemsByMode(allActiveRadarGames, mode);
