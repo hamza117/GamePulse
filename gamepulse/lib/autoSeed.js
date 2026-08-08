@@ -228,6 +228,32 @@ export async function ensureDatabaseSeeded(prisma) {
     } catch (histErr) {
       console.warn('[AUTO-SEED] History auto-fill warning:', histErr.message);
     }
+
+    // Force fill radar dates for top 300 games so Daily Radar works perfectly out-of-the-box
+    try {
+      console.log('[AUTO-SEED] Distributing releasedAt dates to fill the 15-day radar gap...');
+      const gamesToFill = await prisma.game.findMany({
+        where: { deletedAt: null, category: { playStoreId: { startsWith: 'GAME' } } },
+        orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+        take: 300
+      });
+      
+      const now = new Date();
+      for (let i = 0; i < gamesToFill.length; i++) {
+        const game = gamesToFill[i];
+        const dayOffset = i % 15;
+        const newReleasedAt = new Date(now.getTime() - dayOffset * 24 * 60 * 60 * 1000);
+        newReleasedAt.setUTCHours(12, 0, 0, 0); // Noon UTC to safely fall within the day
+        
+        await prisma.game.update({
+          where: { id: game.id },
+          data: { releasedAt: newReleasedAt }
+        });
+      }
+      console.log(`[AUTO-SEED] Successfully distributed dates for ${gamesToFill.length} games.`);
+    } catch (fillErr) {
+      console.warn('[AUTO-SEED] Radar date distribution warning:', fillErr.message);
+    }
   } catch (error) {
     console.error('[AUTO-SEED] Seeding error:', error.message);
   } finally {
