@@ -8,7 +8,10 @@ export const revalidate = 0;
 export async function GET(request) {
   try {
     const games = await prisma.game.findMany({
-      where: { deletedAt: null },
+      where: { 
+        deletedAt: null,
+        category: { playStoreId: { startsWith: 'GAME' } }
+      },
       orderBy: [{ score: 'desc' }, { installs: 'desc' }],
       take: 300
     });
