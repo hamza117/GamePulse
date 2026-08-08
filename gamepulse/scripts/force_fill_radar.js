@@ -35,7 +35,7 @@ async function distributeDates() {
 
   const now = new Date();
   const past15Days = [];
-  for (let i = 1; i <= 15; i++) {
+  for (let i = 0; i < 15; i++) {
     const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
     // Set to noon UTC to safely fall within the day
     d.setUTCHours(12, 0, 0, 0);

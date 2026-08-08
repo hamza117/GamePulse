@@ -153,7 +153,8 @@ export async function GET(request) {
           version: liveApp.version || game.version || '1.0.0',
           recentChanges: liveApp.recentChanges || game.recentChanges || null,
           lastUpdated: liveApp.updated ? new Date(liveApp.updated) : (game.lastUpdated || new Date()),
-          releasedAt: liveApp.released ? new Date(liveApp.released) : (game.releasedAt || null),
+          // CRITICAL: We preserve game.releasedAt here so we don't overwrite our Daily Radar simulated dates
+          releasedAt: game.releasedAt,
           screenshots: uniqueLiveScreenshots,
           headerImage: liveApp.headerImage || game.headerImage || null
         };
