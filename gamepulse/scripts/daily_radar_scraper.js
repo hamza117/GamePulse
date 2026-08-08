@@ -221,7 +221,7 @@ async function runDailyRadarScrapeCycle() {
   return { success: true, totalSavedGames, durationSec };
 }
 
-// ── 4-Times Daily Scheduler (00:00, 06:00, 12:00, 18:00 UTC) ──────────────────
+// ── Hourly Scheduler (Runs at minute 0 of every hour) ──────────────────
 function msUntilNextUTCHour(targetHour) {
   const now = new Date();
   const next = new Date();
@@ -252,7 +252,7 @@ function scheduleRunAt(hour) {
   }, delayMs);
 }
 
-function start4TimesDailyDaemon() {
+function startHourlyDaemon() {
   console.log('[DAILY RADAR DAEMON] Starting Hourly Automated Scraper...');
   console.log('[DAILY RADAR DAEMON] Scheduled for every hour at minute 0 across 9 country stores.');
 
@@ -264,8 +264,8 @@ const isNow = process.argv.includes('--now');
 if (isNow) {
   console.log('[CLI] Running immediate multi-country Daily Radar scrape...');
   runDailyRadarScrapeCycle().then(() => {
-    start4TimesDailyDaemon();
+    startHourlyDaemon();
   });
 } else {
-  start4TimesDailyDaemon();
+  startHourlyDaemon();
 }
