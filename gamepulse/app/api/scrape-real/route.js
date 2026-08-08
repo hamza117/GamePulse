@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
   try {
     console.log('Spawning scrape_real_new_games.js in background...');
-    const child = exec('node scripts/scrape_real_new_games.js && node scripts/force_fill_radar.js', (error, stdout, stderr) => {
+    const child = exec('node scripts/scrape_real_new_games.js && node scripts/force_fill_radar.js', { maxBuffer: 1024 * 1024 * 50 }, (error, stdout, stderr) => {
       if (error) {
         console.error('Scrape error:', error);
       }
