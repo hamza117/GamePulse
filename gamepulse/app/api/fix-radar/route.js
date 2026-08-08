@@ -30,14 +30,13 @@ export async function GET(request) {
       count++;
     }
 
-    // Bust the cache so the dashboard updates immediately
-    const cacheKeysToDel = [
-      'api:dashboard:tab_V85:dailyRadar:games',
-      'api:dashboard:tab_V85:dailyRadar:apps'
-    ];
-    for (const key of cacheKeysToDel) {
-      try { await cache.del(key); } catch (e) {}
-    }
+    // Bust the cache completely so the dashboard updates immediately
+    try {
+      const redis = cache.getClient();
+      if (redis) {
+        await redis.flushall();
+      }
+    } catch (e) {}
 
     return NextResponse.json({
       success: true,
