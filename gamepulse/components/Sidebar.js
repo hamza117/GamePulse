@@ -12,7 +12,7 @@ import styles from './Sidebar.module.css';
 
 const intelligenceLinks = [
   { id: 'trending', label: 'Trending', href: '/?tab=trending', icon: Flame, color: '#d4a853' },
-  { id: 'dailyRadar', label: 'Daily Radar', href: '/?tab=dailyRadar', icon: Target, color: '#c9756b' },
+  { id: 'dailyRadar', label: 'Daily Discoveries', href: '/?tab=dailyRadar', icon: Target, color: '#c9756b' },
   { id: 'recentlyUpdated', label: 'Recently Updated', href: '/?tab=recentlyUpdated', icon: Clock, color: '#d4a853' },
 ];
 
