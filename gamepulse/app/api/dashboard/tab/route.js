@@ -192,8 +192,8 @@ export async function GET(request) {
           return scoreB - scoreA;
         });
 
-        // Slice to top 20 new games
-        dayGames = dayGames.slice(0, 20);
+        // Slice to top 200 new games (expanded from 20 to show all niches)
+        dayGames = dayGames.slice(0, 200);
 
         const scoredGames = dayGames.filter(g => typeof g.score === 'number' && g.score > 0);
         const avgScore = scoredGames.length > 0

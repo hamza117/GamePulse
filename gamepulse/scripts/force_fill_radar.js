@@ -21,14 +21,14 @@ const prisma = new PrismaClient({ adapter });
 async function distributeDates() {
   console.log('Distributing releasedAt dates to fill the 15-day gap...');
   
-  // Find ~300 active games to backfill
+  // Find ~1050 active games to backfill (70 per day * 15 days)
   const games = await prisma.game.findMany({
     where: { 
       deletedAt: null, 
       category: { playStoreId: { startsWith: 'GAME' } }
     },
-    orderBy: { installs: 'desc' },
-    take: 300
+    // Removed orderBy to grab all types of niche games, not just top charting
+    take: 1500
   });
 
   console.log(`Found ${games.length} games. Distributing...`);
