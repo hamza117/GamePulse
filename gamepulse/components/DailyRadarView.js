@@ -13,8 +13,7 @@ import {
   Play, 
   Sparkles,
   Layers,
-  Download,
-  Target
+  Download
 } from 'lucide-react';
 import GameHoverCard from '@/components/GameHoverCard';
 import { exportToCSV } from '@/lib/export';
@@ -63,9 +62,9 @@ export default function DailyRadarView({ datesData }) {
     <div className={styles.container}>
       <div className={styles.headerControls}>
         <div className={styles.headerInfo}>
-          <Target color="#c9756b" size={20} />
+          <Sparkles color="#d4a853" size={20} />
           <div>
-            <div className={styles.headerTitle}>Daily Discoveries Intelligence</div>
+            <div className={styles.headerTitle}>Daily Radar Intelligence</div>
             <div className={styles.headerSubtitle}>
               Historical daily snapshot (past {datesData.length} days, 15-20 games per date)
             </div>

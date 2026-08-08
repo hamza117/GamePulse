@@ -294,7 +294,7 @@ function DashboardContent() {
 
   const tabs = [
     { id: 'trending', label: 'Trending', icon: <Flame size={18} />, badge: 'MOMENTUM' },
-    { id: 'dailyRadar', label: 'Daily Discoveries', icon: <Target size={18} />, badge: 'SNAPSHOT' },
+    { id: 'dailyRadar', label: 'Daily Radar', icon: <Target size={18} />, badge: 'SNAPSHOT' },
     { id: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={18} />, badge: 'UPDATES' },
   ];
 
