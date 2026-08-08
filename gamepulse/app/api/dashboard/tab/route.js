@@ -132,24 +132,6 @@ export async function GET(request) {
       const nowPst = new Date(Date.now() + pstOffsetMs);
       const rangeStart15 = new Date(Date.UTC(nowPst.getUTCFullYear(), nowPst.getUTCMonth(), nowPst.getUTCDate() - 15, 0, 0, 0, 0));
 
-      // Query active items with releasedAt in past 15 days
-      const allActiveRadarGames = await prisma.game.findMany({
-        where: {
-          ...baseWhere,
-          deletedAt: null,
-          releasedAt: { gte: rangeStart15 }
-        },
-        include: {
-          developer: { select: { name: true } },
-          category: { select: { name: true, playStoreId: true } },
-          trendScores: { orderBy: { date: 'desc' }, take: 1 }
-        },
-        orderBy: [{ score: 'desc' }, { installs: 'desc' }],
-        take: 900 // Prevent SQLite IN clause parameter limit crash (>999)
-      });
-
-      const filteredActiveGames = filterItemsByMode(allActiveRadarGames, mode);
-
       dailyRadarDates = [];
 
       for (let i = 0; i < 15; i++) {
@@ -164,31 +146,46 @@ export async function GET(request) {
         const dayStart = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 0, 0, 0, 0));
         const dayEnd = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 23, 59, 59, 999));
 
+        // Query active items for THIS SPECIFIC DAY to bypass SQLite 999 limit
+        const dayGamesDB = await prisma.game.findMany({
+          where: {
+            ...baseWhere,
+            deletedAt: null,
+            releasedAt: { gte: dayStart, lte: dayEnd }
+          },
+          include: {
+            developer: { select: { name: true } },
+            category: { select: { name: true, playStoreId: true } },
+            trendScores: { orderBy: { date: 'desc' }, take: 1 }
+          },
+          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
+          take: 200 // 200 per day is safe for SQLite and gives 3000 total!
+        });
+
+        const filteredActiveGames = filterItemsByMode(dayGamesDB, mode);
         const dayGamesMap = new Map();
 
         // 1. Organic Store Releases on this date
         filteredActiveGames.forEach((g) => {
-          if (g.releasedAt && g.releasedAt >= dayStart && g.releasedAt <= dayEnd) {
-            dayGamesMap.set(g.appId, {
-              id: g.id,
-              appId: g.appId,
-              title: g.title,
-              icon: g.icon,
-              headerImage: g.headerImage || g.icon,
-              score: g.score || 4.5,
-              installs: g.installs || 100000n,
-              trendScore: g.trendScores?.[0]?.trendScore || 85,
-              reason: 'Newly Published Google Play Store Release',
-              reasons: ['Store Listing Launch', 'Market Radar Entry'],
-              developerName: g.developer?.name || 'Unknown',
-              countryCode: g.isSoftLaunch ? (g.softLaunchCountry || 'CA') : null,
-              store: 'Google Play',
-              category: g.category
-            });
-          }
+          dayGamesMap.set(g.appId, {
+            id: g.id,
+            appId: g.appId,
+            title: g.title,
+            icon: g.icon,
+            headerImage: g.headerImage || g.icon,
+            score: g.score || 4.5,
+            installs: g.installs || 100000n,
+            trendScore: g.trendScores?.[0]?.trendScore || 85,
+            reason: 'Newly Published Google Play Store Release',
+            reasons: ['Store Listing Launch', 'Market Radar Entry'],
+            developerName: g.developer?.name || 'Unknown',
+            countryCode: g.isSoftLaunch ? (g.softLaunchCountry || 'CA') : null,
+            store: 'Google Play',
+            category: g.category
+          });
         });
 
-        let dayGames = filterItemsByMode(Array.from(dayGamesMap.values()), mode);
+        let dayGames = Array.from(dayGamesMap.values());
 
         // Sort descending by score/installs
         dayGames.sort((a, b) => {
