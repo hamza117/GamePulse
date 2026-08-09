@@ -13,14 +13,14 @@ export async function GET(request) {
   try {
     let results = [];
     if (category === 'CUSTOM_ROBLOX') {
-      results = await gplay.search({ term: 'roblox obby sandbox tycoon multiplayer', num: 100, country });
+      results = await gplay.search({ term: 'roblox obby sandbox tycoon multiplayer', num: 200, country });
     } else if (collection === 'NEW_FREE') {
-      results = await gplay.search({ term: 'new games', num: 100, country });
+      results = await gplay.search({ term: 'new games', num: 200, country });
     } else {
       results = await gplay.list({ 
         collection: gplay.collection[collection] || gplay.collection.TOP_FREE, 
         category: category === 'ALL' ? undefined : category, 
-        num: 100, 
+        num: 200, 
         country 
       });
     }
