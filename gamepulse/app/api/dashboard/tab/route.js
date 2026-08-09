@@ -31,7 +31,7 @@ export async function GET(request) {
         const cachedData = await cache.get(cacheKey);
         if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
           return NextResponse.json(cachedData, {
-            headers: { 'Cache-Control': 'public, max-age=600, s-maxage=600, stale-while-revalidate=1200' }
+            headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=7200' }
           });
         }
       } catch (e) {}
@@ -57,7 +57,7 @@ export async function GET(request) {
         developer: { select: { name: true } },
         category: { select: { name: true, playStoreId: true } }
       },
-      take: 300
+      take: 400
     });
 
     // SORT ITEMS ACCORDING TO ACTIVE TAB
@@ -88,8 +88,8 @@ export async function GET(request) {
       items.sort((a, b) => (Number(b.installs) || 0) - (Number(a.installs) || 0));
     }
 
-    // Filter strictly by mode (games vs apps) and return top 100
-    items = filterItemsByMode(items, mode).slice(0, 100);
+    // Filter strictly by mode (games vs apps) and return top 200
+    items = filterItemsByMode(items, mode).slice(0, 200);
 
     // Fallback: If still < 20, fetch using installs desc
     if (items.length < 20) {
@@ -102,7 +102,7 @@ export async function GET(request) {
           category: { select: { name: true, playStoreId: true } }
         },
         orderBy: { installs: 'desc' },
-        take: 100
+        take: 200
       });
 
       fallbackItems.sort((a, b) => {
@@ -110,7 +110,7 @@ export async function GET(request) {
         const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
         return scoreB - scoreA;
       });
-      items = filterItemsByMode(fallbackItems, mode).slice(0, 100);
+      items = filterItemsByMode(fallbackItems, mode).slice(0, 200);
     }
 
     // High-Speed Batch Optimized Daily Radar Dates timeline (removed)
@@ -204,12 +204,12 @@ export async function GET(request) {
     });
     
     try {
-      await cache.set(cacheKey, finalData, 600); // 10 min cache
+      await cache.set(cacheKey, finalData, 3600); // 1 hour cache
     } catch (e) {}
 
     return NextResponse.json(finalData, {
       headers: {
-        'Cache-Control': 'public, max-age=600, s-maxage=600, stale-while-revalidate=1200'
+        'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=7200'
       }
     });
   } catch (error) {
