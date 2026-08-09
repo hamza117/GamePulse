@@ -49,6 +49,15 @@ export async function GET(request) {
       ];
     }
 
+    let dbOrderBy = undefined;
+    if (tab === 'recentlyUpdated') {
+      dbOrderBy = { lastUpdated: 'desc' };
+    } else if (tab === 'newestGames') {
+      dbOrderBy = { releasedAt: 'desc' };
+    } else {
+      dbOrderBy = { installs: 'desc' };
+    }
+
     // FETCH ITEMS DIRECTLY FOR DASHBOARD TABS
     let items = await prisma.game.findMany({
       where: baseWhere,
@@ -57,6 +66,7 @@ export async function GET(request) {
         developer: { select: { name: true } },
         category: { select: { name: true, playStoreId: true } }
       },
+      orderBy: dbOrderBy,
       take: 400
     });
 
