@@ -293,6 +293,7 @@ function DashboardContent() {
 
   const tabs = [
     { id: 'trending', label: 'Trending', icon: <Flame size={18} />, badge: 'MOMENTUM' },
+    { id: 'newestGames', label: 'New Games', icon: <Sparkles size={18} />, badge: 'FRESH' },
     { id: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={18} />, badge: 'UPDATES' },
   ];
 

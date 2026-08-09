@@ -82,5 +82,28 @@ export function startDailyScheduler() {
   });
 
   console.log('[SCHEDULER] Scheduler registered. 4-times daily automated updates active (every 6 hours).');
+
+  // Spawn the Continuous New Games Scraper as a child process
+  try {
+    const { fork } = require('child_process');
+    const path = require('path');
+    const scraperPath = path.join(process.cwd(), 'scripts', 'hourly_new_games_scraper.js');
+    console.log('[SCHEDULER] Spawning Continuous Global New Games Scraper...');
+    
+    const newGamesScraper = fork(scraperPath);
+    
+    newGamesScraper.on('error', (err) => {
+      console.error('[SCHEDULER] New Games Scraper process error:', err);
+    });
+    
+    newGamesScraper.on('exit', (code) => {
+      console.warn(`[SCHEDULER] New Games Scraper exited with code ${code}. Restarting in 5 minutes...`);
+      setTimeout(() => {
+        fork(scraperPath);
+      }, 5 * 60 * 1000);
+    });
+  } catch (e) {
+    console.error('[SCHEDULER] Failed to spawn continuous scraper:', e);
+  }
 }
 
