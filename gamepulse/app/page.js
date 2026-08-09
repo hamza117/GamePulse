@@ -4,7 +4,6 @@ import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Flame, TrendingUp, Sparkles, Clock, Target, Building2, UserCircle2, Search, Gamepad2, LayoutGrid, Globe } from 'lucide-react';
-import DailyRadarView from '@/components/DailyRadarView';
 import { GridSkeleton } from '@/components/SkeletonLoader';
 import VirtualizedTable from '@/components/VirtualizedTable';
 import MetricTooltip from '@/components/MetricTooltip';
@@ -294,7 +293,6 @@ function DashboardContent() {
 
   const tabs = [
     { id: 'trending', label: 'Trending', icon: <Flame size={18} />, badge: 'MOMENTUM' },
-    { id: 'dailyRadar', label: 'Daily Radar', icon: <Target size={18} />, badge: 'SNAPSHOT' },
     { id: 'recentlyUpdated', label: 'Recently Updated', icon: <Clock size={18} />, badge: 'UPDATES' },
   ];
 
@@ -302,7 +300,6 @@ function DashboardContent() {
     switch (tab) {
       case 'trending': return 'trend';
       case 'fastestGrowing': return 'growth';
-      case 'dailyRadar': return 'rating';
       case 'newestGames': return 'releasedDate';
       case 'recentlyUpdated': return 'updatedDate';
       default: return 'installs';
@@ -352,8 +349,6 @@ function DashboardContent() {
               <div className={styles.centered} style={{ minHeight: '300px' }}>
                 <h2 className={styles.errorTitle}>No Data Available</h2>
               </div>
-            ) : activeTab === 'dailyRadar' ? (
-              <DailyRadarView datesData={data.dailyRadarDates} />
             ) : (
               <div className={styles.cardGrid}>
                 {data.items?.length > 0 ? (

@@ -68,7 +68,6 @@ export async function GET(request) {
     if (data.fastestGrowing) data.fastestGrowing = data.fastestGrowing.map(computeMetrics);
     if (data.newestGames) data.newestGames = data.newestGames.map(computeMetrics);
     if (data.recentlyUpdated) data.recentlyUpdated = data.recentlyUpdated.map(computeMetrics);
-    if (data.dailyRadar) data.dailyRadar = data.dailyRadar.map(computeMetrics);
 
     // Format BigInts for JSON
     const transformBigInt = (obj) => {
@@ -90,7 +89,6 @@ export async function GET(request) {
       fastestGrowing: [],
       newestGames: [],
       recentlyUpdated: [],
-      dailyRadar: [],
       topDevelopers: [],
       topPublishers: [],
       error: error.message

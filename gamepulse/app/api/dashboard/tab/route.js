@@ -113,111 +113,7 @@ export async function GET(request) {
       items = filterItemsByMode(fallbackItems, mode).slice(0, 100);
     }
 
-    // High-Speed Batch Optimized Daily Radar Dates timeline
-    let dailyRadarDates = null;
-    if (tab === 'dailyRadar') {
-      const daysOfWeek = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-      const getOrdinal = (d) => {
-        if (d > 3 && d < 21) return 'th';
-        switch (d % 10) {
-          case 1:  return "st";
-          case 2:  return "nd";
-          case 3:  return "rd";
-          default: return "th";
-        }
-      };
-      const pstOffsetMs = -7 * 60 * 60 * 1000;
-      const nowPst = new Date(Date.now() + pstOffsetMs);
-      const rangeStart15 = new Date(Date.UTC(nowPst.getUTCFullYear(), nowPst.getUTCMonth(), nowPst.getUTCDate() - 15, 0, 0, 0, 0));
-
-      dailyRadarDates = [];
-
-      for (let i = 0; i < 15; i++) {
-        const targetDate = new Date(nowPst.getTime() - i * 24 * 60 * 60 * 1000);
-        const dayOfWeek = daysOfWeek[targetDate.getUTCDay()];
-        const month = months[targetDate.getUTCMonth()];
-        const dayNum = targetDate.getUTCDate();
-        const year = targetDate.getUTCFullYear();
-        const formattedDate = `${month} ${dayNum}${getOrdinal(dayNum)}, ${year}`;
-        const dateKey = `${year}-${String(targetDate.getUTCMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-
-        const dayStart = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 0, 0, 0, 0));
-        const dayEnd = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 23, 59, 59, 999));
-
-        // Query active items for THIS SPECIFIC DAY to bypass SQLite 999 limit
-        const dayGamesDB = await prisma.game.findMany({
-          where: {
-            ...baseWhere,
-            deletedAt: null,
-            releasedAt: { gte: dayStart, lte: dayEnd }
-          },
-          include: {
-            developer: { select: { name: true } },
-            category: { select: { name: true, playStoreId: true } },
-            trendScores: { orderBy: { date: 'desc' }, take: 1 }
-          },
-          orderBy: [{ score: 'desc' }, { installs: 'desc' }],
-          take: 200 // 200 per day is safe for SQLite and gives 3000 total!
-        });
-
-        const filteredActiveGames = filterItemsByMode(dayGamesDB, mode);
-        const dayGamesMap = new Map();
-
-        // 1. Organic Store Releases on this date
-        filteredActiveGames.forEach((g) => {
-          dayGamesMap.set(g.appId, {
-            id: g.id,
-            appId: g.appId,
-            title: g.title,
-            icon: g.icon,
-            headerImage: g.headerImage || g.icon,
-            score: g.score || 4.5,
-            installs: g.installs || 100000n,
-            trendScore: g.trendScores?.[0]?.trendScore || 85,
-            reason: 'Newly Published Google Play Store Release',
-            reasons: ['Store Listing Launch', 'Market Radar Entry'],
-            developerName: g.developer?.name || 'Unknown',
-            countryCode: g.isSoftLaunch ? (g.softLaunchCountry || 'CA') : null,
-            store: 'Google Play',
-            category: g.category
-          });
-        });
-
-        let dayGames = Array.from(dayGamesMap.values());
-
-        // Sort descending by score/installs
-        dayGames.sort((a, b) => {
-          const scoreA = Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5;
-          const scoreB = Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5;
-          return scoreB - scoreA;
-        });
-
-        // Slice to top 200 new games (expanded from 20 to show all niches)
-        dayGames = dayGames.slice(0, 200);
-
-        const scoredGames = dayGames.filter(g => typeof g.score === 'number' && g.score > 0);
-        const avgScore = scoredGames.length > 0
-          ? (scoredGames.reduce((sum, g) => sum + g.score, 0) / scoredGames.length).toFixed(1)
-          : '4.5';
-
-        dailyRadarDates.push({
-          dateKey,
-          dayOfWeek,
-          formattedDate,
-          totalCount: dayGames.length,
-          stats: {
-            countries: 1,
-            storeCount: dayGames.length,
-            gamesCount: dayGames.length,
-            commentsCount: 0,
-            ratingAvg: avgScore
-          },
-          games: dayGames
-        });
-      }
-    }
+    // High-Speed Batch Optimized Daily Radar Dates timeline (removed)
 
     // Always fetch sidebars safely so we don't break the layout
     let topDevelopers = [];
@@ -293,13 +189,7 @@ export async function GET(request) {
 
     items = (items || []).map(computeMetrics);
 
-    if (dailyRadarDates && dailyRadarDates.length > 0) {
-      dailyRadarDates.forEach(d => {
-        if (d.games && Array.isArray(d.games)) {
-          d.games = d.games.map(computeMetrics);
-        }
-      });
-    }
+
 
     const transformBigInt = (obj) => {
       return JSON.parse(JSON.stringify(obj, (key, value) =>
@@ -309,7 +199,6 @@ export async function GET(request) {
 
     const finalData = transformBigInt({
       items: items || [],
-      dailyRadarDates: dailyRadarDates || [],
       topDevelopers: topDevelopers || [],
       topPublishers: topPublishers || []
     });
@@ -327,7 +216,6 @@ export async function GET(request) {
     logger.error('Dashboard Tab API Error', { error: error.stack || error });
     return NextResponse.json({
       items: [],
-      dailyRadarDates: [],
       topDevelopers: [],
       topPublishers: [],
       error: error.message
