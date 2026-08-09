@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma db push --accept-data-loss && node scripts/delete_non_games.js && node scripts/force_fill_radar.js && next build",
+    "build": "prisma db push --accept-data-loss && node scripts/delete_non_games.js && next build",
     "start": "prisma db push --accept-data-loss && next start",
     "lint": "eslint",
     "cron": "node scripts/scheduled_scraper.js",
