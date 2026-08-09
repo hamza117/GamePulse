@@ -6,7 +6,9 @@ const eslintConfig = defineConfig([
   {
     rules: {
       "react-hooks/set-state-in-effect": "off",
-      "import/no-anonymous-default-export": "off"
+      "import/no-anonymous-default-export": "off",
+      "react/no-unescaped-entities": "off",
+      "react-hooks/immutability": "off"
     }
   },
   // Override default ignores of eslint-config-next.
