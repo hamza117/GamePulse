@@ -56,6 +56,7 @@ export default function FilterBar({ onFilterChange }) {
       } catch (e) { /* ignore */ }
     }
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilters(initialFilters);
     if (onFilterChange) onFilterChange(initialFilters);
   }, []);

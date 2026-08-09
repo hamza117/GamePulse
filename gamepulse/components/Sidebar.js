@@ -41,6 +41,7 @@ function SidebarContent() {
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('gamepulse_theme') || 'dark';
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(savedTheme);
     document.documentElement.setAttribute('data-theme', savedTheme);
   }, []);
@@ -77,7 +78,7 @@ function SidebarContent() {
 
   const currentMode = searchParams.get('mode') || 'games';
 
-  const NavLinks = ({ isMobile }) => (
+  const renderNavLinks = (isMobile) => (
     <>
       <div className={styles.navSection}>
         <span className={styles.sectionLabel}>INTELLIGENCE</span>
@@ -137,7 +138,7 @@ function SidebarContent() {
         </div>
         
         <nav className={styles.sidebarNav}>
-          <NavLinks isMobile={false} />
+          {renderNavLinks(false)}
         </nav>
         
         <div className={styles.sidebarFooter}>
@@ -203,7 +204,7 @@ function SidebarContent() {
         <>
           <div className={styles.mobileOverlay} onClick={closeMobileMenu} />
           <div className={`${styles.mobileDrawer} ${styles.mobileDrawerOpen}`}>
-            <NavLinks isMobile={true} />
+            {renderNavLinks(true)}
             <div className={styles.sidebarFooter}>
               <button className={styles.footerBtn} onClick={toggleTheme} aria-label="Toggle Theme">
                 {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}

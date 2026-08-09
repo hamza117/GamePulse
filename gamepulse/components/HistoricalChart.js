@@ -4,6 +4,56 @@ import { useState, useEffect } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import styles from './HistoricalChart.module.css';
 
+const CustomTooltip = ({ active, payload, label, metric }) => {
+  const formatValueTooltip = (val) => {
+    if (val == null) return 'N/A';
+    if (metric === 'revenue') return `$${Number(val).toLocaleString()}`;
+    if (metric === 'rating') return `${Number(val).toFixed(2)} ★`;
+    if (metric === 'chartRank' || metric === 'categoryRank') return `#${val}`;
+    return Number(val).toLocaleString();
+  };
+
+  const formatDailyGrowthTooltip = (growth) => {
+    if (growth == null || growth === 0) return '0';
+    const isRank = metric === 'chartRank' || metric === 'categoryRank';
+    if (isRank) return growth > 0 ? `+${growth} positions` : `${growth} positions`;
+    if (metric === 'revenue') return growth > 0 ? `+$${Math.abs(growth).toLocaleString()}` : `-$${Math.abs(growth).toLocaleString()}`;
+    if (metric === 'rating') return growth > 0 ? `+${growth.toFixed(2)}★` : `${growth.toFixed(2)}★`;
+    return growth > 0 ? `+${Number(growth).toLocaleString()}` : `${Number(growth).toLocaleString()}`;
+  };
+
+  if (active && payload && payload.length) {
+    const point = payload[0].payload;
+    const val = point.value;
+    const dailyGrowth = point.dailyGrowth || 0;
+    const pctGrowth = point.growthPercentage || 0;
+
+    const isPositive = dailyGrowth > 0;
+    const isNegative = dailyGrowth < 0;
+    const badgeClass = isPositive ? styles.growthBadgePositive : isNegative ? styles.growthBadgeNegative : styles.growthBadgeNeutral;
+
+    return (
+      <div className={styles.tooltip}>
+        <div className={styles.tooltipDate}>{label}</div>
+        <div className={styles.tooltipValueRow}>
+          <span className={styles.tooltipValue} style={{ color: payload[0].stroke }}>
+            {formatValueTooltip(val)}
+          </span>
+        </div>
+        <div className={styles.tooltipGrowthRow}>
+          <span className={badgeClass}>
+            Daily: {formatDailyGrowthTooltip(dailyGrowth)}
+          </span>
+          <span className={badgeClass}>
+            {pctGrowth > 0 ? `+${pctGrowth}%` : `${pctGrowth}%`}
+          </span>
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
 export default function HistoricalChart({ target = 'game', id, title = 'Interactive Analytics', defaultMetric = 'downloads', isLiveScraped = false }) {
   const [data, setData] = useState([]);
   const [metric, setMetric] = useState(defaultMetric);
@@ -12,6 +62,7 @@ export default function HistoricalChart({ target = 'game', id, title = 'Interact
 
   useEffect(() => {
     const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     fetch(`/api/history?target=${target}&id=${id}&metric=${metric}&range=${range}`, { signal: controller.signal })
       .then(async res => {
@@ -82,38 +133,7 @@ export default function HistoricalChart({ target = 'game', id, title = 'Interact
     return growth > 0 ? `+${Number(growth).toLocaleString()}` : `${Number(growth).toLocaleString()}`;
   };
 
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      const point = payload[0].payload;
-      const val = point.value;
-      const dailyGrowth = point.dailyGrowth || 0;
-      const pctGrowth = point.growthPercentage || 0;
-
-      const isPositive = dailyGrowth > 0;
-      const isNegative = dailyGrowth < 0;
-      const badgeClass = isPositive ? styles.growthBadgePositive : isNegative ? styles.growthBadgeNegative : styles.growthBadgeNeutral;
-
-      return (
-        <div className={styles.tooltip}>
-          <div className={styles.tooltipDate}>{label}</div>
-          <div className={styles.tooltipValueRow}>
-            <span className={styles.tooltipValue} style={{ color: payload[0].stroke }}>
-              {formatValueTooltip(val)}
-            </span>
-          </div>
-          <div className={styles.tooltipGrowthRow}>
-            <span className={badgeClass}>
-              Daily: {formatDailyGrowthTooltip(dailyGrowth)}
-            </span>
-            <span className={badgeClass}>
-              {pctGrowth > 0 ? `+${pctGrowth}%` : `${pctGrowth}%`}
-            </span>
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
+  // CustomTooltip removed from here
 
   const getColor = () => {
     switch (metric) {
@@ -196,7 +216,7 @@ export default function HistoricalChart({ target = 'game', id, title = 'Interact
                 reversed={isRankMetric}
                 domain={isRankMetric ? ['dataMin - 1', 'dataMax + 1'] : metric === 'rating' ? [0, 5] : ['auto', 'auto']}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<CustomTooltip metric={metric} />} />
               <Area 
                 type="monotone" 
                 dataKey="value" 
