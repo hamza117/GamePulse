@@ -25,6 +25,17 @@ export async function GET(request) {
       });
     }
 
+    // Inject category hint since gplay.list/search doesn't return genreId
+    results.forEach(app => {
+      if (!app.genreId) {
+        if (category && category !== 'ALL' && category !== 'CUSTOM_ROBLOX') {
+          app.genreId = category;
+        } else {
+          app.genreId = 'GAME'; // Default hint for CUSTOM_ROBLOX or NEW_FREE queries
+        }
+      }
+    });
+
     // STRICT FILTER: Remove any non-games that Google Play search might return
     results = results.filter(app => isItemAGame(app));
 

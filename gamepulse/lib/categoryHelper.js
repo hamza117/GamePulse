@@ -60,7 +60,7 @@ export function isItemAGame(item) {
   if (!item) return false;
   const title = (item.title || item.gameName || '').toLowerCase();
   const appId = (item.appId || item.packageName || '').toLowerCase();
-  const catId = (item.category?.playStoreId || item.categoryPlayStoreId || item.genre || item.playStoreId || '').toUpperCase();
+  const catId = (item.category?.playStoreId || item.categoryPlayStoreId || item.genreId || item.genre || item.playStoreId || '').toUpperCase();
 
   // Check if title or appId matches utility app indicators
   const isUtilityApp = APP_KEYWORD_INDICATORS.some(kw => title.includes(kw) || appId.includes(kw));
