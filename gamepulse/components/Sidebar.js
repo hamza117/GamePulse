@@ -12,6 +12,7 @@ import styles from './Sidebar.module.css';
 
 const intelligenceLinks = [
   { id: 'trending', label: 'Trending', href: '/?tab=trending', icon: Flame, color: '#d4a853' },
+  { id: 'newestGames', label: 'New Games', href: '/?tab=newestGames', icon: Sparkles, color: '#10b981' },
   { id: 'recentlyUpdated', label: 'Recently Updated', href: '/?tab=recentlyUpdated', icon: Clock, color: '#d4a853' },
 ];
 
