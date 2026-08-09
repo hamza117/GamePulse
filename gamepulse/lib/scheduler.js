@@ -85,12 +85,13 @@ export function startDailyScheduler() {
 
   // Spawn the Continuous New Games Scraper as a child process
   try {
-    const { fork } = require('child_process');
-    const path = require('path');
-    const scraperPath = path.join(process.cwd(), 'scripts', 'hourly_new_games_scraper.js');
-    console.log('[SCHEDULER] Spawning Continuous Global New Games Scraper...');
-    
-    const newGamesScraper = fork(scraperPath);
+    const cp = typeof window === 'undefined' ? eval("require('child_process')") : null;
+    const path = typeof window === 'undefined' ? eval("require('path')") : null;
+    if (cp && path) {
+      const scraperPath = path.join(process.cwd(), 'scripts', 'hourly_new_games_scraper.js');
+      console.log('[SCHEDULER] Spawning Continuous Global New Games Scraper...');
+      
+      const newGamesScraper = cp.fork(scraperPath);
     
     newGamesScraper.on('error', (err) => {
       console.error('[SCHEDULER] New Games Scraper process error:', err);
@@ -99,9 +100,10 @@ export function startDailyScheduler() {
     newGamesScraper.on('exit', (code) => {
       console.warn(`[SCHEDULER] New Games Scraper exited with code ${code}. Restarting in 5 minutes...`);
       setTimeout(() => {
-        fork(scraperPath);
+        cp.fork(scraperPath);
       }, 5 * 60 * 1000);
     });
+    } // closing brace for if (cp && path)
   } catch (e) {
     console.error('[SCHEDULER] Failed to spawn continuous scraper:', e);
   }
