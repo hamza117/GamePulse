@@ -22,8 +22,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V97 to clear cache
-    const cacheKey = `api:dashboard:tab_V97:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V98 to clear cache
+    const cacheKey = `api:dashboard:tab_V98:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     const nocache = searchParams.get('nocache') === 'true';
     
     if (!nocache) {
@@ -121,11 +121,32 @@ export async function GET(request) {
         take: 200
       });
 
-      fallbackItems.sort((a, b) => {
-        const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5);
-        const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
-        return scoreB - scoreA;
-      });
+      if (tab === 'trending') {
+        fallbackItems.sort((a, b) => {
+          const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5);
+          const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
+          return scoreB - scoreA;
+        });
+      } else if (tab === 'fastestGrowing') {
+        fallbackItems.sort((a, b) => {
+          const growthA = a.trendScores[0]?.growthPercentage ?? 0;
+          const growthB = b.trendScores[0]?.growthPercentage ?? 0;
+          return growthB - growthA;
+        });
+      } else if (tab === 'newestGames') {
+        fallbackItems.sort((a, b) => {
+          const timeA = a.releasedAt ? new Date(a.releasedAt).getTime() : 0;
+          const timeB = b.releasedAt ? new Date(b.releasedAt).getTime() : 0;
+          if (timeA === 0 && timeB === 0) {
+            return new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0);
+          }
+          return timeB - timeA;
+        });
+      } else if (tab === 'recentlyUpdated') {
+        fallbackItems.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
+      } else {
+        fallbackItems.sort((a, b) => (Number(b.installs) || 0) - (Number(a.installs) || 0));
+      }
       items = filterItemsByMode(fallbackItems, mode).slice(0, 200);
     }
 
