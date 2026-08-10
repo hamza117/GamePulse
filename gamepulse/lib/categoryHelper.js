@@ -32,7 +32,15 @@ const APP_KEYWORD_INDICATORS = [
   'emulator for game', 'watch face', 'game manager', 'team manager',
   'games tracker', 'live games & scores', 'watch live games',
   'games&party&chat', 'games & party', 'find gamer friends', 'lower lag',
-  'joystick', 'gameplay clips', 'game network', 'photo game', 'game cashouts'
+  'joystick', 'gameplay clips', 'game network', 'photo game', 'game cashouts',
+  'vpn', 'proxy', 'loan', 'dating', 'browser', 'music player', 'video player',
+  'video downloader', 'pdf', 'scanner', 'cleaner', 'antivirus', 'weather',
+  'keyboard', 'ringtone', 'status saver', 'earn money', 'crypto', 'wallet',
+  'guide for', 'tips for', 'tricks for', 'mods for', 'skins for', 'free robux',
+  'free diamonds', 'hack', 'cheats', 'companion app', 'companion for',
+  'sports betting', 'live score', 'flash score', 'investment', 'trading',
+  'lending', 'mortgage', 'insurance', 'dating app', 'meet singles', 'chat room',
+  'messenger', 'recovery', 'data recovery', 'lock screen', 'app lock', 'gallery'
 ];
 
 // Title indicators for actual playable Games
