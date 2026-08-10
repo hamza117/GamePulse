@@ -22,8 +22,8 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V96 to clear cache
-    const cacheKey = `api:dashboard:tab_V96:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    // Cache key — bump version to V97 to clear cache
+    const cacheKey = `api:dashboard:tab_V97:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     const nocache = searchParams.get('nocache') === 'true';
     
     if (!nocache) {
@@ -52,8 +52,14 @@ export async function GET(request) {
     let dbOrderBy = undefined;
     if (tab === 'recentlyUpdated') {
       dbOrderBy = { lastUpdated: 'desc' };
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      baseWhere.lastUpdated = { gte: thirtyDaysAgo };
     } else if (tab === 'newestGames') {
       dbOrderBy = { releasedAt: 'desc' };
+      const ninetyDaysAgo = new Date();
+      ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+      baseWhere.releasedAt = { gte: ninetyDaysAgo };
     } else {
       dbOrderBy = { installs: 'desc' };
     }
@@ -111,7 +117,7 @@ export async function GET(request) {
           developer: { select: { name: true } },
           category: { select: { name: true, playStoreId: true } }
         },
-        orderBy: { installs: 'desc' },
+        orderBy: dbOrderBy || { installs: 'desc' },
         take: 200
       });
 
