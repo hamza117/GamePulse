@@ -81,11 +81,32 @@ async function processApps(apps, collectionDate, log) {
         });
       }
 
+      const SPAM_KEYWORDS = [
+        'vpn', 'proxy', 'loan', 'dating', 'browser', 'music player', 'video player',
+        'video downloader', 'pdf', 'scanner', 'cleaner', 'antivirus', 'weather',
+        'keyboard', 'ringtone', 'status saver', 'earn money', 'crypto', 'wallet',
+        'guide for', 'tips for', 'tricks for', 'mods for', 'skins for', 'free robux',
+        'free diamonds', 'hack', 'cheats', 'companion app', 'companion for',
+        'sports betting', 'live score', 'flash score', 'investment', 'trading',
+        'lending', 'mortgage', 'insurance', 'dating app', 'meet singles', 'chat room',
+        'messenger', 'recovery', 'data recovery', 'lock screen', 'app lock', 'gallery',
+        'vr store', 'market launcher', 'game booster', 'game launcher', 'gamepad',
+        'game companion', 'game wallpaper', 'game calculator', 'game tracker',
+        'game benchmark', 'game optimizer', 'game maker', 'skins maker'
+      ];
+      const titleLower = (app.title || '').toLowerCase();
+      const appIdLower = (app.appId || '').toLowerCase();
+      const isSpamApp = SPAM_KEYWORDS.some(kw => titleLower.includes(kw) || appIdLower.includes(kw));
+
       // 2. Resolve / upsert category using strict normalizeCategoryPlayStoreId
       const rawGenreId = app.genreId;
       const catName = app.genre || 'Casual';
-      const isAppHint = rawGenreId ? !rawGenreId.startsWith('GAME') : false;
-      const catId = normalizeCategoryPlayStoreId(rawGenreId, catName, isAppHint);
+      let isAppHint = rawGenreId ? !rawGenreId.startsWith('GAME') : false;
+      
+      if (isSpamApp) isAppHint = true;
+      
+      let catId = normalizeCategoryPlayStoreId(rawGenreId, catName, isAppHint);
+      if (isSpamApp && catId.startsWith('GAME')) catId = 'TOOLS';
 
       let cat = await prisma.category.findUnique({ where: { playStoreId: catId } });
       if (!cat) {

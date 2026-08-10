@@ -45,8 +45,32 @@ const safeNumber = (val, fallback = 0) => {
   return isNaN(n) ? fallback : n;
 };
 
+const SPAM_KEYWORDS = [
+  'vpn', 'proxy', 'loan', 'dating', 'browser', 'music player', 'video player',
+  'video downloader', 'pdf', 'scanner', 'cleaner', 'antivirus', 'weather',
+  'keyboard', 'ringtone', 'status saver', 'earn money', 'crypto', 'wallet',
+  'guide for', 'tips for', 'tricks for', 'mods for', 'skins for', 'free robux',
+  'free diamonds', 'hack', 'cheats', 'companion app', 'companion for',
+  'sports betting', 'live score', 'flash score', 'investment', 'trading',
+  'lending', 'mortgage', 'insurance', 'dating app', 'meet singles', 'chat room',
+  'messenger', 'recovery', 'data recovery', 'lock screen', 'app lock', 'gallery',
+  'vr store', 'market launcher', 'game booster', 'game launcher', 'gamepad',
+  'game companion', 'game wallpaper', 'game calculator', 'game tracker',
+  'game benchmark', 'game optimizer', 'game maker', 'skins maker'
+];
+
 async function processApp(app, countryCode) {
   try {
+    const title = (app.title || '').toLowerCase();
+    const appId = (app.appId || '').toLowerCase();
+    
+    // Stop immediately if the app is a spam utility app pretending to be a game
+    const isSpamApp = SPAM_KEYWORDS.some(kw => title.includes(kw) || appId.includes(kw));
+    if (isSpamApp) {
+      console.log(`[SCRAPER] Skipped spam/utility app: ${app.title} (${app.appId})`);
+      return false; 
+    }
+
     const devName = app.developer || 'Unknown Developer';
     let dev = await prisma.developer.findFirst({ where: { name: devName } });
     if (!dev) {
