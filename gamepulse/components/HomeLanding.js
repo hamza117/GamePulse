@@ -4,16 +4,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Search, Flame, Radar, Calendar, BarChart3, Trophy,
-  GitCompare, Sparkles, Key, Calculator, ArrowRight,
-  ArrowUp, CheckCircle2, Smartphone, Globe, TrendingUp
+  Search, Flame, Radar, Trophy, GitCompare, Key, Calculator,
+  ArrowRight, ArrowUp, CheckCircle2, Sparkles, Clock
 } from 'lucide-react';
+import styles from './HomeLanding.module.css';
 
 const POPULAR_APPS = [
   { label: 'Brawl Stars', id: 'com.supercell.brawlstars' },
   { label: 'Roblox', id: 'com.roblox.client' },
   { label: 'Block Blast!', id: 'com.block.juggle' },
   { label: 'Royal Match', id: 'com.dreamgames.royalmatch' },
+  { label: 'Amochiroom Puzzle', id: 'com.gamefactory.roomsort' },
 ];
 
 function formatInstalls(num) {
@@ -30,7 +31,8 @@ export default function HomeLanding() {
   const [query, setQuery] = useState('');
   const [topGames, setTopGames] = useState([]);
   const [recentGames, setRecentGames] = useState([]);
-  const [loadingGames, setLoadingGames] = useState(true);
+  const [breakoutGames, setBreakoutGames] = useState([]);
+  const [loading, setLoading] = useState(true);
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -46,18 +48,22 @@ export default function HomeLanding() {
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/dashboard/tab?tab=trending&mode=games', { cache: 'no-store' })
+      fetch('/api/dashboard/tab?tab=trending&mode=games&nocache=true', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : { items: [] }))
         .catch(() => ({ items: [] })),
       fetch('/api/dashboard/tab?tab=recentlyUpdated&mode=games', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : { items: [] }))
         .catch(() => ({ items: [] })),
+      fetch('/api/breakout', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : { items: [] }))
+        .catch(() => ({ items: [] })),
     ])
-      .then(([trendData, recentData]) => {
-        if (Array.isArray(trendData?.items)) setTopGames(trendData.items.slice(0, 6));
-        if (Array.isArray(recentData?.items)) setRecentGames(recentData.items.slice(0, 4));
+      .then(([trendData, recentData, breakoutData]) => {
+        if (Array.isArray(trendData?.items)) setTopGames(trendData.items.slice(0, 10));
+        if (Array.isArray(recentData?.items)) setRecentGames(recentData.items.slice(0, 5));
+        if (Array.isArray(breakoutData?.items)) setBreakoutGames(breakoutData.items.slice(0, 4));
       })
-      .finally(() => setLoadingGames(false));
+      .finally(() => setLoading(false));
   }, []);
 
   const handleSearch = (e) => {
@@ -77,20 +83,12 @@ export default function HomeLanding() {
     router.push(`/search?q=${encodeURIComponent(raw)}`);
   };
 
+  const tickerItems = topGames.length > 0 ? [...topGames, ...topGames] : [];
+
   return (
-    <div style={{ background: '#141A21', color: '#f8fafc', minHeight: '100vh' }}>
-      {/* Sticky ASOSpy-style Top Search Header */}
-      <div
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 30,
-          backdropFilter: 'blur(12px)',
-          background: 'rgba(20, 26, 33, 0.85)',
-          borderBottom: '1px solid rgba(148, 163, 184, 0.12)',
-          padding: '12px 24px',
-        }}
-      >
+    <div className={styles.pageWrap}>
+      {/* Sticky Top Search Header */}
+      <div className={styles.stickyHeader}>
         <div
           style={{
             maxWidth: 1200,
@@ -107,14 +105,14 @@ export default function HomeLanding() {
             style={{
               flex: 1,
               minWidth: 260,
-              maxWidth: 520,
+              maxWidth: 540,
               display: 'flex',
               alignItems: 'center',
               gap: 8,
               background: '#1C252E',
-              border: '1px solid rgba(148, 163, 184, 0.18)',
+              border: '1px solid rgba(148, 163, 184, 0.2)',
               borderRadius: 10,
-              padding: '6px 10px',
+              padding: '7px 12px',
             }}
           >
             <Search size={16} color="#94a3b8" />
@@ -123,7 +121,7 @@ export default function HomeLanding() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by app name, ID, or store URL..."
+              placeholder="Search any game, package ID, or Google Play URL..."
               style={{
                 flex: 1,
                 background: 'transparent',
@@ -164,6 +162,7 @@ export default function HomeLanding() {
             </Link>
             <Link
               href="/aso/spy"
+              className={styles.ctaPrimary}
               style={{
                 padding: '7px 14px',
                 borderRadius: 9,
@@ -180,41 +179,49 @@ export default function HomeLanding() {
         </div>
       </div>
 
-      {/* Main Content Container */}
+      {/* Main Content */}
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px' }}>
-        {/* 1. HERO SECTION (ASOSpy Dotted Radial Grid + Gradient Headline) */}
-        <section
-          style={{
-            position: 'relative',
-            padding: '84px 16px 76px',
-            textAlign: 'center',
-            backgroundImage:
-              'radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-            borderRadius: 24,
-            marginTop: 20,
-          }}
-        >
+        {/* 1. ANIMATED HERO */}
+        <section className={styles.hero}>
+          <div className={styles.heroGlow} />
+
+          {/* Floating Game Icons from Live Data */}
+          {topGames[0]?.icon && <img src={topGames[0].icon} alt="" className={`${styles.floatingIcon} ${styles.float1}`} />}
+          {topGames[1]?.icon && <img src={topGames[1].icon} alt="" className={`${styles.floatingIcon} ${styles.float2}`} />}
+          {topGames[2]?.icon && <img src={topGames[2].icon} alt="" className={`${styles.floatingIcon} ${styles.float3}`} />}
+          {topGames[3]?.icon && <img src={topGames[3].icon} alt="" className={`${styles.floatingIcon} ${styles.float4}`} />}
+
           <div
             style={{
-              fontSize: 13,
+              position: 'relative',
+              zIndex: 2,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '6px 14px',
+              borderRadius: 999,
+              background: 'rgba(16, 185, 129, 0.12)',
+              border: '1px solid rgba(16, 185, 129, 0.28)',
+              fontSize: 12,
               fontWeight: 700,
-              color: '#a855f7',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              marginBottom: 14,
+              color: '#34d399',
+              letterSpacing: '0.06em',
+              marginBottom: 18,
             }}
           >
-            Mobile Game & App Store Intelligence
+            <span className={styles.liveDot} />
+            LIVE GOOGLE PLAY INTELLIGENCE • 100% FREE ACCESS
           </div>
 
           <h1
             style={{
-              fontSize: 'clamp(2.3rem, 5vw, 3.8rem)',
+              position: 'relative',
+              zIndex: 2,
+              fontSize: 'clamp(2.3rem, 5vw, 3.85rem)',
               fontWeight: 800,
               lineHeight: 1.12,
               margin: '0 auto 20px',
-              maxWidth: 820,
+              maxWidth: 840,
               color: '#ffffff',
             }}
           >
@@ -223,7 +230,7 @@ export default function HomeLanding() {
             App Intelligence &amp; ASO Tools with{' '}
             <span
               style={{
-                background: 'linear-gradient(90deg, #f97316, #a855f7)',
+                background: 'linear-gradient(90deg, #f97316, #fbbf24, #a855f7)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -234,29 +241,33 @@ export default function HomeLanding() {
 
           <p
             style={{
+              position: 'relative',
+              zIndex: 2,
               fontSize: 17,
               lineHeight: 1.6,
               color: '#94a3b8',
-              maxWidth: 640,
-              margin: '0 auto 30px',
+              maxWidth: 650,
+              margin: '0 auto 28px',
             }}
           >
             Monitor live Google Play rankings, uncover ≤1K breakout games, spy on competitor
-            keywords, and benchmark downloads &amp; revenue in seconds.
+            keywords, and benchmark downloads &amp; revenue in real time.
           </p>
 
-          {/* Hero CTAs + Quick Try */}
           <div
             style={{
+              position: 'relative',
+              zIndex: 2,
               display: 'flex',
               justifyContent: 'center',
               gap: 12,
               flexWrap: 'wrap',
-              marginBottom: 28,
+              marginBottom: 26,
             }}
           >
             <Link
               href="/?tab=trending"
+              className={styles.ctaPrimary}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -274,6 +285,7 @@ export default function HomeLanding() {
             </Link>
             <Link
               href="/breakout"
+              className={styles.hoverCard}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -294,20 +306,19 @@ export default function HomeLanding() {
 
           <div
             style={{
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: '0.1em',
-              color: '#64748b',
-              marginBottom: 10,
+              position: 'relative',
+              zIndex: 2,
+              display: 'flex',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
             }}
           >
-            AVAILABLE FOR GOOGLE PLAY • QUICK LOOKUPS
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8 }}>
             {POPULAR_APPS.map((app) => (
               <Link
                 key={app.id}
                 href={`/app/${app.id}`}
+                className={styles.hoverCard}
                 style={{
                   padding: '6px 14px',
                   borderRadius: 999,
@@ -324,55 +335,116 @@ export default function HomeLanding() {
           </div>
         </section>
 
-        {/* 2. MARKET & APP INSIGHTS (2-Column Split: Visual Left, Copy Right) */}
+        {/* Live Scrolling Ticker of Top 10 Google Play Games */}
+        {tickerItems.length > 0 && (
+          <div className={styles.tickerWrap}>
+            <div className={styles.tickerTrack}>
+              {tickerItems.map((g, i) => (
+                <Link
+                  key={`${g.appId}-${i}`}
+                  href={`/app/${g.appId}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    color: '#e2e8f0',
+                    textDecoration: 'none',
+                    fontSize: 12,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <span style={{ color: '#fbbf24', fontWeight: 800 }}>
+                    #{(i % topGames.length) + 1}
+                  </span>
+                  <img
+                    src={g.icon || '/logo.svg'}
+                    alt=""
+                    width={20}
+                    height={20}
+                    style={{ borderRadius: 5 }}
+                  />
+                  <span style={{ fontWeight: 600 }}>{g.title}</span>
+                  <span style={{ color: '#34d399' }}>{formatInstalls(g.installs)}</span>
+                  <span style={{ color: '#94a3b8' }}>★ {Number(g.score || 4.4).toFixed(1)}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 2. LIVE TOP 10 LEADERBOARD + MARKET METRICS */}
         <section
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: 48,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
+            gap: 40,
             alignItems: 'center',
-            padding: '72px 0',
+            padding: '64px 0',
             borderTop: '1px dashed rgba(148, 163, 184, 0.14)',
           }}
         >
-          {/* Left Visual Card */}
           <div
             style={{
               background: '#1C252E',
               border: '1px solid rgba(148, 163, 184, 0.16)',
               borderRadius: 20,
-              padding: 24,
+              padding: 20,
               boxShadow: '0 20px 50px rgba(0,0,0,0.35)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: '#34d399' }}>LIVE MARKET SNAPSHOT</span>
-              <span style={{ fontSize: 11, color: '#94a3b8' }}>6,875+ Games Indexed</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: '#34d399' }}>
+                <span className={styles.liveDot} /> LIVE TOP 10 FREE CHARTS
+              </span>
+              <Link href="/?tab=trending" style={{ fontSize: 12, color: '#a855f7', textDecoration: 'none', fontWeight: 600 }}>
+                Full 100 →
+              </Link>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              {[
-                { label: 'Tracked Studios', val: '6,623+', color: '#38bdf8' },
-                { label: 'History Snapshots', val: '4,411+', color: '#fbbf24' },
-                { label: 'Ranking Records', val: '4,000+', color: '#a855f7' },
-                { label: 'Micro-Cap Radars', val: '577 ≤1K', color: '#34d399' },
-              ].map((m) => (
-                <div
-                  key={m.label}
-                  style={{
-                    background: '#141A21',
-                    borderRadius: 12,
-                    padding: 16,
-                    border: '1px solid rgba(148, 163, 184, 0.1)',
-                  }}
-                >
-                  <div style={{ fontSize: 22, fontWeight: 800, color: m.color }}>{m.val}</div>
-                  <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>{m.label}</div>
-                </div>
-              ))}
-            </div>
+            {loading ? (
+              <div style={{ color: '#94a3b8', fontSize: 13, padding: 18 }}>Syncing live Google Play charts...</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {topGames.slice(0, 6).map((g, idx) => (
+                  <Link
+                    key={g.appId}
+                    href={`/app/${g.appId}`}
+                    className={styles.hoverCard}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      padding: '9px 12px',
+                      borderRadius: 12,
+                      background: '#141A21',
+                      border: '1px solid rgba(148, 163, 184, 0.12)',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                      <span style={{ width: 22, fontSize: 12, fontWeight: 800, color: idx < 3 ? '#fbbf24' : '#64748b' }}>
+                        #{idx + 1}
+                      </span>
+                      <img src={g.icon || '/logo.svg'} alt={g.title} width={34} height={34} style={{ borderRadius: 8, objectFit: 'cover' }} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {g.title}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#94a3b8' }}>
+                          {g.developer?.name || 'Studio'}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#34d399' }}>{formatInstalls(g.installs)}</div>
+                      <div style={{ fontSize: 11, color: '#fbbf24' }}>★ {Number(g.score || 4.4).toFixed(2)}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Right Copy */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#a855f7', marginBottom: 8 }}>
               Market &amp; App Insights
@@ -381,15 +453,35 @@ export default function HomeLanding() {
               Understand the Mobile Game Landscape
             </h2>
             <p style={{ fontSize: 15, color: '#94a3b8', lineHeight: 1.6, marginBottom: 20 }}>
-              Stop guessing which genres or mechanics are scaling. Inspect real store metrics,
-              release velocity, and revenue benchmarks across every category.
+              Live chart rankings synced directly from Google Play—unlike paywalled tools, every
+              chart, metric, and full app breakdown is open without a login wall.
             </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
               {[
-                'Live Google Play download, rating & version sync',
+                { label: 'Games Indexed', val: '6,875+', color: '#fbbf24' },
+                { label: 'Studios Tracked', val: '6,623+', color: '#38bdf8' },
+                { label: 'History Records', val: '4,411+', color: '#34d399' },
+                { label: 'Micro-Cap ≤1K', val: '577+', color: '#c084fc' },
+              ].map((m) => (
+                <div
+                  key={m.label}
+                  className={styles.hoverCard}
+                  style={{
+                    background: '#1C252E',
+                    borderRadius: 12,
+                    padding: '12px 14px',
+                    border: '1px solid rgba(148, 163, 184, 0.14)',
+                  }}
+                >
+                  <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{m.val}</div>
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{m.label}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {[
+                '1:1 live Google Play chart order, installs, ratings & versions',
                 'Daily & monthly revenue estimates with ARPPU modeling',
-                'Soft-launch & ≤1K micro-cap breakout detection',
-                'Full studio & publisher portfolio tracking',
               ].map((bullet) => (
                 <div key={bullet} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: '#cbd5e1' }}>
                   <CheckCircle2 size={17} color="#10b981" style={{ flexShrink: 0 }} />
@@ -400,34 +492,33 @@ export default function HomeLanding() {
           </div>
         </section>
 
-        {/* 3. PLATFORMS & TOOLS GRID (2-Column Split: Copy + 2x2 Buttons Left, Live App Grid Right) */}
+        {/* 3. EARLY BREAKOUT GEMS (≤1K) + TOOLS */}
         <section
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: 48,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
+            gap: 40,
             alignItems: 'center',
-            padding: '72px 0',
+            padding: '64px 0',
             borderTop: '1px dashed rgba(148, 163, 184, 0.14)',
           }}
         >
-          {/* Left Copy & 2x2 Launcher Buttons */}
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#a855f7', marginBottom: 8 }}>
-              Intelligence Suite
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#fbbf24', marginBottom: 8 }}>
+              Early Breakout Radar (≤1K)
             </div>
             <h2 style={{ fontSize: 32, fontWeight: 800, lineHeight: 1.2, margin: '0 0 14px' }}>
-              Tools Built for Studios &amp; ASO Teams
+              Spot Hidden Gems Before They Explode
             </h2>
             <p style={{ fontSize: 15, color: '#94a3b8', lineHeight: 1.6, marginBottom: 24 }}>
-              Jump straight into live charts, compare competitors side by side, or run instant
-              monetization and ASO audits.
+              Filter soft launches and micro-cap titles with 1,000 installs or fewer, high player
+              ratings, and early viability signals.
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               {[
-                { label: 'Trending Radar', href: '/?tab=trending', icon: Flame, color: '#f59e0b' },
-                { label: 'Global Rankings', href: '/rankings', icon: Trophy, color: '#fbbf24' },
-                { label: 'Compare Apps', href: '/compare', icon: GitCompare, color: '#38bdf8' },
+                { label: 'Breakout ≤1K', href: '/breakout', icon: Radar, color: '#fbbf24' },
+                { label: 'Global Rankings', href: '/rankings', icon: Trophy, color: '#38bdf8' },
+                { label: 'Compare Apps', href: '/compare', icon: GitCompare, color: '#a855f7' },
                 { label: 'Revenue Studio', href: '/calculator', icon: Calculator, color: '#34d399' },
               ].map((btn) => {
                 const Icon = btn.icon;
@@ -435,6 +526,7 @@ export default function HomeLanding() {
                   <Link
                     key={btn.label}
                     href={btn.href}
+                    className={styles.hoverCard}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -457,7 +549,6 @@ export default function HomeLanding() {
             </div>
           </div>
 
-          {/* Right Live Trending Cards Grid */}
           <div
             style={{
               background: '#1C252E',
@@ -467,76 +558,61 @@ export default function HomeLanding() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>Top Trending Games</span>
-              <Link href="/?tab=trending" style={{ fontSize: 12, color: '#a855f7', textDecoration: 'none', fontWeight: 600 }}>
-                View all 100 →
+              <span style={{ fontSize: 13, fontWeight: 700, color: '#fbbf24' }}>Hidden Gems (≤1,000 Installs)</span>
+              <Link href="/breakout" style={{ fontSize: 12, color: '#a855f7', textDecoration: 'none', fontWeight: 600 }}>
+                Explore all →
               </Link>
             </div>
-            {loadingGames ? (
-              <div style={{ color: '#94a3b8', fontSize: 13, padding: 20 }}>Loading live games...</div>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                {topGames.map((g) => (
-                  <Link
-                    key={g.appId}
-                    href={`/app/${g.appId}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: 10,
-                      borderRadius: 12,
-                      background: '#141A21',
-                      border: '1px solid rgba(148, 163, 184, 0.12)',
-                      textDecoration: 'none',
-                    }}
-                  >
-                    <img
-                      src={g.icon || '/logo.svg'}
-                      alt={g.title}
-                      width={40}
-                      height={40}
-                      style={{ borderRadius: 9, objectFit: 'cover', flexShrink: 0 }}
-                    />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              {breakoutGames.map((g) => (
+                <Link
+                  key={g.appId}
+                  href={`/app/${g.appId}`}
+                  className={styles.hoverCard}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    padding: 12,
+                    borderRadius: 12,
+                    background: '#141A21',
+                    border: '1px solid rgba(148, 163, 184, 0.12)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <img src={g.icon || '/logo.svg'} alt={g.title} width={36} height={36} style={{ borderRadius: 8, objectFit: 'cover' }} />
                     <div style={{ minWidth: 0 }}>
-                      <div
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 600,
-                          color: '#f8fafc',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {g.title}
                       </div>
-                      <div style={{ fontSize: 11, color: '#34d399' }}>
-                        {formatInstalls(g.installs)} • ★ {Number(g.score || 4.4).toFixed(1)}
-                      </div>
+                      <div style={{ fontSize: 11, color: '#94a3b8' }}>{g.developer?.name || 'Indie'}</div>
                     </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+                    <span style={{ color: '#fbbf24', fontWeight: 700 }}>{g.installs || 500} installs</span>
+                    <span style={{ color: '#34d399' }}>★ {Number(g.score || 4.8).toFixed(1)}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* 4. KEYWORD MONITOR & ASO INTELLIGENCE (2-Column Split: UI Preview Left, Copy Right) */}
+        {/* 4. KEYWORD MONITOR & ASO INTELLIGENCE */}
         <section
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: 48,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
+            gap: 40,
             alignItems: 'center',
-            padding: '72px 0',
+            padding: '64px 0',
             borderTop: '1px dashed rgba(148, 163, 184, 0.14)',
           }}
         >
-          {/* Left Light-Contrast UI Preview Card (ASOSpy Signature Style) */}
           <div
+            className={styles.hoverCard}
             style={{
-              position: 'relative',
               background: '#f8fafc',
               color: '#0f172a',
               borderRadius: 20,
@@ -598,7 +674,6 @@ export default function HomeLanding() {
             </Link>
           </div>
 
-          {/* Right Copy */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#a855f7', marginBottom: 8 }}>
               Keyword Monitor
@@ -613,6 +688,7 @@ export default function HomeLanding() {
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <Link
                 href="/aso/audit"
+                className={styles.hoverCard}
                 style={{
                   padding: '10px 18px',
                   borderRadius: 10,
@@ -624,25 +700,26 @@ export default function HomeLanding() {
                   textDecoration: 'none',
                 }}
               >
+                <Sparkles size={14} color="#a855f7" style={{ marginRight: 6, verticalAlign: 'middle' }} />
                 Run AI ASO Audit →
               </Link>
             </div>
           </div>
         </section>
 
-        {/* 5. REAL-TIME DAILY FEED (2-Column Split: Copy Left, Live Daily Updates Right) */}
+        {/* 5. LIVE PATCH & RECENTLY UPDATED RADAR */}
         <section
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: 48,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
+            gap: 40,
             alignItems: 'center',
-            padding: '72px 0',
+            padding: '64px 0',
             borderTop: '1px dashed rgba(148, 163, 184, 0.14)',
           }}
         >
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#a855f7', marginBottom: 8 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#38bdf8', marginBottom: 8 }}>
               Real-Time Store Sync
             </div>
             <h2 style={{ fontSize: 32, fontWeight: 800, lineHeight: 1.2, margin: '0 0 14px' }}>
@@ -654,6 +731,7 @@ export default function HomeLanding() {
             </p>
             <Link
               href="/?tab=recentlyUpdated"
+              className={styles.ctaPrimary}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -667,7 +745,7 @@ export default function HomeLanding() {
                 textDecoration: 'none',
               }}
             >
-              View Recently Updated <ArrowRight size={15} />
+              <Clock size={15} /> View Recently Updated <ArrowRight size={15} />
             </Link>
           </div>
 
@@ -687,6 +765,7 @@ export default function HomeLanding() {
                 <Link
                   key={g.appId}
                   href={`/app/${g.appId}`}
+                  className={styles.hoverCard}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -700,27 +779,12 @@ export default function HomeLanding() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <img
-                      src={g.icon || '/logo.svg'}
-                      alt={g.title}
-                      width={34}
-                      height={34}
-                      style={{ borderRadius: 8, objectFit: 'cover' }}
-                    />
-                    <span
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 600,
-                        color: '#f8fafc',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
+                    <img src={g.icon || '/logo.svg'} alt={g.title} width={34} height={34} style={{ borderRadius: 8, objectFit: 'cover' }} />
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {g.title}
                     </span>
                   </div>
-                  <span style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 11, color: '#38bdf8', whiteSpace: 'nowrap', fontWeight: 600 }}>
                     v{g.version || '1.0'}
                   </span>
                 </Link>
@@ -729,7 +793,7 @@ export default function HomeLanding() {
           </div>
         </section>
 
-        {/* 6. FOOTER (ASOSpy Multi-Column Footer) */}
+        {/* 6. FOOTER */}
         <footer
           style={{
             borderTop: '1px solid rgba(148, 163, 184, 0.14)',
@@ -784,7 +848,7 @@ export default function HomeLanding() {
         </footer>
       </div>
 
-      {/* Floating Back to Top Button (ASOSpy style) */}
+      {/* Back to Top FAB */}
       <button
         type="button"
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
