@@ -31,7 +31,7 @@ export async function GET(request) {
     const keywordParam = searchParams.get('keyword') || '';
 
     const maxLimit = 100;
-    const cacheKey = `api:dashboard:tab_V102:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_V103:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
     const nocache = searchParams.get('nocache') === 'true' || searchParams.get('refresh') === 'true';
     
     if (!nocache) {
@@ -115,7 +115,7 @@ export async function GET(request) {
 
     if (filtered.length < 10) {
       const fallbackWhere = { deletedAt: null, ...getModeFilter(mode, catIds), ...whereExtra };
-      const fallbackItems = await prisma.game.findMany({
+      let fallbackItems = await prisma.game.findMany({
         where: fallbackWhere,
         include: {
           trendScores: { orderBy: { date: 'desc' }, take: 1 },
@@ -125,6 +125,19 @@ export async function GET(request) {
         orderBy: dbOrderBy || { installs: 'desc' },
         take: queryTake
       });
+      if (fallbackItems.length === 0 && (tab === 'recentlyUpdated' || tab === 'newestGames')) {
+        const relaxedField = tab === 'recentlyUpdated' ? { lastUpdated: { not: null } } : { releasedAt: { not: null } };
+        fallbackItems = await prisma.game.findMany({
+          where: { deletedAt: null, ...getModeFilter(mode, catIds), ...relaxedField },
+          include: {
+            trendScores: { orderBy: { date: 'desc' }, take: 1 },
+            developer: { select: { name: true } },
+            category: { select: { name: true, playStoreId: true } }
+          },
+          orderBy: dbOrderBy || { installs: 'desc' },
+          take: queryTake
+        });
+      }
       fallbackItems.sort(sortFn);
       filtered = filterItemsByMode(fallbackItems, mode).slice(0, maxLimit);
     }
