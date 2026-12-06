@@ -61,14 +61,6 @@ function DashboardContent() {
 
     if (urlTab) {
       setActiveTab(prev => (prev === urlTab ? prev : urlTab));
-    } else {
-      try {
-        const saved = sessionStorage.getItem('gamepulse_dashboard_state');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed.activeTab) setActiveTab(prev => (prev === parsed.activeTab ? prev : parsed.activeTab));
-        }
-      } catch (e) {}
     }
 
     if (urlMode || urlCountry || urlRange || urlStore) {
@@ -133,30 +125,13 @@ function DashboardContent() {
     router.push(`/search?q=${encodeURIComponent(raw)}`);
   };
 
-  // Sync state to URL & SessionStorage after component is mounted (only when query string changed)
+  // Save filters to SessionStorage without fighting Next.js <Link href="/"> navigation
   useEffect(() => {
     if (!isMounted) return;
-
-    const params = new URLSearchParams({
-      tab: activeTab,
-      mode: filters.mode || 'games',
-      country: filters.country || 'global',
-      range: filters.range || '30d',
-      store: filters.store || 'playstore'
-    });
-
-    if (filters.customStart) params.set('customStart', filters.customStart);
-    if (filters.customEnd) params.set('customEnd', filters.customEnd);
-
-    const queryString = `?${params.toString()}`;
-    if (typeof window !== 'undefined' && window.location.search !== queryString) {
-      window.history.replaceState(null, '', `/${queryString}`);
-    }
-
     try {
       sessionStorage.setItem('gamepulse_dashboard_state', JSON.stringify({ activeTab, filters }));
     } catch (e) {}
-  }, [activeTab, filters.mode, filters.country, filters.range, filters.store, filters.customStart, filters.customEnd, isMounted]);
+  }, [activeTab, filters, isMounted]);
 
   // Fetch API data when tab, filters, or keyword change
   const loadDashboardData = (forceRefresh = false) => {
