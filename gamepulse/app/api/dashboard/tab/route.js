@@ -61,46 +61,86 @@ export async function GET(request) {
     let dbOrderBy = undefined;
     let whereExtra = {};
 
-    if (tab === 'recentlyUpdated' || tab === 'newestGames' || (tab === 'trending' && nocache)) {
-      // Live-sync fresh Play Store updates/releases when tab is opened/refreshed
-      if (nocache) {
-        try {
-          const collection = tab === 'newestGames' ? gplay.collection.TOP_FREE : gplay.collection.TOP_FREE;
-          const liveList = await Promise.race([
-            gplay.list({
-              category: mode === 'apps' ? gplay.category.APPLICATION : gplay.category.GAME,
-              collection,
-              num: 40,
-              country: countryParam === 'global' ? 'us' : countryParam.toLowerCase(),
-              fullDetail: true
-            }),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('live sync timeout')), 4500))
-          ]);
-          if (Array.isArray(liveList) && liveList.length > 0) {
-            await Promise.allSettled(
-              liveList.map(async (app) => {
-                if (!app?.appId) return;
-                const lastUpdated = app.updated ? new Date(app.updated) : new Date();
-                const releasedAt = app.released ? new Date(app.released) : null;
-                const installs = BigInt(app.minInstalls || app.maxInstalls || 10000);
-                const ratingCount = BigInt(app.ratings || 0);
-                await prisma.game.updateMany({
-                  where: { appId: app.appId },
+    let liveRankMap = new Map();
+    if (tab === 'recentlyUpdated' || tab === 'newestGames' || tab === 'trending') {
+      // Live-sync fresh Play Store charts/updates/releases when tab is opened
+      try {
+        const liveList = await Promise.race([
+          gplay.list({
+            category: mode === 'apps' ? gplay.category.APPLICATION : gplay.category.GAME,
+            collection: gplay.collection.TOP_FREE,
+            num: 50,
+            country: countryParam === 'global' ? 'us' : countryParam.toLowerCase(),
+            fullDetail: true
+          }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('live sync timeout')), 5000))
+        ]);
+        if (Array.isArray(liveList) && liveList.length > 0) {
+          liveList.forEach((app, idx) => {
+            if (app?.appId) liveRankMap.set(app.appId, idx);
+          });
+
+          // Ensure categories/developers exist & upsert top 30 live items quickly
+          await Promise.allSettled(
+            liveList.slice(0, 35).map(async (app, idx) => {
+              if (!app?.appId) return;
+              const lastUpdated = app.updated ? new Date(app.updated) : new Date();
+              const releasedAt = app.released ? new Date(app.released) : null;
+              const installs = BigInt(app.minInstalls || app.maxInstalls || 10000);
+              const ratingCount = BigInt(app.ratings || 0);
+              const cleanTitle = (app.title || '').replace(/â„¢/g, '™').replace(/â€™/g, '’');
+
+              const updatedRes = await prisma.game.updateMany({
+                where: { appId: app.appId },
+                data: {
+                  title: cleanTitle || undefined,
+                  icon: app.icon || undefined,
+                  score: app.score || undefined,
+                  ratingCount,
+                  installs,
+                  version: app.version || undefined,
+                  lastUpdated,
+                  ...(releasedAt && !isNaN(releasedAt.getTime()) ? { releasedAt } : {}),
+                }
+              });
+
+              if (updatedRes.count === 0) {
+                const devName = app.developer || 'Unknown Developer';
+                let dev = await prisma.developer.findFirst({ where: { name: devName } });
+                if (!dev) dev = await prisma.developer.create({ data: { name: devName } });
+
+                const genreId = app.genreId || (mode === 'apps' ? 'APPLICATION' : 'GAME');
+                const genreName = app.genre || (mode === 'apps' ? 'App' : 'Game');
+                const cat = await prisma.category.upsert({
+                  where: { playStoreId: genreId },
+                  update: { name: genreName },
+                  create: { playStoreId: genreId, name: genreName },
+                });
+
+                await prisma.game.create({
                   data: {
-                    score: app.score || undefined,
+                    appId: app.appId,
+                    title: cleanTitle || app.appId,
+                    description: app.description || app.summary || '',
+                    icon: app.icon || '',
+                    headerImage: app.headerImage || null,
+                    screenshots: JSON.stringify(app.screenshots || []),
+                    score: app.score || 0,
                     ratingCount,
                     installs,
-                    version: app.version || undefined,
+                    version: app.version || '1.0.0',
+                    releasedAt: releasedAt && !isNaN(releasedAt.getTime()) ? releasedAt : null,
                     lastUpdated,
-                    ...(releasedAt && !isNaN(releasedAt.getTime()) ? { releasedAt } : {}),
+                    developerId: dev.id,
+                    categoryId: cat.id,
                   }
-                });
-              })
-            );
-          }
-        } catch (e) {
-          // Non-fatal: continue with latest DB records if Play Store times out
+                }).catch(() => {});
+              }
+            })
+          );
         }
+      } catch (e) {
+        // Non-fatal: continue with latest DB records if Play Store times out
       }
     }
 
@@ -136,8 +176,27 @@ export async function GET(request) {
       take: queryTake
     });
 
+    if (tab === 'trending' && liveRankMap.size > 0 && !keywordParam) {
+      const existingIds = new Set(items.map((i) => i.appId));
+      const missingLiveIds = Array.from(liveRankMap.keys()).filter((id) => !existingIds.has(id));
+      if (missingLiveIds.length > 0) {
+        const liveRows = await prisma.game.findMany({
+          where: { appId: { in: missingLiveIds }, deletedAt: null },
+          include: {
+            trendScores: { orderBy: { date: 'desc' }, take: 1 },
+            developer: { select: { name: true } },
+            category: { select: { name: true, playStoreId: true } }
+          },
+        });
+        items.push(...liveRows);
+      }
+    }
+
     const sortFn = (a, b) => {
       if (tab === 'trending') {
+        const rankA = liveRankMap.has(a.appId) ? liveRankMap.get(a.appId) : 9999;
+        const rankB = liveRankMap.has(b.appId) ? liveRankMap.get(b.appId) : 9999;
+        if (rankA !== rankB) return rankA - rankB;
         const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5);
         const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
         return scoreB - scoreA;

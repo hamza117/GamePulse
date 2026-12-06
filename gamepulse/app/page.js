@@ -209,7 +209,7 @@ function DashboardContent() {
       if (selectedKeyword) {
         params.set('keyword', selectedKeyword);
       }
-      if (forceRefresh || activeTab === 'recentlyUpdated' || activeTab === 'newestGames') {
+      if (forceRefresh || ['trending', 'recentlyUpdated', 'newestGames'].includes(activeTab)) {
         params.set('nocache', 'true');
         params.set('refresh', 'true');
       }
