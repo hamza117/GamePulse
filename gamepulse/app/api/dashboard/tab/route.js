@@ -71,23 +71,39 @@ export async function GET(request) {
             collection: gplay.collection.TOP_FREE,
             num: 50,
             country: countryParam === 'global' ? 'us' : countryParam.toLowerCase(),
-            fullDetail: true
+            fullDetail: false
           }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('live sync timeout')), 5000))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('live sync timeout')), 4500))
         ]);
         if (Array.isArray(liveList) && liveList.length > 0) {
           liveList.forEach((app, idx) => {
             if (app?.appId) liveRankMap.set(app.appId, idx);
           });
 
-          // Ensure categories/developers exist & upsert top 30 live items quickly
+          // For Recently Updated / New Games, fetch fullDetail on top 15; for Trending, fast-sync top 25
+          const detailCount = tab === 'trending' ? 10 : 15;
+          const detailTargets = liveList.slice(0, detailCount);
+          const detailedApps = await Promise.allSettled(
+            detailTargets.map((item) =>
+              Promise.race([
+                gplay.app({ appId: item.appId }),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000))
+              ]).catch(() => item)
+            )
+          );
+
+          const mergedList = liveList.slice(0, 35).map((item, idx) => {
+            const d = detailedApps[idx];
+            return d && d.status === 'fulfilled' && d.value ? d.value : item;
+          });
+
           await Promise.allSettled(
-            liveList.slice(0, 35).map(async (app, idx) => {
+            mergedList.map(async (app) => {
               if (!app?.appId) return;
-              const lastUpdated = app.updated ? new Date(app.updated) : new Date();
+              const lastUpdated = app.updated ? new Date(app.updated) : undefined;
               const releasedAt = app.released ? new Date(app.released) : null;
-              const installs = BigInt(app.minInstalls || app.maxInstalls || 10000);
-              const ratingCount = BigInt(app.ratings || 0);
+              const installs = app.minInstalls || app.maxInstalls ? BigInt(app.minInstalls || app.maxInstalls) : undefined;
+              const ratingCount = app.ratings ? BigInt(app.ratings) : undefined;
               const cleanTitle = (app.title || '').replace(/â„¢/g, '™').replace(/â€™/g, '’');
 
               const updatedRes = await prisma.game.updateMany({
@@ -95,11 +111,11 @@ export async function GET(request) {
                 data: {
                   title: cleanTitle || undefined,
                   icon: app.icon || undefined,
-                  score: app.score || undefined,
-                  ratingCount,
-                  installs,
+                  score: typeof app.score === 'number' ? app.score : undefined,
+                  ...(ratingCount !== undefined ? { ratingCount } : {}),
+                  ...(installs !== undefined ? { installs } : {}),
                   version: app.version || undefined,
-                  lastUpdated,
+                  ...(lastUpdated && !isNaN(lastUpdated.getTime()) ? { lastUpdated } : {}),
                   ...(releasedAt && !isNaN(releasedAt.getTime()) ? { releasedAt } : {}),
                 }
               });
@@ -125,12 +141,12 @@ export async function GET(request) {
                     icon: app.icon || '',
                     headerImage: app.headerImage || null,
                     screenshots: JSON.stringify(app.screenshots || []),
-                    score: app.score || 0,
-                    ratingCount,
-                    installs,
+                    score: typeof app.score === 'number' ? app.score : 0,
+                    ratingCount: ratingCount ?? BigInt(0),
+                    installs: installs ?? BigInt(10000),
                     version: app.version || '1.0.0',
                     releasedAt: releasedAt && !isNaN(releasedAt.getTime()) ? releasedAt : null,
-                    lastUpdated,
+                    lastUpdated: lastUpdated && !isNaN(lastUpdated.getTime()) ? lastUpdated : new Date(),
                     developerId: dev.id,
                     categoryId: cat.id,
                   }
