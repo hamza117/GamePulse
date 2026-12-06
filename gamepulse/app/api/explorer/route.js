@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
 
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const appstore = require('app-store-scraper');
 
 export const dynamic = 'force-dynamic';
 
-// 5-minute in-memory cache per store+type+keyword
 const explorerCache = new Map();
 const detailCache = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -30,7 +30,12 @@ function normalizeAndroidApp(a, defaultType = null) {
   const reviews = Number(a.reviews || 0);
   const price = Number(a.price || 0);
   const genreId = String(a.genreId || '');
-  const isGame = genreId ? (genreId.startsWith('GAME') || /game/i.test(String(a.genre || ''))) : (defaultType === 'games');
+  const genre = String(a.genre || '');
+  const isGame = genreId
+    ? genreId.startsWith('GAME')
+    : genre
+    ? /game/i.test(genre)
+    : defaultType === 'games';
 
   return {
     id: `android:${a.appId}`,
@@ -44,7 +49,8 @@ function normalizeAndroidApp(a, defaultType = null) {
     developer: a.developer || 'Unknown Developer',
     icon: a.icon || '/logo.svg',
     url: a.url || `https://play.google.com/store/apps/details?id=${a.appId}`,
-    category: a.genre || (isGame ? 'Game' : 'App'),
+    category: genre || (isGame ? 'Game' : 'App'),
+    genreId: genreId || (isGame ? 'GAME' : 'APPLICATION'),
     installs: minInstalls,
     installsText: a.installs || (minInstalls > 0 ? `${minInstalls.toLocaleString()}+` : '—'),
     score,
@@ -65,12 +71,17 @@ function normalizeAndroidApp(a, defaultType = null) {
   };
 }
 
-function normalizeIosApp(a, defaultType = null) {
+function normalizeIosApp(a) {
   const reviews = Number(a.reviews || 0);
   const score = Number(a.score || 0);
   const price = Number(a.price || 0);
   const genre = String(a.primaryGenre || a.genre || '');
-  const isGame = defaultType === 'games' || /game/i.test(genre) || (Array.isArray(a.genres) && a.genres.some((g) => /game/i.test(g)));
+  const genresArr = Array.isArray(a.genres) ? a.genres : [];
+  // Strictly check App Store's actual genre metadata (never blindly force 'games')
+  const isGame =
+    /^games$/i.test(genre) ||
+    genresArr.some((g) => /^games$/i.test(String(g))) ||
+    String(a.primaryGenreId || '') === '6014';
 
   return {
     id: `ios:${a.id || a.appId}`,
@@ -85,7 +96,7 @@ function normalizeIosApp(a, defaultType = null) {
     icon: a.icon || '/logo.svg',
     url: a.url || `https://apps.apple.com/app/id${a.id}`,
     category: genre || (isGame ? 'Games' : 'Apps'),
-    // Apple App Store does not expose install counts publicly — keep 0 / '—' (no fabricated numbers)
+    genreId: isGame ? 'IOS_GAME' : `IOS_${(genre || 'APP').toUpperCase().replace(/[^A-Z0-9]/g, '_')}`,
     installs: 0,
     installsText: '—',
     score,
@@ -106,6 +117,109 @@ function normalizeIosApp(a, defaultType = null) {
   };
 }
 
+function dbRowToExplorerItem(g) {
+  const isIos = String(g.category?.playStoreId || '').startsWith('IOS_');
+  const isGame =
+    String(g.category?.playStoreId || '').startsWith('GAME') ||
+    g.category?.playStoreId === 'IOS_GAME';
+  const installs = Number(g.installs || 0);
+  const price = Number(g.price || 0);
+
+  return {
+    id: `${isIos ? 'ios' : 'android'}:${g.appId}`,
+    appId: g.appId,
+    store: isIos ? 'ios' : 'android',
+    storeLabel: isIos ? 'App Store' : 'Google Play',
+    appType: isGame ? 'games' : 'apps',
+    title: g.title,
+    summary: g.description ? g.description.slice(0, 140) : '',
+    description: g.description || '',
+    developer: g.developer?.name || 'Unknown Developer',
+    icon: g.icon || '/logo.svg',
+    url: isIos
+      ? `https://apps.apple.com/search?term=${encodeURIComponent(g.title)}`
+      : `https://play.google.com/store/apps/details?id=${g.appId}`,
+    category: g.category?.name || (isGame ? 'Game' : 'App'),
+    genreId: g.category?.playStoreId || 'GAME',
+    installs: isIos ? 0 : installs,
+    installsText: isIos ? '—' : installs > 0 ? `${installs.toLocaleString()}+` : '—',
+    score: Number(g.score || 0),
+    ratings: Number(g.ratingCount || 0),
+    reviews: Number(g.ratingCount || 0),
+    price,
+    free: price === 0,
+    priceText: price > 0 ? `$${price.toFixed(2)}` : 'Free',
+    offersIAP: Boolean(g.offersIAP),
+    adSupported: Boolean(g.adSupported),
+    contentRating: g.contentRating || '—',
+    version: g.version || '—',
+    status: 'Live',
+    releasedRaw: null,
+    releasedAt: g.releasedAt ? new Date(g.releasedAt).toISOString() : null,
+    updatedAt: g.lastUpdated ? new Date(g.lastUpdated).toISOString() : null,
+    needsDetail: false,
+  };
+}
+
+async function persistToTurso(items) {
+  // Persist up to 25 detailed items per request in background so DB grows continuously
+  const candidates = items.filter((i) => i.releasedAt || i.updatedAt).slice(0, 25);
+  if (candidates.length === 0) return;
+
+  await Promise.allSettled(
+    candidates.map(async (item) => {
+      try {
+        let dev = await prisma.developer.findFirst({ where: { name: item.developer } });
+        if (!dev) dev = await prisma.developer.create({ data: { name: item.developer } });
+
+        const cat = await prisma.category.upsert({
+          where: { playStoreId: item.genreId },
+          update: { name: item.category },
+          create: { playStoreId: item.genreId, name: item.category },
+        });
+
+        await prisma.game.upsert({
+          where: { appId: item.appId },
+          update: {
+            title: item.title,
+            icon: item.icon,
+            score: item.score,
+            ratingCount: BigInt(item.ratings || 0),
+            installs: BigInt(item.installs || 0),
+            price: item.price,
+            offersIAP: item.offersIAP,
+            adSupported: item.adSupported,
+            contentRating: item.contentRating,
+            version: item.version,
+            ...(item.releasedAt ? { releasedAt: new Date(item.releasedAt) } : {}),
+            ...(item.updatedAt ? { lastUpdated: new Date(item.updatedAt) } : {}),
+            developerId: dev.id,
+            categoryId: cat.id,
+          },
+          create: {
+            appId: item.appId,
+            title: item.title,
+            description: item.description || item.summary || '',
+            icon: item.icon,
+            score: item.score,
+            ratingCount: BigInt(item.ratings || 0),
+            installs: BigInt(item.installs || 0),
+            price: item.price,
+            offersIAP: item.offersIAP,
+            adSupported: item.adSupported,
+            contentRating: item.contentRating,
+            version: item.version,
+            releasedAt: item.releasedAt ? new Date(item.releasedAt) : null,
+            lastUpdated: item.updatedAt ? new Date(item.updatedAt) : null,
+            developerId: dev.id,
+            categoryId: cat.id,
+          },
+        });
+      } catch (e) {}
+    })
+  );
+}
+
 async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
   const cacheKey = `${storeMode}:${appType}:${(keyword || '').trim().toLowerCase()}`;
   const cached = explorerCache.get(cacheKey);
@@ -116,6 +230,19 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
   const fetchAndroid = storeMode === 'all' || storeMode === 'android';
   const fetchIos = storeMode === 'all' || storeMode === 'ios';
   const tasks = [];
+
+  // Also load accumulated real records from Turso
+  tasks.push(
+    prisma.game
+      .findMany({
+        where: { deletedAt: null },
+        include: { developer: { select: { name: true } }, category: { select: { name: true, playStoreId: true } } },
+        orderBy: { lastUpdated: 'desc' },
+        take: 400,
+      })
+      .then((rows) => rows.map(dbRowToExplorerItem))
+      .catch(() => [])
+  );
 
   if (fetchAndroid) {
     tasks.push(
@@ -128,16 +255,16 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
             const taggedQueries = [];
             if (appType === 'all' || appType === 'games') {
               taggedQueries.push(
-                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500).then(r => ({ type: 'games', rows: r })),
-                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500).then(r => ({ type: 'games', rows: r })),
-                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500).then(r => ({ type: 'games', rows: r }))
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500).then((r) => ({ type: 'games', rows: r })),
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500).then((r) => ({ type: 'games', rows: r })),
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500).then((r) => ({ type: 'games', rows: r }))
               );
             }
             if (appType === 'all' || appType === 'apps') {
               taggedQueries.push(
-                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500).then(r => ({ type: 'apps', rows: r })),
-                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500).then(r => ({ type: 'apps', rows: r })),
-                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500).then(r => ({ type: 'apps', rows: r }))
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500).then((r) => ({ type: 'apps', rows: r })),
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500).then((r) => ({ type: 'apps', rows: r })),
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500).then((r) => ({ type: 'apps', rows: r }))
               );
             }
             const settled = await Promise.allSettled(taggedQueries);
@@ -173,34 +300,34 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
           if (keyword) {
             list = await withTimeout(appstore.search({ term: keyword, num: 50, country: 'us' }), 5000);
           } else {
-            const taggedQueries = [];
+            const queries = [];
             if (appType === 'all' || appType === 'games') {
-              taggedQueries.push(
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_GAMES_IOS, num: 60, country: 'us', fullDetail: true }), 5000).then(r => ({ type: 'games', rows: r })),
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_GROSSING_GAMES_IOS, num: 40, country: 'us', fullDetail: true }), 5000).then(r => ({ type: 'games', rows: r }))
+              queries.push(
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, category: appstore.category.GAMES, num: 60, country: 'us', fullDetail: true }), 5000),
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_GROSSING_IOS, category: appstore.category.GAMES, num: 40, country: 'us', fullDetail: true }), 5000)
               );
             }
             if (appType === 'all' || appType === 'apps') {
-              taggedQueries.push(
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, num: 60, country: 'us', fullDetail: true }), 5000).then(r => ({ type: 'apps', rows: r })),
-                withTimeout(appstore.list({ collection: appstore.collection.NEW_FREE_IOS, num: 40, country: 'us', fullDetail: true }), 5000).then(r => ({ type: 'apps', rows: r }))
+              queries.push(
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, num: 60, country: 'us', fullDetail: true }), 5000),
+                withTimeout(appstore.list({ collection: appstore.collection.NEW_FREE_IOS, num: 40, country: 'us', fullDetail: true }), 5000)
               );
             }
-            const settled = await Promise.allSettled(taggedQueries);
+            const settled = await Promise.allSettled(queries);
             const seen = new Set();
             settled.forEach((res) => {
-              if (res.status === 'fulfilled' && Array.isArray(res.value?.rows)) {
-                res.value.rows.forEach((item) => {
+              if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+                res.value.forEach((item) => {
                   const key = String(item?.id || item?.appId);
                   if (key && !seen.has(key)) {
                     seen.add(key);
-                    list.push({ ...item, _defaultType: res.value.type });
+                    list.push(item);
                   }
                 });
               }
             });
           }
-          return list.map((item) => normalizeIosApp(item, item._defaultType || null));
+          return list.map(normalizeIosApp);
         } catch (e) {
           return [];
         }
@@ -209,9 +336,20 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
   }
 
   const results = await Promise.all(tasks);
-  const combined = results.flat();
+  // Live items first, then DB items (deduplicated by store:appId)
+  const dbItems = results[0] || [];
+  const liveItems = results.slice(1).flat();
+  const mergedMap = new Map();
+  liveItems.forEach((item) => mergedMap.set(item.id, item));
+  dbItems.forEach((item) => {
+    if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
+  });
+
+  const combined = Array.from(mergedMap.values());
   if (combined.length > 0) {
     explorerCache.set(cacheKey, { ts: Date.now(), items: combined });
+    // Persist new iOS/Android items into Turso asynchronously
+    persistToTurso(liveItems).catch(() => {});
   }
   return combined;
 }
@@ -238,24 +376,25 @@ async function enrichVisibleAndroidItems(items) {
     }
   });
 
-  return items.map((item) => enrichedMap.get(item.id) || item);
+  const finalItems = items.map((item) => enrichedMap.get(item.id) || item);
+  persistToTurso(Array.from(enrichedMap.values())).catch(() => {});
+  return finalItems;
 }
 
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const store = searchParams.get('store') || 'all'; // all | ios | android
-    const appType = searchParams.get('type') || 'all'; // all | games | apps
+    const store = searchParams.get('store') || 'all';
+    const appType = searchParams.get('type') || 'all';
     const keyword = (searchParams.get('keyword') || '').trim();
     const searchIn = searchParams.get('searchIn') || 'title';
     const sortBy = searchParams.get('sortBy') || 'updated';
     const sortDir = searchParams.get('sortDir') || 'desc';
     const refresh = searchParams.get('refresh') === 'true';
 
-    // Filters (all unlocked)
-    const price = searchParams.get('price') || 'all'; // all | free | paid
-    const iap = searchParams.get('iap') || 'all'; // all | yes | no
-    const ads = searchParams.get('ads') || 'all'; // all | yes | no
+    const price = searchParams.get('price') || 'all';
+    const iap = searchParams.get('iap') || 'all';
+    const ads = searchParams.get('ads') || 'all';
     const contentRating = searchParams.get('contentRating') || 'all';
     const category = searchParams.get('category') || 'all';
     const minRating = parseFloat(searchParams.get('minRating') || '');
@@ -269,16 +408,19 @@ export async function GET(request) {
 
     let rawItems = await fetchLiveDataset(store, appType, keyword, refresh);
 
-    // Filter by appType (games vs apps)
+    // Strict store filter
+    if (store === 'ios' || store === 'android') {
+      rawItems = rawItems.filter((i) => i.store === store);
+    }
+
+    // Strict Games vs Apps filter
     if (appType === 'games' || appType === 'apps') {
       rawItems = rawItems.filter((i) => i.appType === appType);
     }
 
-    // Collect available categories & contentRatings
     const categories = Array.from(new Set(rawItems.map((i) => i.category).filter(Boolean))).sort();
     const contentRatings = Array.from(new Set(rawItems.map((i) => i.contentRating).filter((c) => c && c !== '—'))).sort();
 
-    // Apply all filters
     const filtered = rawItems.filter((item) => {
       if (keyword) {
         const kw = keyword.toLowerCase();
@@ -290,7 +432,7 @@ export async function GET(request) {
           appId: item.appId,
         };
         const target = String(fieldMap[searchIn] || item.title || '').toLowerCase();
-        if (searchIn !== 'title' && !target.includes(kw)) return false;
+        if (!target.includes(kw)) return false;
       }
       if (price === 'free' && !item.free) return false;
       if (price === 'paid' && item.free) return false;
@@ -309,7 +451,6 @@ export async function GET(request) {
       return true;
     });
 
-    // Sort
     const dir = sortDir === 'asc' ? 1 : -1;
     filtered.sort((a, b) => {
       switch (sortBy) {
