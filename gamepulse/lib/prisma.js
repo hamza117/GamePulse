@@ -1,13 +1,16 @@
 import { PrismaClient } from '@prisma/client';
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import { PrismaLibSql } from '@prisma/adapter-libsql';
 import path from 'path';
 import fs from 'fs';
 
 function resolveDatabaseUrl() {
+  if (process.env.TURSO_DATABASE_URL) {
+    return process.env.TURSO_DATABASE_URL;
+  }
   if (process.env.DATABASE_URL) {
     return process.env.DATABASE_URL;
   }
-  
+
   const cwdDb = path.join(process.cwd(), 'gamepulse.db');
   const parentDb = path.join(process.cwd(), '..', 'gamepulse.db');
 
@@ -21,8 +24,10 @@ function resolveDatabaseUrl() {
 }
 
 const dbUrl = resolveDatabaseUrl();
-const cleanDbUrl = dbUrl.replace(/^file:/, '');
-const adapter = new PrismaBetterSqlite3({ url: cleanDbUrl });
+const adapter = new PrismaLibSql({
+  url: dbUrl,
+  ...(process.env.TURSO_AUTH_TOKEN ? { authToken: process.env.TURSO_AUTH_TOKEN } : {}),
+});
 
 const globalForPrisma = globalThis;
 
