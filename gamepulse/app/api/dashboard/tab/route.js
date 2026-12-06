@@ -396,7 +396,11 @@ export async function GET(request) {
 
     filtered = filtered.map(computeMetrics);
 
-    const categoriesList = catIds.map((c) => c.name).filter(Boolean).sort();
+    const catRows = await prisma.category.findMany({
+      where: { id: { in: catIds } },
+      select: { name: true }
+    });
+    const categoriesList = Array.from(new Set(catRows.map((c) => c.name).filter(Boolean))).sort();
 
     const finalData = toJSONSafe({
       items: filtered,
