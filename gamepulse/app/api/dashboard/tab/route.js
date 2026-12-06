@@ -199,9 +199,9 @@ export async function GET(request) {
         dbOrderBy = [{ score: 'desc' }, { installs: 'desc' }];
       } else if (signal === 'fast-mover') {
         whereExtra.releasedAt = { not: null, lte: now, gte: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000) };
-        whereExtra.installs = { gte: BigInt(50000) };
-        whereExtra.score = { gte: 4.1 };
-        dbOrderBy = [{ ratingCount: 'desc' }, { score: 'desc' }];
+        whereExtra.installs = { gte: BigInt(10000), lte: BigInt(20000000) };
+        whereExtra.score = { gte: 4.0 };
+        dbOrderBy = [{ releasedAt: 'desc' }, { score: 'desc' }];
       } else if (signal === 'fresh-launch') {
         whereExtra.releasedAt = { not: null, lte: now, gte: new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000) };
         whereExtra.installs = { gte: BigInt(1000) };
@@ -275,7 +275,10 @@ export async function GET(request) {
         } else if (signal === 'early-winner' || signal === 'breakout') {
           return (Number(b.score) || 0) - (Number(a.score) || 0);
         } else if (signal === 'fast-mover') {
-          return (Number(b.ratingCount) || 0) - (Number(a.ratingCount) || 0);
+          const gA = Number(a.trendScores[0]?.growthPercentage || 0);
+          const gB = Number(b.trendScores[0]?.growthPercentage || 0);
+          if (gA !== gB) return gB - gA;
+          return new Date(b.releasedAt || 0) - new Date(a.releasedAt || 0);
         } else if (signal === 'big-launch') {
           return (Number(b.installs) || 0) - (Number(a.installs) || 0);
         }
