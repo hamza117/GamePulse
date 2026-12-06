@@ -116,9 +116,20 @@ function DashboardContent() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+    const raw = searchQuery.trim();
+    if (!raw) return;
+
+    // Support direct Google Play URL or package ID (e.g. com.supercell.brawlstars) like ASOSpy
+    const playUrlMatch = raw.match(/[?&]id=([a-zA-Z0-9._]+)/);
+    if (playUrlMatch?.[1]) {
+      router.push(`/app/${encodeURIComponent(playUrlMatch[1])}`);
+      return;
     }
+    if (/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+){1,}$/.test(raw)) {
+      router.push(`/app/${encodeURIComponent(raw)}`);
+      return;
+    }
+    router.push(`/search?q=${encodeURIComponent(raw)}`);
   };
 
   // Sync state to URL & SessionStorage after component is mounted (only when query string changed)
@@ -494,6 +505,120 @@ function DashboardContent() {
           <p className={styles.heroSubtitle}>
             {heroConfig.subtitle}
           </p>
+
+          {/* ASOSpy / StoreSignal Style Instant Search Bar */}
+          <form
+            onSubmit={handleSearch}
+            style={{
+              position: 'relative',
+              zIndex: 2,
+              width: '100%',
+              maxWidth: 680,
+              margin: '4px auto 14px',
+              display: 'flex',
+              gap: 8,
+              background: 'rgba(15, 23, 42, 0.85)',
+              border: '1px solid rgba(148, 163, 184, 0.24)',
+              borderRadius: 14,
+              padding: 6,
+              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.35)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', paddingLeft: 12, color: '#94a3b8' }}>
+              <Search size={18} />
+            </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search any game, package ID (com.supercell.brawlstars), or paste Google Play URL..."
+              style={{
+                flex: 1,
+                background: 'transparent',
+                border: 'none',
+                outline: 'none',
+                color: '#f8fafc',
+                fontSize: 14,
+                padding: '10px 6px',
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                color: '#0f172a',
+                fontWeight: 700,
+                fontSize: 13,
+                border: 'none',
+                borderRadius: 10,
+                padding: '10px 18px',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Analyze App
+            </button>
+          </form>
+
+          {/* Popular Quick-Jump Chips & Pro Tools */}
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 2,
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: 8,
+              marginBottom: 18,
+              fontSize: 12,
+            }}
+          >
+            <span style={{ color: '#94a3b8', alignSelf: 'center', marginRight: 4 }}>Try:</span>
+            {[
+              { label: 'Brawl Stars', id: 'com.supercell.brawlstars' },
+              { label: 'Roblox', id: 'com.roblox.client' },
+              { label: 'Block Blast!', id: 'com.block.juggle' },
+              { label: 'Royal Match', id: 'com.dreamgames.royalmatch' },
+            ].map((sample) => (
+              <Link
+                key={sample.id}
+                href={`/app/${sample.id}`}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  background: 'rgba(30, 41, 59, 0.85)',
+                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  color: '#e2e8f0',
+                  textDecoration: 'none',
+                }}
+              >
+                {sample.label}
+              </Link>
+            ))}
+            <span style={{ color: '#475569', alignSelf: 'center', margin: '0 4px' }}>|</span>
+            {[
+              { label: 'AI ASO Audit', href: '/aso/audit', color: '#c084fc' },
+              { label: 'ASO Keyword Spy', href: '/aso/spy', color: '#a78bfa' },
+              { label: 'Compare Apps', href: '/compare', color: '#38bdf8' },
+              { label: 'Revenue Studio', href: '/calculator', color: '#34d399' },
+            ].map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  background: 'rgba(15, 23, 42, 0.7)',
+                  border: '1px solid rgba(148, 163, 184, 0.18)',
+                  color: tool.color,
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                }}
+              >
+                {tool.label} →
+              </Link>
+            ))}
+          </div>
 
           {/* Aggregate HUD Stats Strip */}
           <div className={styles.statStrip}>
