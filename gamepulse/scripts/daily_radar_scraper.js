@@ -18,7 +18,9 @@ const { PrismaBetterSqlite3 } = require('@prisma/adapter-better-sqlite3');
 const { recordGameHistorySnapshot } = require('../lib/historyService');
 const { cache } = require('../lib/cache');
 
-const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL || 'file:c:/Users/Hamza/Desktop/GamePulse/gamepulse.db' });
+const path = require('path');
+const dbUrl = (process.env.DATABASE_URL || `file:${path.join(__dirname, '..', '..', 'gamepulse.db')}`).replace(/^file:/, '');
+const adapter = new PrismaBetterSqlite3({ url: dbUrl });
 const prisma = new PrismaClient({ adapter });
 
 const TARGET_COUNTRIES = [

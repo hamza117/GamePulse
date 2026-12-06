@@ -3,7 +3,7 @@ setlocal EnableDelayedExpansion
 color 0b
 
 :: Force the script to operate in the correct backend directory regardless of where it's launched from
-cd /d "C:\Users\Hamza\Desktop\GamePulse\gamepulse"
+cd /d "%~dp0gamepulse"
 
 echo ===================================================
 echo     ___                   ____       __          

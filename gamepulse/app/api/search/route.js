@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getModeFilter, filterItemsByMode } from '@/lib/categoryHelper';
+import { getModeFilter, filterItemsByMode, getGameCategoryIds } from '@/lib/categoryHelper';
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,8 @@ export async function GET(request) {
     const mode = rawMode === 'apps' ? 'apps' : 'games';
 
     // Base query setup
-    const where = { deletedAt: null, ...getModeFilter(mode) };
+    const catIds = await getGameCategoryIds(prisma);
+    const where = { deletedAt: null, ...getModeFilter(mode, catIds) };
 
     if (q) {
       where.OR = [

@@ -9,7 +9,7 @@
  *   - Busts all dashboard caches so users see fresh data immediately
  * 
  * Secured via CRON_SECRET env var.
- * Called daily by Railway cron at 02:00 UTC.
+ * Called daily by the in-process scheduler or an external cron at 02:00 UTC.
  */
 
 import { NextResponse } from 'next/server';
@@ -199,7 +199,7 @@ async function processApps(apps, collectionDate, log) {
   return { saved, failed };
 }
 
-// ── Main GET handler (called by scheduler or Railway cron) ───────────────────
+// ── Main GET handler (called by scheduler or external cron) ──────────────────
 export async function GET(request) {
   loadDeps(); // ensure gplay + historyService are loaded
 

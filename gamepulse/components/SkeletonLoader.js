@@ -28,7 +28,7 @@ export function CardSkeleton() {
   );
 }
 
-export function GridSkeleton({ count = 6 }) {
+export function GridSkeleton({ count = 10 }) {
   return (
     <div className={styles.grid}>
       {Array.from({ length: count }).map((_, i) => (

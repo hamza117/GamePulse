@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { calculateEstimatedRevenue } from '@/lib/historyService';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
-import { getModeFilter, filterItemsByMode } from '@/lib/categoryHelper';
+import { getModeFilter, filterItemsByMode, getGameCategoryIds } from '@/lib/categoryHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +40,8 @@ export async function GET(request) {
     const skip = (page - 1) * limit;
 
     // 1. Build Base Prisma Where Clause
-    const where = { deletedAt: null, ...getModeFilter(mode) };
+    const catIds = await getGameCategoryIds(prisma);
+    const where = { deletedAt: null, ...getModeFilter(mode, catIds) };
     const now = new Date();
 
     // Released Date Filters

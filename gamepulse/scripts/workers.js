@@ -397,3 +397,48 @@ processJobs(); // Concurrency 2
 
 // 3. Start the Retry Engine (Runs every 5 mins)
 setInterval(retryFailedJobs, 5 * 60 * 1000);
+
+// ==========================================
+// 4. AUTOMATIC PERIODIC SYNC ENGINE
+// Updates database, rankings & charts every 2 hours
+// ==========================================
+const { runScrapeCycle } = require('./scheduled_scraper');
+
+async function runPeriodicSync() {
+  console.log('\n[PERIODIC SYNC] Starting scheduled intelligence refresh cycle...');
+  try {
+    // Step 1: Scrape latest games & update database
+    const scrapeRes = await runScrapeCycle();
+    if (scrapeRes && scrapeRes.success) {
+      console.log(`[PERIODIC SYNC] Database updated: ${scrapeRes.games?.saved || 0} games processed.`);
+    }
+
+    // Step 2: Queue daily rankings generation
+    await prisma.job.create({
+      data: {
+        type: 'GENERATE_RANKINGS',
+        payload: JSON.stringify({ trigger: 'PERIODIC_SYNC' }),
+        runAt: new Date()
+      }
+    });
+
+    // Step 3: Pre-warm multi-store market charts
+    try {
+      const stores = ['google-play', 'app-store', 'amazon', 'roblox', 'steam'];
+      for (const s of stores) {
+        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `http://127.0.0.1:${process.env.PORT || 3000}`;
+        await fetch(`${baseUrl}/api/market?store=${s}&refresh=true`).catch(() => {});
+      }
+      console.log('[PERIODIC SYNC] Multi-store 100 charts refreshed and pre-warmed.');
+    } catch (e) {}
+
+    console.log('[PERIODIC SYNC] Completed successfully. Next sync scheduled in 2 hours.\n');
+  } catch (err) {
+    console.error('[PERIODIC SYNC] Error during periodic sync:', err.message);
+  }
+}
+
+// Initial sync after 15 seconds, then recurring every 2 hours
+setTimeout(runPeriodicSync, 15 * 1000);
+setInterval(runPeriodicSync, 2 * 60 * 60 * 1000);
+

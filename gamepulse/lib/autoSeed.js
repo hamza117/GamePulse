@@ -3,6 +3,8 @@ import path from 'path';
 import { normalizeCategoryPlayStoreId } from './categoryHelper.js';
 
 let isSeeding = false;
+let lastSeedCheck = 0;
+const SEED_CHECK_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
 
 const safeBigInt = (val, defaultVal = 100000n) => {
   if (val === null || val === undefined) return defaultVal;
@@ -16,6 +18,9 @@ const safeBigInt = (val, defaultVal = 100000n) => {
 
 export async function ensureDatabaseSeeded(prisma) {
   if (isSeeding) return;
+  const now = Date.now();
+  if (now - lastSeedCheck < SEED_CHECK_COOLDOWN_MS) return;
+  lastSeedCheck = now;
   try {
     const gameCount = await prisma.game.count().catch(() => 0);
     // Re-seed if DB has fewer than 100 games (covers fresh deploys and partial seeds)
@@ -232,5 +237,6 @@ export async function ensureDatabaseSeeded(prisma) {
     console.error('[AUTO-SEED] Seeding error:', error.message);
   } finally {
     isSeeding = false;
+    lastSeedCheck = Date.now();
   }
 }

@@ -20,7 +20,7 @@ export async function GET(request) {
 
     return NextResponse.json({
       success: true,
-      message: 'Background scraping started! Check railway logs.'
+      message: 'Background scraping started! Check server logs.'
     });
   } catch (e) {
     return NextResponse.json({ error: e.message });

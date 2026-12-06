@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import {
   Bell, Moon, Sun, Check, Sparkles, Menu, X, Flame,
   TrendingUp, Target, Clock, BarChart3, Trophy,
-  GitCompare, Bookmark
+  GitCompare, Bookmark, Radar, Key, Calculator, FileText, Calendar
 } from 'lucide-react';
 import styles from './Sidebar.module.css';
 
@@ -14,6 +14,8 @@ const intelligenceLinks = [
   { id: 'trending', label: 'Trending', href: '/?tab=trending', icon: Flame, color: '#d4a853' },
   { id: 'newestGames', label: 'New Games', href: '/?tab=newestGames', icon: Sparkles, color: '#10b981' },
   { id: 'recentlyUpdated', label: 'Recently Updated', href: '/?tab=recentlyUpdated', icon: Clock, color: '#d4a853' },
+  { id: 'breakout', label: 'Breakout Radar (≤1K)', href: '/breakout', icon: Radar, color: '#f59e0b' },
+  { id: 'daily', label: 'Daily Feed', href: '/daily-feed', icon: Calendar, color: '#f59e0b' },
 ];
 
 const toolLinks = [
@@ -21,7 +23,10 @@ const toolLinks = [
   { id: 'rankings', label: 'Global Rankings', href: '/rankings', icon: Trophy, color: '#a0a0a0' },
   { id: 'compare', label: 'Compare Apps', href: '/compare', icon: GitCompare, color: '#a0a0a0' },
   { id: 'asoAudit', label: 'AI ASO Audit', href: '/aso/audit', icon: Sparkles, color: '#a855f7' },
-  { id: 'watchlist', label: 'My Watchlist', href: '/watchlist', icon: Bookmark, color: '#a0a0a0' },
+  { id: 'asoSpy', label: 'ASO Keyword Spy', href: '/aso/spy', icon: Key, color: '#8b5cf6' },
+  { id: 'calculator', label: 'Revenue & LTV Studio', href: '/calculator', icon: Calculator, color: '#10b981' },
+  { id: 'reports', label: 'Executive Reports', href: '/reports', icon: FileText, color: '#38bdf8' },
+  { id: 'watchlist', label: 'My Watchlist & Alerts', href: '/watchlist', icon: Bookmark, color: '#a0a0a0' },
 ];
 
 const alertsData = [
@@ -45,6 +50,33 @@ function SidebarContent() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(savedTheme);
     document.documentElement.setAttribute('data-theme', savedTheme);
+
+    const loadAlerts = () => {
+      try {
+        const watchlist = JSON.parse(localStorage.getItem('gamepulse_watchlist') || '[]');
+        const alertsConfig = JSON.parse(localStorage.getItem('gamepulse_watchlist_alerts') || '{}');
+        if (watchlist.length > 0) {
+          const dynamicAlerts = [
+            {
+              id: 'wl-1',
+              title: 'Watchlist Live Feed',
+              message: `Monitoring ${watchlist.length} tracked apps (${alertsConfig.ratingDrop ? 'Rating' : ''} ${alertsConfig.installSurge ? '• Velocity' : ''} ${alertsConfig.versionUpdate ? '• Builds' : ''})`,
+              time: 'Just now'
+            },
+            ...alertsData
+          ];
+          setNotifications(dynamicAlerts);
+        }
+      } catch (e) {}
+    };
+
+    loadAlerts();
+    window.addEventListener('watchlist_alerts_updated', loadAlerts);
+    window.addEventListener('watchlist_updated', loadAlerts);
+    return () => {
+      window.removeEventListener('watchlist_alerts_updated', loadAlerts);
+      window.removeEventListener('watchlist_updated', loadAlerts);
+    };
   }, []);
 
   useEffect(() => {
@@ -89,17 +121,25 @@ function SidebarContent() {
           const href = link.href.startsWith('/?tab=') 
             ? `/?tab=${link.id}&mode=${currentMode}`
             : link.href;
+          const activeClass = isMobile ? styles.mobileNavLinkActive : styles.navLinkActive;
+          const activeModifier = styles[`navLinkActive_${link.id}`] || '';
           return (
             <Link 
               key={link.id} 
               href={href}
-              className={`${isMobile ? styles.mobileNavLink : styles.navLink} ${active ? styles.navLinkActive : ''}`}
+              className={`${isMobile ? styles.mobileNavLink : styles.navLink} ${active ? `${activeClass} ${activeModifier}` : ''}`}
               onClick={isMobile ? closeMobileMenu : undefined}
             >
-              <div className={styles.navIcon}>
-                <Icon size={18} color={active ? '#d4a853' : link.color} />
+              <div className={`${styles.navIcon} ${styles[`icon_${link.id}`]}`}>
+                <Icon size={18} color={active ? (link.color || '#d4a853') : link.color} />
               </div>
-              {link.label}
+              <span>{link.label}</span>
+              {active && (
+                <span 
+                  className={styles.activeLiveDot} 
+                  style={{ background: link.color || '#d4a853' }} 
+                />
+              )}
             </Link>
           );
         })}
@@ -110,17 +150,25 @@ function SidebarContent() {
         {toolLinks.map(link => {
           const Icon = link.icon;
           const active = isActive(link);
+          const activeClass = isMobile ? styles.mobileNavLinkActive : styles.navLinkActive;
+          const activeModifier = styles[`navLinkActive_${link.id}`] || '';
           return (
             <Link 
               key={link.id} 
               href={link.href}
-              className={`${isMobile ? styles.mobileNavLink : styles.navLink} ${active ? styles.navLinkActive : ''}`}
+              className={`${isMobile ? styles.mobileNavLink : styles.navLink} ${active ? `${activeClass} ${activeModifier}` : ''}`}
               onClick={isMobile ? closeMobileMenu : undefined}
             >
-              <div className={styles.navIcon}>
-                <Icon size={18} color={active ? '#d4a853' : link.color} />
+              <div className={`${styles.navIcon} ${styles[`icon_${link.id}`]}`}>
+                <Icon size={18} color={active ? (link.color || '#d4a853') : link.color} />
               </div>
-              {link.label}
+              <span>{link.label}</span>
+              {active && (
+                <span 
+                  className={styles.activeLiveDot} 
+                  style={{ background: link.color || '#d4a853' }} 
+                />
+              )}
             </Link>
           );
         })}

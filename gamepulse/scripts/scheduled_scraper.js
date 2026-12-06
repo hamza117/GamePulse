@@ -221,9 +221,9 @@ async function runScrapeCycle() {
 
     const duration = ((Date.now() - startTime) / 1000).toFixed(1);
     console.log(`\n[PLAY STORE SCRAPER] Completed successfully in ${duration}s.`);
-    console.log(`Total Games Saved: ${gamesResult.saved} | Total Apps Saved: ${appsResult.saved}\n`);
+    console.log(`Total Games Processed: ${gamesResult.saved} saved, ${gamesResult.failed} failed\n`);
 
-    return { success: true, games: gamesResult, apps: appsResult, duration };
+    return { success: true, games: gamesResult, duration };
   } catch (error) {
     console.error(`[PLAY STORE SCRAPER] Fatal Error in scrape cycle:`, error);
     return { success: false, error: error.message };
@@ -272,13 +272,17 @@ process.on('SIGINT', async () => {
   process.exit(0);
 });
 
-// Entry Point
-const runNow = process.argv.includes('--now');
-if (runNow) {
-  console.log('[CLI] Running immediate Play Store scrape cycle (--now specified)...');
-  runScrapeCycle().then(() => {
+// Entry Point (only run if executed directly from CLI)
+if (require.main === module) {
+  const runNow = process.argv.includes('--now');
+  if (runNow) {
+    console.log('[CLI] Running immediate Play Store scrape cycle (--now specified)...');
+    runScrapeCycle().then(() => {
+      startSchedulerDaemon();
+    });
+  } else {
     startSchedulerDaemon();
-  });
-} else {
-  startSchedulerDaemon();
+  }
 }
+
+module.exports = { runScrapeCycle, startSchedulerDaemon };

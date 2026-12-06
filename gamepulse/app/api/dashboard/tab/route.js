@@ -3,10 +3,18 @@ import prisma from '@/lib/prisma';
 import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
-import { getModeFilter, filterItemsByMode } from '@/lib/categoryHelper';
+import { getModeFilter, filterItemsByMode, getGameCategoryIds } from '@/lib/categoryHelper';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+function fastBigIntReviver(key, value) {
+  return typeof value === 'bigint' ? value.toString() : value;
+}
+
+function toJSONSafe(obj) {
+  return JSON.parse(JSON.stringify(obj, fastBigIntReviver));
+}
 
 export async function GET(request) {
   try {
@@ -22,9 +30,9 @@ export async function GET(request) {
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
 
-    // Cache key — bump version to V98 to clear cache
-    const cacheKey = `api:dashboard:tab_V98:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
-    const nocache = searchParams.get('nocache') === 'true';
+    const maxLimit = 100;
+    const cacheKey = `api:dashboard:tab_V102:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const nocache = searchParams.get('nocache') === 'true' || searchParams.get('refresh') === 'true';
     
     if (!nocache) {
       try {
@@ -37,8 +45,8 @@ export async function GET(request) {
       } catch (e) {}
     }
 
-    // Base Where
-    const baseWhere = { deletedAt: null, ...getModeFilter(mode) };
+    const catIds = await getGameCategoryIds(prisma);
+    const baseWhere = { deletedAt: null, ...getModeFilter(mode, catIds) };
 
     if (keywordParam) {
       const kw = keywordParam.trim().toLowerCase();
@@ -50,132 +58,96 @@ export async function GET(request) {
     }
 
     let dbOrderBy = undefined;
+    let whereExtra = {};
+
     if (tab === 'recentlyUpdated') {
       dbOrderBy = { lastUpdated: 'desc' };
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      baseWhere.lastUpdated = { gte: thirtyDaysAgo };
+      whereExtra.lastUpdated = { gte: thirtyDaysAgo };
     } else if (tab === 'newestGames') {
       dbOrderBy = { releasedAt: 'desc' };
-      const ninetyDaysAgo = new Date();
-      ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-      baseWhere.releasedAt = { gte: ninetyDaysAgo };
+      const now = new Date();
+      // Strictly genuine new games released within the last 180 days, not in future
+      whereExtra.releasedAt = {
+        not: null,
+        lte: now,
+        gte: new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000)
+      };
     } else {
       dbOrderBy = { installs: 'desc' };
     }
 
-    // FETCH ITEMS DIRECTLY FOR DASHBOARD TABS
-    let items = await prisma.game.findMany({
-      where: baseWhere,
+    const where = { ...baseWhere, ...whereExtra };
+
+    const queryTake = Math.round(maxLimit * 1.5);
+    const items = await prisma.game.findMany({
+      where,
       include: {
         trendScores: { orderBy: { date: 'desc' }, take: 1 },
         developer: { select: { name: true } },
         category: { select: { name: true, playStoreId: true } }
       },
       orderBy: dbOrderBy,
-      take: 400
+      take: queryTake
     });
 
-    // SORT ITEMS ACCORDING TO ACTIVE TAB
-    if (tab === 'trending') {
-      items.sort((a, b) => {
+    const sortFn = (a, b) => {
+      if (tab === 'trending') {
         const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5);
         const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
         return scoreB - scoreA;
-      });
-    } else if (tab === 'fastestGrowing') {
-      items.sort((a, b) => {
-        const growthA = a.trendScores[0]?.growthPercentage ?? 0;
-        const growthB = b.trendScores[0]?.growthPercentage ?? 0;
-        return growthB - growthA;
-      });
-    } else if (tab === 'newestGames') {
-      items.sort((a, b) => {
+      } else if (tab === 'fastestGrowing') {
+        return (b.trendScores[0]?.growthPercentage ?? 0) - (a.trendScores[0]?.growthPercentage ?? 0);
+      } else if (tab === 'newestGames') {
         const timeA = a.releasedAt ? new Date(a.releasedAt).getTime() : 0;
         const timeB = b.releasedAt ? new Date(b.releasedAt).getTime() : 0;
-        if (timeA === 0 && timeB === 0) {
-          return new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0);
-        }
         return timeB - timeA;
-      });
-    } else if (tab === 'recentlyUpdated') {
-      items.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
-    } else {
-      items.sort((a, b) => (Number(b.installs) || 0) - (Number(a.installs) || 0));
-    }
+      } else if (tab === 'recentlyUpdated') {
+        return new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0);
+      }
+      return (Number(b.installs) || 0) - (Number(a.installs) || 0);
+    };
 
-    // Filter strictly by mode (games vs apps) and return top 200
-    items = filterItemsByMode(items, mode).slice(0, 200);
+    items.sort(sortFn);
 
-    // Fallback: If still < 20, fetch using installs desc
-    if (items.length < 20) {
-      const fallbackWhere = getModeFilter(mode);
+    let filtered = filterItemsByMode(items, mode).slice(0, maxLimit);
+
+    if (filtered.length < 10) {
+      const fallbackWhere = { deletedAt: null, ...getModeFilter(mode, catIds), ...whereExtra };
       const fallbackItems = await prisma.game.findMany({
-        where: { deletedAt: null, ...fallbackWhere },
+        where: fallbackWhere,
         include: {
           trendScores: { orderBy: { date: 'desc' }, take: 1 },
           developer: { select: { name: true } },
           category: { select: { name: true, playStoreId: true } }
         },
         orderBy: dbOrderBy || { installs: 'desc' },
-        take: 200
+        take: queryTake
       });
-
-      if (tab === 'trending') {
-        fallbackItems.sort((a, b) => {
-          const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5);
-          const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
-          return scoreB - scoreA;
-        });
-      } else if (tab === 'fastestGrowing') {
-        fallbackItems.sort((a, b) => {
-          const growthA = a.trendScores[0]?.growthPercentage ?? 0;
-          const growthB = b.trendScores[0]?.growthPercentage ?? 0;
-          return growthB - growthA;
-        });
-      } else if (tab === 'newestGames') {
-        fallbackItems.sort((a, b) => {
-          const timeA = a.releasedAt ? new Date(a.releasedAt).getTime() : 0;
-          const timeB = b.releasedAt ? new Date(b.releasedAt).getTime() : 0;
-          if (timeA === 0 && timeB === 0) {
-            return new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0);
-          }
-          return timeB - timeA;
-        });
-      } else if (tab === 'recentlyUpdated') {
-        fallbackItems.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
-      } else {
-        fallbackItems.sort((a, b) => (Number(b.installs) || 0) - (Number(a.installs) || 0));
-      }
-      items = filterItemsByMode(fallbackItems, mode).slice(0, 200);
+      fallbackItems.sort(sortFn);
+      filtered = filterItemsByMode(fallbackItems, mode).slice(0, maxLimit);
     }
 
-    // High-Speed Batch Optimized Daily Radar Dates timeline (removed)
-
-    // Always fetch sidebars safely so we don't break the layout
     let topDevelopers = [];
-    try {
-      topDevelopers = await prisma.developer.findMany({
-        include: { _count: { select: { games: true } } },
-        orderBy: { games: { _count: 'desc' } },
-        take: 6
-      });
-    } catch (e) {
-      console.warn('topDevelopers query fallback:', e.message);
-    }
-
     let topPublishers = [];
     try {
-      topPublishers = await prisma.publisher.findMany({
-        include: { _count: { select: { games: true } } },
-        orderBy: { games: { _count: 'desc' } },
-        take: 6
-      });
+      [topDevelopers, topPublishers] = await Promise.all([
+        prisma.developer.findMany({
+          include: { _count: { select: { games: true } } },
+          orderBy: { games: { _count: 'desc' } },
+          take: 6
+        }).catch(() => []),
+        prisma.publisher.findMany({
+          include: { _count: { select: { games: true } } },
+          orderBy: { games: { _count: 'desc' } },
+          take: 6
+        }).catch(() => [])
+      ]);
     } catch (e) {
-      console.warn('topPublishers query fallback:', e.message);
+      console.warn('Sidebar queries failed:', e.message);
     }
 
-    // Compute Metrics & Intelligence Scores
     function computeMetrics(g) {
       if (!g) return g;
       const installs = Number(g.installs || 10000);
@@ -206,7 +178,6 @@ export async function GET(request) {
       };
 
       const isSoftLaunch = installs <= 50000 && score >= 4.0;
-      const softLaunchCountry = isSoftLaunch ? (g.countryCode || 'CA') : null;
 
       return {
         ...g,
@@ -219,29 +190,21 @@ export async function GET(request) {
           iapRevenueDaily: formatCurrency(dailyIapRevenue),
           estDAU: estDAU.toLocaleString()
         },
-        isSoftLaunch,
-        softLaunchCountry
+        isSoftLaunch
       };
     }
 
-    items = (items || []).map(computeMetrics);
+    filtered = filtered.map(computeMetrics);
 
-
-
-    const transformBigInt = (obj) => {
-      return JSON.parse(JSON.stringify(obj, (key, value) =>
-        typeof value === 'bigint' ? value.toString() : value
-      ));
-    };
-
-    const finalData = transformBigInt({
-      items: items || [],
-      topDevelopers: topDevelopers || [],
-      topPublishers: topPublishers || []
+    const finalData = toJSONSafe({
+      items: filtered,
+      topDevelopers,
+      topPublishers,
+      updatedAt: new Date().toISOString()
     });
     
     try {
-      await cache.set(cacheKey, finalData, 3600); // 1 hour cache
+      await cache.set(cacheKey, finalData, 3600);
     } catch (e) {}
 
     return NextResponse.json(finalData, {

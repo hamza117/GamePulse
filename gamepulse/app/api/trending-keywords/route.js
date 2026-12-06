@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getModeFilter } from '@/lib/categoryHelper';
+import { getModeFilter, getGameCategoryIds } from '@/lib/categoryHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +31,8 @@ export async function GET(request) {
     const rawMode = searchParams.get('mode');
     const mode = rawMode === 'apps' ? 'apps' : 'games';
 
-    const categoryFilter = getModeFilter(mode);
+    const catIds = await getGameCategoryIds(prisma);
+    const categoryFilter = getModeFilter(mode, catIds);
     const stopWords = mode === 'apps' ? APP_STOP_WORDS : GAME_STOP_WORDS;
 
     // Fetch top items by installs, filtered by mode

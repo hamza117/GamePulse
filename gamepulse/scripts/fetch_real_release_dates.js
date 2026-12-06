@@ -8,7 +8,9 @@ const gplay = require('google-play-scraper').default || require('google-play-scr
 const { PrismaClient } = require('@prisma/client');
 const { PrismaBetterSqlite3 } = require('@prisma/adapter-better-sqlite3');
 
-const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL || 'file:c:/Users/Hamza/Desktop/GamePulse/gamepulse.db' });
+const path = require('path');
+const dbUrl = (process.env.DATABASE_URL || `file:${path.join(__dirname, '..', '..', 'gamepulse.db')}`).replace(/^file:/, '');
+const adapter = new PrismaBetterSqlite3({ url: dbUrl });
 const prisma = new PrismaClient({ adapter });
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -8,10 +8,10 @@
  */
 
 const CRON_SECRET = process.env.CRON_SECRET || '';
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ||
-  (process.env.RAILWAY_PUBLIC_DOMAIN
-    ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-    : 'http://localhost:3000');
+const BASE_URL =
+  process.env.NEXT_PUBLIC_BASE_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  `http://127.0.0.1:${process.env.PORT || 3000}`;
 
 let schedulerStarted = false;
 

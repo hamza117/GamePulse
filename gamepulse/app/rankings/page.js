@@ -2,13 +2,26 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Globe2, TrendingUp, TrendingDown, Minus, Trophy, Download } from 'lucide-react';
+import { Globe2, TrendingUp, TrendingDown, Minus, Trophy, Download, RotateCw, Clock } from 'lucide-react';
 import { exportToCSV } from '@/lib/export';
 import styles from './Rankings.module.css';
+
+function formatTimeAgo(isoString) {
+  if (!isoString) return 'just now';
+  const diffMs = Date.now() - new Date(isoString).getTime();
+  const diffSec = Math.floor(diffMs / 1000);
+  if (diffSec < 60) return 'just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.floor(diffHr / 24)}d ago`;
+}
 
 export default function Rankings() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
   const [country, setCountry] = useState('us');
@@ -38,10 +51,16 @@ export default function Rankings() {
     { id: 'GROSSING', label: 'Top Grossing' }
   ];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    fetch(`/api/rankings?country=${country}&collection=${collection}`, { signal: controller.signal })
+  const loadRankings = (forceRefresh = false) => {
+    if (forceRefresh) {
+      setIsRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setError(null);
+
+    const refreshParam = forceRefresh ? '&refresh=true' : '';
+    fetch(`/api/rankings?country=${encodeURIComponent(country)}&collection=${encodeURIComponent(collection)}${refreshParam}`)
       .then(async res => {
         const contentType = res.headers.get('content-type') || '';
         if (!res.ok || !contentType.includes('application/json')) {
@@ -50,21 +69,37 @@ export default function Rankings() {
         return res.json();
       })
       .then(d => {
-        if (d.error) setError(d.error);
-        else {
+        if (d.error) {
+          setError(d.error);
+        } else {
           setData(d);
           setError(null);
         }
-        setLoading(false);
       })
-      .catch(err => {
-        if (err.name === 'AbortError') return;
+      .catch(() => {
         setError('Failed to load rankings.');
+      })
+      .finally(() => {
         setLoading(false);
+        setIsRefreshing(false);
       });
+  };
 
-    return () => controller.abort();
+  useEffect(() => {
+    loadRankings(false);
   }, [country, collection]);
+
+  // Periodic auto-refresh every 15 minutes
+  useEffect(() => {
+    const timer = setInterval(() => {
+      loadRankings(false);
+    }, 15 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [country, collection]);
+
+  const handleRefresh = () => {
+    loadRankings(true);
+  };
 
   return (
     <div className={styles.container}>
@@ -72,6 +107,7 @@ export default function Rankings() {
       {/* Hero Header */}
       <header className={styles.hero}>
         <div className={styles.heroGlow}></div>
+        <div className={styles.radarRingSweep} />
         <div className={styles.heroContent}>
           <h1 className={styles.heroTitle}>
             <Globe2 size={48} color="var(--accent-fuchsia)" /> Global Leaderboards
@@ -125,15 +161,35 @@ export default function Rankings() {
             <p className={styles.errorSub}>Try selecting a different territory or chart type.</p>
           </div>
         ) : (
-            <div className={styles.boardContainer}>
-              <div className={styles.boardHeader}>
-                <div>
-                  <h2 className={styles.boardTitle}>
-                    <Trophy className="text-yellow-400" size={24} color="var(--accent-yellow)" />
-                    {countries.find(c => c.id === country)?.label} - {collections.find(c => c.id === collection)?.label}
-                  </h2>
-                  <p className={styles.boardDate}>Updated: {new Date(data.date).toLocaleDateString()}</p>
-                </div>
+          <div className={styles.boardContainer}>
+            <div className={styles.boardHeader}>
+              <div>
+                <h2 className={styles.boardTitle}>
+                  <Trophy className="text-yellow-400" size={24} color="var(--accent-yellow)" />
+                  Top {data?.rankings?.length || 100} Games — {countries.find(c => c.id === country)?.label}
+                </h2>
+                <p className={styles.boardDate}>
+                  {collections.find(c => c.id === collection)?.label} · Updated: {new Date(data.date).toLocaleDateString()}
+                </p>
+              </div>
+
+              <div className={styles.headerActions}>
+                {data?.updatedAt && (
+                  <div className={styles.timeBadge} title={`Last updated: ${new Date(data.updatedAt).toLocaleString()}`}>
+                    <Clock size={12} />
+                    <span>Updated {formatTimeAgo(data.updatedAt)}</span>
+                  </div>
+                )}
+
+                <button
+                  onClick={handleRefresh}
+                  disabled={isRefreshing || loading}
+                  className={`${styles.refreshBtn} ${isRefreshing ? styles.refreshBtnActive : ''}`}
+                  title="Force refresh live leaderboards from store"
+                >
+                  <RotateCw size={13} className={isRefreshing ? styles.spinning : ''} />
+                  <span>{isRefreshing ? 'Updating...' : 'Refresh'}</span>
+                </button>
 
                 <button 
                   onClick={() => {
@@ -153,58 +209,55 @@ export default function Rankings() {
                   <Download size={14} /> Export CSV
                 </button>
               </div>
+            </div>
 
             <div className={styles.boardList}>
-              {data.rankings.map((row) => (
-                <Link href={`/app/${row.game.appId}`} key={row.game.id} className={styles.row}>
-                  
-                  {/* Rank Number */}
-                  <div className={`${styles.rankNumber} ${row.currentRank <= 3 ? styles.rankTop3 : ''}`}>
-                    {row.currentRank}
+              {(data.rankings || []).map((row) => (
+                <Link href={`/app/${row.game.appId}`} key={`${row.game.id}-${row.currentRank}`} className={styles.row}>
+                  <div className={styles.rankCol}>
+                    <span className={`${styles.rank} ${row.currentRank <= 3 ? styles.topRank : ''}`}>
+                      {row.currentRank}
+                    </span>
+                    <div className={styles.movementCol}>
+                      {row.status === 'UP' && (
+                        <span className={`${styles.movement} ${styles.up}`}>
+                          <TrendingUp size={12} /> {row.movement}
+                        </span>
+                      )}
+                      {row.status === 'DOWN' && (
+                        <span className={`${styles.movement} ${styles.down}`}>
+                          <TrendingDown size={12} /> {Math.abs(row.movement)}
+                        </span>
+                      )}
+                      {row.status === 'SAME' && (
+                        <span className={`${styles.movement} ${styles.same}`}>
+                          <Minus size={12} />
+                        </span>
+                      )}
+                      {row.status === 'NEW' && (
+                        <span className={`${styles.movement} ${styles.newBadge}`}>
+                          NEW
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Movement Indicator */}
-                  <div className={styles.movement}>
-                    {row.status === 'UP' && (
-                      <div className={styles.moveUp}>
-                        <TrendingUp size={14} strokeWidth={3} />
-                        <span>{row.movement}</span>
-                      </div>
-                    )}
-                    {row.status === 'DOWN' && (
-                      <div className={styles.moveDown}>
-                        <TrendingDown size={14} strokeWidth={3} />
-                        <span>{Math.abs(row.movement)}</span>
-                      </div>
-                    )}
-                    {row.status === 'SAME' && (
-                      <div className={styles.moveSame}>
-                        <Minus size={20} />
-                      </div>
-                    )}
-                    {row.status === 'NEW' && (
-                      <div className={styles.moveNew}>New</div>
-                    )}
+                  <div className={styles.appIconWrapper}>
+                    <img src={row.game.icon} alt={row.game.title} className={styles.appIcon} loading="lazy" />
                   </div>
 
-                  {/* App Info */}
-                  <img src={row.game.icon} alt="" className={styles.appIcon} />
-                  
                   <div className={styles.appInfo}>
                     <h3 className={styles.appTitle}>{row.game.title}</h3>
-                    <p className={styles.appDev}>{row.game.developer}</p>
+                    <p className={styles.appDev}>{row.game.developer || 'Unknown Developer'}</p>
                   </div>
 
-                  {/* KPIs */}
-                  <div className={styles.kpis}>
-                    <div className={styles.kpiGroup}>
-                      <p className={styles.kpiLabel}>Rating</p>
-                      <p className={styles.kpiValueRating}>★ {row.game.score?.toFixed(1) || 'N/A'}</p>
-                    </div>
-                    <div className={styles.kpiGroup}>
-                      <p className={styles.kpiLabel}>Trend</p>
-                      <p className={styles.kpiValueTrend}>{row.game.trendScore?.toFixed(0)} TS</p>
-                    </div>
+                  <div className={styles.appMeta}>
+                    {row.game.score ? (
+                      <div className={styles.scoreBadge}>★ {Number(row.game.score).toFixed(1)}</div>
+                    ) : null}
+                    {row.game.trendScore > 0 && (
+                      <div className={styles.trendScoreBadge}>Score: {row.game.trendScore}</div>
+                    )}
                   </div>
                 </Link>
               ))}
@@ -212,7 +265,6 @@ export default function Rankings() {
           </div>
         )}
       </main>
-
     </div>
   );
 }

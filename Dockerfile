@@ -15,6 +15,9 @@ COPY gamepulse/package.json gamepulse/package-lock.json ./
 RUN npm ci
 
 COPY gamepulse/ ./
+COPY gamepulse.db ./gamepulse.db
+
+ENV DATABASE_URL="file:./gamepulse.db"
 
 RUN npx prisma generate
 

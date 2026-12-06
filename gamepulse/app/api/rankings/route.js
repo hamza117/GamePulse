@@ -39,7 +39,8 @@ export async function GET(request) {
       select: { date: true }
     });
 
-    if (!latestRank) {
+    const isRefresh = searchParams.get('refresh') === 'true';
+    if (!latestRank || isRefresh) {
       // Fallback 1: Live Google Play scraper
       const gplay = require('google-play-scraper').default || require('google-play-scraper');
       let liveRankings = [];
@@ -76,6 +77,7 @@ export async function GET(request) {
           country: dbCountry,
           collection,
           date: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
           rankings: payload
         });
       }
@@ -85,7 +87,7 @@ export async function GET(request) {
         where: { deletedAt: null },
         include: { developer: { select: { name: true } }, trendScores: { take: 1, orderBy: { date: 'desc' } } },
         orderBy: collection === 'TOP_PAID' ? { price: 'desc' } : { installs: 'desc' },
-        take: 50
+        take: 100
       });
 
       const fallbackPayload = dbGames.map((g, index) => ({
@@ -115,6 +117,7 @@ export async function GET(request) {
         country: dbCountry,
         collection,
         date: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         rankings: transformBigIntFallback(fallbackPayload)
       });
     }
@@ -206,6 +209,7 @@ export async function GET(request) {
       country: dbCountry,
       collection,
       date: targetDate,
+      updatedAt: new Date().toISOString(),
       rankings: transformBigInt(payload)
     });
     

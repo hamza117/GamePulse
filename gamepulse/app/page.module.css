@@ -271,23 +271,611 @@
   margin-bottom: 8px;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.timeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 600;
+  user-select: none;
+}
+
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.refreshBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.refreshBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.refreshBtnActive {
+  background: rgba(212, 168, 83, 0.15) !important;
+  border-color: rgba(212, 168, 83, 0.35) !important;
+  color: var(--accent-gold) !important;
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .tabHeadingGroup {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
+/* =========================================================
+   STREAMLINED TOP BAR TABS NAVIGATION
+   ========================================================= */
+.topTabBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(18, 24, 27, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+  padding: 5px 8px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  flex-wrap: wrap;
+}
+
+.topTabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #94a3b8;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.topTabBtn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px);
+}
+
+.topTabBtnActive {
+  color: #ffffff !important;
+  background: #090d10 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.topTabBtnActive_trending {
+  border-color: rgba(245, 158, 11, 0.5) !important;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.25), inset 0 0 12px rgba(245, 158, 11, 0.08) !important;
+}
+
+.topTabBtnActive_newestGames {
+  border-color: rgba(16, 185, 129, 0.5) !important;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25), inset 0 0 12px rgba(16, 185, 129, 0.08) !important;
+}
+
+.topTabBtnActive_recentlyUpdated {
+  border-color: rgba(56, 189, 248, 0.5) !important;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25), inset 0 0 12px rgba(56, 189, 248, 0.08) !important;
+}
+
+.topTabBtnBreakout {
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  background: rgba(245, 158, 11, 0.08);
+  color: #fbbf24;
+}
+
+.topTabBtnBreakout:hover {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.topTabBadge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  letter-spacing: 0.04em;
+}
+
+.topTabPulseDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  animation: livePulseDot 1.8s infinite;
+}
+
+.topTabIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+}
+
+/* Micro-animations in Top Tab Bar */
+.topTabBtnActive .icon_trending,
+.topTabBtn:hover .icon_trending {
+  animation: flameFlicker 1.8s ease-in-out infinite;
+}
+
+.topTabBtnActive .icon_newestGames,
+.topTabBtn:hover .icon_newestGames {
+  animation: sparkleTwinkle 2.4s ease-in-out infinite;
+}
+
+.topTabBtnActive .icon_recentlyUpdated,
+.topTabBtn:hover .icon_recentlyUpdated {
+  animation: clockTick 3s ease-in-out infinite;
+}
+
+.topTabBtnBreakout .icon_breakout,
+.topTabBtnBreakout:hover .icon_breakout {
+  animation: radarSpin 4s linear infinite;
+}
+
+/* Enhanced Tab Icon Badge in Header */
 .tabIconBadge {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
   background: rgba(212, 168, 83, 0.12);
-  border: 1px solid rgba(212, 168, 83, 0.3);
+  border: 1px solid rgba(212, 168, 83, 0.35);
   color: var(--accent-gold);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+}
+
+.tabIconBadge::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 18px;
+  border: 1px solid currentColor;
+  opacity: 0.3;
+  animation: badgePulseRing 2.5s infinite ease-out;
+  pointer-events: none;
+}
+
+.tabIconBadge_trending {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.45) !important;
+  color: #f59e0b !important;
+}
+
+.tabIconBadge_trending svg {
+  animation: flameFlicker 1.8s ease-in-out infinite;
+}
+
+.tabIconBadge_newestGames {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  color: #10b981 !important;
+}
+
+.tabIconBadge_newestGames svg {
+  animation: sparkleTwinkle 2.4s ease-in-out infinite;
+}
+
+.tabIconBadge_recentlyUpdated {
+  background: rgba(56, 189, 248, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  color: #38bdf8 !important;
+}
+
+.tabIconBadge_recentlyUpdated svg {
+  animation: clockTick 3s ease-in-out infinite;
+}
+
+@keyframes badgePulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0.6;
+  }
+}
+
+@keyframes flameFlicker {
+  0% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.7));
+  }
+  25% {
+    transform: scale(1.14, 0.92) rotate(-4deg);
+    filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.85));
+  }
+  50% {
+    transform: scale(0.95, 1.1) rotate(3deg);
+    filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.95));
+  }
+  75% {
+    transform: scale(1.1, 0.96) rotate(-2deg);
+    filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.8));
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.7));
+  }
+}
+
+@keyframes sparkleTwinkle {
+  0% {
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 2px rgba(16, 185, 129, 0.5));
+  }
+  30% {
+    transform: rotate(18deg) scale(1.2);
+    filter: drop-shadow(0 0 9px rgba(52, 211, 153, 0.95));
+  }
+  60% {
+    transform: rotate(-12deg) scale(0.95);
+    filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.6));
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 2px rgba(16, 185, 129, 0.5));
+  }
+}
+
+@keyframes clockTick {
+  0% {
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 2px rgba(56, 189, 248, 0.4));
+  }
+  25% {
+    transform: rotate(14deg) scale(1.1);
+    filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.85));
+  }
+  50% {
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 3px rgba(56, 189, 248, 0.5));
+  }
+  75% {
+    transform: rotate(-12deg) scale(1.08);
+    filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.8));
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 2px rgba(56, 189, 248, 0.4));
+  }
+}
+
+@keyframes radarSpin {
+  0% {
+    transform: rotate(0deg);
+    filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.6));
+  }
+  50% {
+    transform: rotate(180deg) scale(1.14);
+    filter: drop-shadow(0 0 9px rgba(251, 191, 36, 0.95));
+  }
+  100% {
+    transform: rotate(360deg);
+    filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.6));
+  }
+}
+
+@keyframes livePulseDot {
+  0% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(212, 168, 83, 0.7);
+  }
+  70% {
+    transform: scale(1.25);
+    box-shadow: 0 0 0 6px rgba(212, 168, 83, 0);
+  }
+  100% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(212, 168, 83, 0);
+  }
+}
+
+/* =========================================================
+   DYNAMIC RADAR HUD HERO SECTIONS (Matching Breakout Radar)
+   ========================================================= */
+
+.hero {
+  position: relative;
+  text-align: center;
+  padding: 38px 20px 32px;
+  margin-bottom: 28px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 20%, rgba(245, 158, 11, 0.1) 0%, rgba(16, 185, 129, 0.03) 50%, rgba(13, 17, 23, 0.65) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.hero_trending {
+  background: radial-gradient(circle at 50% 20%, rgba(245, 158, 11, 0.14) 0%, rgba(239, 68, 68, 0.04) 50%, rgba(13, 17, 23, 0.7)) !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+.hero_newestGames {
+  background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.14) 0%, rgba(52, 211, 153, 0.04) 50%, rgba(13, 17, 23, 0.7)) !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+.hero_recentlyUpdated {
+  background: radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.14) 0%, rgba(2, 132, 199, 0.04) 50%, rgba(13, 17, 23, 0.7)) !important;
+  border-color: rgba(56, 189, 248, 0.3) !important;
+}
+
+/* Moving Radar Sweep for Trending */
+.flameRingSweep {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 158, 11, 0.18);
+  box-shadow: 0 0 0 60px rgba(245, 158, 11, 0.03), 0 0 0 140px rgba(245, 158, 11, 0.015);
+  pointer-events: none;
+  animation: radarRotate 12s linear infinite;
+}
+
+.flameRingSweep::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 50%;
+  background: conic-gradient(from 0deg, rgba(245, 158, 11, 0.3), rgba(239, 68, 68, 0.15) 35deg, transparent 75deg);
+  border-top-left-radius: 100%;
+}
+
+/* Moving Radar Sweep for New Games */
+.sparkleRingSweep {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  border: 1px solid rgba(16, 185, 129, 0.18);
+  box-shadow: 0 0 0 60px rgba(16, 185, 129, 0.03), 0 0 0 140px rgba(16, 185, 129, 0.015);
+  pointer-events: none;
+  animation: radarRotate 12s linear infinite;
+}
+
+.sparkleRingSweep::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 50%;
+  background: conic-gradient(from 0deg, rgba(16, 185, 129, 0.3), rgba(52, 211, 153, 0.15) 35deg, transparent 75deg);
+  border-top-left-radius: 100%;
+}
+
+/* Moving Radar Sweep for Recently Updated */
+.chronoRingSweep {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  box-shadow: 0 0 0 60px rgba(56, 189, 248, 0.03), 0 0 0 140px rgba(56, 189, 248, 0.015);
+  pointer-events: none;
+  animation: radarRotate 12s linear infinite;
+}
+
+.chronoRingSweep::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 50%;
+  background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.3), rgba(2, 132, 199, 0.15) 35deg, transparent 75deg);
+  border-top-left-radius: 100%;
+}
+
+@keyframes radarRotate {
+  from { transform: translateX(-50%) rotate(0deg); }
+  to { transform: translateX(-50%) rotate(360deg); }
+}
+
+.heroBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.heroBadge_trending {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+}
+
+.heroBadge_newestGames {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+
+.heroBadge_recentlyUpdated {
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+}
+
+.pulseDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: heroPulse 2s infinite;
+}
+
+.pulseDot_trending {
+  background: #fbbf24;
+  box-shadow: 0 0 10px #fbbf24;
+}
+
+.pulseDot_newestGames {
+  background: #34d399;
+  box-shadow: 0 0 10px #34d399;
+}
+
+.pulseDot_recentlyUpdated {
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+}
+
+@keyframes heroPulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 currentColor; }
+  70% { transform: scale(1.15); box-shadow: 0 0 0 8px transparent; }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 currentColor; }
+}
+
+.heroTitle {
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: -0.03em;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.heroSubtitle {
+  font-size: 1.05rem;
+  color: #94a3b8;
+  max-width: 680px;
+  margin: 0 auto 26px;
+  line-height: 1.6;
+}
+
+/* Stat Strip */
+.statStrip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.statCard {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px 20px;
+  min-width: 170px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+
+.statVal {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.statLabel {
+  font-size: 0.75rem;
+  color: #64748b;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-top: 4px;
+}
+
+.guaranteePill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 20px auto 0;
+  padding: 8px 18px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 100px;
+  width: fit-content;
+  font-size: 0.8rem;
+  color: #34d399;
+  font-weight: 700;
+  flex-wrap: wrap;
 }
 
 .tabCategoryLabel {
@@ -494,8 +1082,20 @@
 /* Card Grid */
 .cardGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1100px) {
+  .cardGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .cardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 480px) {
@@ -515,7 +1115,7 @@
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 20px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -627,13 +1227,14 @@
 }
 
 .gameIcon {
-  width: 72px;
-  height: 72px;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.1);
   object-fit: cover;
   background: #111;
+  flex-shrink: 0;
 }
 
 .gameInfo {

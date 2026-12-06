@@ -75,6 +75,8 @@ model Game {
   @@index([score(sort: Desc)])
   @@index([deletedAt, releasedAt(sort: Desc)])
   @@index([deletedAt, lastUpdated(sort: Desc)])
+  @@index([deletedAt, categoryId, installs(sort: Desc)])
+  @@index([deletedAt, categoryId, lastUpdated(sort: Desc)])
 }
 
 model Developer {

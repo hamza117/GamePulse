@@ -31,6 +31,36 @@
   pointer-events: none;
 }
 
+.radarRingSweep {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  border: 1px solid rgba(234, 179, 8, 0.2);
+  box-shadow: 0 0 0 60px rgba(234, 179, 8, 0.03), 0 0 0 140px rgba(217, 70, 239, 0.015);
+  pointer-events: none;
+  animation: radarRotate 12s linear infinite;
+}
+
+.radarRingSweep::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 50%;
+  background: conic-gradient(from 0deg, rgba(234, 179, 8, 0.28), rgba(217, 70, 239, 0.15) 35deg, transparent 75deg);
+  border-top-left-radius: 100%;
+}
+
+@keyframes radarRotate {
+  from { transform: translateX(-50%) rotate(0deg); }
+  to { transform: translateX(-50%) rotate(360deg); }
+}
+
 .heroContent {
   position: relative;
   z-index: 10;
@@ -199,6 +229,69 @@
   font-size: 0.875rem;
   font-family: monospace;
   color: var(--text-tertiary);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.timeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 600;
+  user-select: none;
+}
+
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.refreshBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.refreshBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.refreshBtnActive {
+  background: rgba(217, 70, 239, 0.15) !important;
+  border-color: rgba(217, 70, 239, 0.35) !important;
+  color: #e879f9 !important;
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .boardList {

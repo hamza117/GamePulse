@@ -113,12 +113,34 @@ export function normalizeCategoryPlayStoreId(genreId, genreName, isAppHint = fal
   return isAppHint ? 'TOOLS' : 'GAME_CASUAL';
 }
 
+let _gameCategoryIds = null;
+let _gameCategoryIdsPromise = null;
+
+export async function getGameCategoryIds(prisma) {
+  if (_gameCategoryIds) return _gameCategoryIds;
+  if (_gameCategoryIdsPromise) return _gameCategoryIdsPromise;
+  _gameCategoryIdsPromise = prisma.category.findMany({
+    where: { playStoreId: { startsWith: 'GAME' } },
+    select: { id: true }
+  }).then(cats => {
+    _gameCategoryIds = cats.map(c => c.id);
+    return _gameCategoryIds;
+  });
+  return _gameCategoryIdsPromise;
+}
+
 /**
- * Prisma Filter clause for Games vs Apps mode
+ * Prisma Filter clause for Games vs Apps mode using direct categoryId
  */
-export function getModeFilter(mode) {
-  // Hardcoded to only return games
-  return { category: { playStoreId: { startsWith: 'GAME' } } };
+export function getModeFilter(mode, categoryIds) {
+  if (!categoryIds || categoryIds.length === 0) {
+    // Fallback to relation filter when no categoryIds provided
+    return { category: { playStoreId: { startsWith: 'GAME' } } };
+  }
+  if (mode === 'apps') {
+    return { categoryId: { notIn: categoryIds } };
+  }
+  return { categoryId: { in: categoryIds } };
 }
 
 /**
