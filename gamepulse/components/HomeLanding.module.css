@@ -20,83 +20,150 @@
   overflow: hidden;
   padding: 88px 20px 72px;
   text-align: center;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
   background-size: 24px 24px;
   border-radius: 24px;
   margin-top: 20px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+/* Rotating Radar Sweep Ring */
+.radarRing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 680px;
+  height: 680px;
+  margin-top: -340px;
+  margin-left: -340px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(139, 92, 246, 0.22) 0deg,
+    rgba(245, 158, 11, 0.12) 45deg,
+    transparent 110deg,
+    transparent 360deg
+  );
+  animation: radarSpin 10s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes radarSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .heroGlow {
   position: absolute;
-  top: -140px;
+  top: -100px;
   left: 50%;
   transform: translateX(-50%);
-  width: 680px;
-  height: 360px;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.25), rgba(245, 158, 11, 0.12) 45%, transparent 72%);
-  filter: blur(40px);
+  width: 720px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.35), rgba(245, 158, 11, 0.18) 45%, transparent 72%);
+  filter: blur(45px);
   pointer-events: none;
-  animation: glowPulse 6s ease-in-out infinite;
+  animation: glowPulse 4.5s ease-in-out infinite;
+  z-index: 0;
 }
 
 @keyframes glowPulse {
-  0%, 100% { opacity: 0.75; transform: translateX(-50%) scale(1); }
-  50% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  0%, 100% { opacity: 0.65; transform: translateX(-50%) scale(0.96); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.1); }
 }
 
+/* Vivid Floating App Icons */
 .floatingIcon {
   position: absolute;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
   object-fit: cover;
-  opacity: 0.28;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  opacity: 0.85;
+  border: 2px solid rgba(168, 85, 247, 0.45);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 18px rgba(139, 92, 246, 0.3);
   pointer-events: none;
-  animation: floatSlow 7s ease-in-out infinite;
+  animation: floatSlow 5.5s ease-in-out infinite;
+  z-index: 1;
 }
 
-.float1 { top: 46px; left: 7%; animation-delay: 0s; }
-.float2 { top: 150px; left: 13%; animation-delay: 1.5s; }
-.float3 { top: 52px; right: 8%; animation-delay: 0.8s; }
-.float4 { top: 165px; right: 14%; animation-delay: 2.2s; }
+.float1 { top: 38px; left: 6%; animation-delay: 0s; }
+.float2 { top: 185px; left: 10%; animation-delay: 1.2s; }
+.float3 { top: 42px; right: 6%; animation-delay: 0.6s; }
+.float4 { top: 190px; right: 10%; animation-delay: 1.8s; }
 
 @keyframes floatSlow {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-14px) rotate(3deg); }
+  0%, 100% { transform: translateY(0px) rotate(-2deg) scale(1); }
+  50% { transform: translateY(-18px) rotate(4deg) scale(1.05); }
+}
+
+/* Shimmering Gradient Brand Text */
+.shimmerText {
+  background: linear-gradient(90deg, #f97316, #fbbf24, #a855f7, #38bdf8, #f97316);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmerFlow 5s linear infinite;
+}
+
+@keyframes shimmerFlow {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+/* Staggered Entrance Fade-Up */
+.fadeUp {
+  animation: fadeUpAnim 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.delay1 { animation-delay: 0.08s; }
+.delay2 { animation-delay: 0.16s; }
+.delay3 { animation-delay: 0.24s; }
+
+@keyframes fadeUpAnim {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .liveDot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 999px;
   background: #10b981;
   display: inline-block;
-  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-  animation: pulseRing 2s infinite;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.85);
+  animation: pulseRing 1.8s infinite;
 }
 
 @keyframes pulseRing {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
-  70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); }
+  70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
   100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
 .tickerWrap {
   overflow: hidden;
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-  background: rgba(28, 37, 46, 0.55);
-  padding: 10px 0;
-  margin: 18px 0 10px;
+  border-top: 1px solid rgba(139, 92, 246, 0.25);
+  border-bottom: 1px solid rgba(139, 92, 246, 0.25);
+  background: rgba(28, 37, 46, 0.8);
+  padding: 12px 0;
+  margin: 22px 0 12px;
+  border-radius: 12px;
 }
 
 .tickerTrack {
   display: flex;
-  gap: 28px;
+  gap: 32px;
   width: max-content;
-  animation: tickerScroll 36s linear infinite;
+  animation: tickerScroll 28s linear infinite;
 }
 
 .tickerTrack:hover {
@@ -113,9 +180,9 @@
 }
 
 .hoverCard:hover {
-  transform: translateY(-4px);
-  border-color: rgba(139, 92, 246, 0.45) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+  transform: translateY(-5px) scale(1.01);
+  border-color: rgba(139, 92, 246, 0.6) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 20px rgba(139, 92, 246, 0.15);
 }
 
 .ctaPrimary {
@@ -123,8 +190,8 @@
 }
 
 .ctaPrimary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(139, 92, 246, 0.45);
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 12px 28px rgba(139, 92, 246, 0.5);
 }
 
 @media (max-width: 768px) {

@@ -183,6 +183,7 @@ export default function HomeLanding() {
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px' }}>
         {/* 1. ANIMATED HERO */}
         <section className={styles.hero}>
+          <div className={styles.radarRing} />
           <div className={styles.heroGlow} />
 
           {/* Floating Game Icons from Live Data */}
@@ -214,6 +215,7 @@ export default function HomeLanding() {
           </div>
 
           <h1
+            className={`${styles.fadeUp} ${styles.delay1}`}
             style={{
               position: 'relative',
               zIndex: 2,
@@ -228,13 +230,7 @@ export default function HomeLanding() {
             Discover powerful
             <br />
             App Intelligence &amp; ASO Tools with{' '}
-            <span
-              style={{
-                background: 'linear-gradient(90deg, #f97316, #fbbf24, #a855f7)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
-            >
+            <span className={styles.shimmerText}>
               GamePulse
             </span>
           </h1>
