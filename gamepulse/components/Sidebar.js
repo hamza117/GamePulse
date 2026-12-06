@@ -4,13 +4,14 @@ import React, { useState, useEffect, Suspense, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
-  Bell, Moon, Sun, Check, Sparkles, Menu, X, Flame,
+  Bell, Moon, Sun, Check, Sparkles, Menu, X, Flame, Home,
   TrendingUp, Target, Clock, BarChart3, Trophy,
   GitCompare, Bookmark, Radar, Key, Calculator, FileText, Calendar
 } from 'lucide-react';
 import styles from './Sidebar.module.css';
 
 const intelligenceLinks = [
+  { id: 'home', label: 'Home', href: '/', icon: Home, color: '#38bdf8' },
   { id: 'trending', label: 'Trending', href: '/?tab=trending', icon: Flame, color: '#d4a853' },
   { id: 'newestGames', label: 'New Games', href: '/?tab=newestGames', icon: Sparkles, color: '#10b981' },
   { id: 'recentlyUpdated', label: 'Recently Updated', href: '/?tab=recentlyUpdated', icon: Clock, color: '#d4a853' },
@@ -101,6 +102,9 @@ function SidebarContent() {
   };
 
   const isActive = (link) => {
+    if (link.href === '/') {
+      return pathname === '/' && !searchParams.get('tab');
+    }
     if (link.href.startsWith('/?tab=')) {
       return pathname === '/' && searchParams.get('tab') === link.id;
     }

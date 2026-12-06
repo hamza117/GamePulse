@@ -9,6 +9,7 @@ import VirtualizedTable from '@/components/VirtualizedTable';
 import MetricTooltip from '@/components/MetricTooltip';
 import GameHoverCard from '@/components/GameHoverCard';
 import TrendingKeywordsStrip from '@/components/TrendingKeywordsStrip';
+import HomeLanding from '@/components/HomeLanding';
 import { filterItemsByMode } from '@/lib/categoryHelper';
 import styles from './page.module.css';
 
@@ -685,6 +686,17 @@ function DashboardContent() {
   );
 }
 
+function HomeRouter() {
+  const searchParams = useSearchParams();
+  const urlTab = searchParams?.get('tab');
+
+  if (!urlTab) {
+    return <HomeLanding />;
+  }
+
+  return <DashboardContent />;
+}
+
 export default function Home() {
   return (
     <Suspense fallback={
@@ -692,7 +704,7 @@ export default function Home() {
         <div className="spinner"></div>
       </div>
     }>
-      <DashboardContent />
+      <HomeRouter />
     </Suspense>
   );
 }
