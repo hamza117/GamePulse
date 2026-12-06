@@ -181,8 +181,9 @@ function SidebarContent() {
       {/* Desktop Sidebar */}
       <aside className={styles.sidebar}>
         <div className={styles.sidebarHeader}>
-          <Link href="/">
-            Game<span className={styles.brandHighlight}>Pulse</span>
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <img src="/logo.svg" alt="GamePulse" width={28} height={28} style={{ borderRadius: 7 }} />
+            <span>Game<span className={styles.brandHighlight}>Pulse</span></span>
           </Link>
         </div>
         
@@ -236,8 +237,9 @@ function SidebarContent() {
 
       {/* Mobile Top Bar */}
       <div className={styles.mobileTopBar}>
-        <Link href="/" className={styles.mobileBrand}>
-          Game<span className={styles.brandHighlight}>Pulse</span>
+        <Link href="/" className={styles.mobileBrand} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <img src="/logo.svg" alt="GamePulse" width={24} height={24} style={{ borderRadius: 6 }} />
+          <span>Game<span className={styles.brandHighlight}>Pulse</span></span>
         </Link>
         <button 
           className={styles.hamburger} 

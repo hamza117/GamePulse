@@ -14,9 +14,14 @@ const geistMono = Geist_Mono({
 import Sidebar from "@/components/Sidebar";
 
 export const metadata = {
-  title: "GamePulse | App Intelligence",
-  description: "Real-time Google Play insights and analytics",
+  title: "GamePulse | Mobile Game & App Store Intelligence",
+  description: "Real-time Google Play & App Store market intelligence, breakout radar, ASO keyword spy, and revenue analytics.",
   referrer: "no-referrer",
+  openGraph: {
+    title: "GamePulse | Mobile Game & App Store Intelligence",
+    description: "Real-time mobile game rankings, breakout radar, ASO keyword spy, and store analytics.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }) {
