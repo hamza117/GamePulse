@@ -454,49 +454,8 @@ function DashboardContent() {
     <div className={styles.container}>
       <main className={styles.dashboard}>
 
-        {/* Top Controls & Navigation Bar */}
-        <div className={styles.topHeaderBar}>
-          {/* Interactive Animated Top Bar Tabs */}
-          <div className={styles.topTabBar} role="tablist">
-            {topNavTabs.map(t => {
-              const Icon = t.icon;
-              const isActive = activeTab === t.id;
-              if (t.type === 'link') {
-                return (
-                  <Link
-                    key={t.id}
-                    href={t.href}
-                    className={`${styles.topTabBtn} ${styles.topTabBtnBreakout}`}
-                    title="Explore early breakout mobile games ≤ 1,000 installs"
-                  >
-                    <div className={`${styles.topTabIcon} ${styles.icon_breakout}`}>
-                      <Icon size={16} color={t.color} />
-                    </div>
-                    <span>{t.label}</span>
-                    <span className={styles.topTabBadge}>≤1K</span>
-                  </Link>
-                );
-              }
-              return (
-                <button
-                  key={t.id}
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTab(t.id)}
-                  className={`${styles.topTabBtn} ${isActive ? `${styles.topTabBtnActive} ${styles[`topTabBtnActive_${t.id}`]}` : ''}`}
-                >
-                  <div className={`${styles.topTabIcon} ${styles[`icon_${t.id}`]}`}>
-                    <Icon size={16} color={isActive ? t.color : '#94a3b8'} />
-                  </div>
-                  <span>{t.label}</span>
-                  {isActive && (
-                    <span className={styles.topTabPulseDot} style={{ background: t.color }} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
+        {/* Top Controls Bar */}
+        <div className={styles.topHeaderBar} style={{ justifyContent: 'flex-end' }}>
           <div className={styles.headerActions}>
             {data?.updatedAt && (
               <div className={styles.timeBadge} title={`Last updated: ${new Date(data.updatedAt).toLocaleString()}`}>
