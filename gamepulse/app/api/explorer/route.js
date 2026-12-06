@@ -23,14 +23,14 @@ function parseDateSafe(val) {
   return isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-function normalizeAndroidApp(a) {
+function normalizeAndroidApp(a, defaultType = null) {
   const minInstalls = Number(a.minInstalls || 0);
   const score = Number(a.score || 0);
   const ratings = Number(a.ratings || 0);
   const reviews = Number(a.reviews || 0);
   const price = Number(a.price || 0);
   const genreId = String(a.genreId || '');
-  const isGame = genreId.startsWith('GAME') || /game/i.test(String(a.genre || ''));
+  const isGame = genreId ? (genreId.startsWith('GAME') || /game/i.test(String(a.genre || ''))) : (defaultType === 'games');
 
   return {
     id: `android:${a.appId}`,
@@ -65,12 +65,12 @@ function normalizeAndroidApp(a) {
   };
 }
 
-function normalizeIosApp(a) {
+function normalizeIosApp(a, defaultType = null) {
   const reviews = Number(a.reviews || 0);
   const score = Number(a.score || 0);
   const price = Number(a.price || 0);
   const genre = String(a.primaryGenre || a.genre || '');
-  const isGame = /game/i.test(genre) || (Array.isArray(a.genres) && a.genres.some((g) => /game/i.test(g)));
+  const isGame = defaultType === 'games' || /game/i.test(genre) || (Array.isArray(a.genres) && a.genres.some((g) => /game/i.test(g)));
 
   return {
     id: `ios:${a.id || a.appId}`,
@@ -125,29 +125,29 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
           if (keyword) {
             list = await withTimeout(gplay.search({ term: keyword, num: 100, country: 'us' }), 5000);
           } else {
-            const queries = [];
+            const taggedQueries = [];
             if (appType === 'all' || appType === 'games') {
-              queries.push(
-                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500),
-                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500),
-                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500)
+              taggedQueries.push(
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500).then(r => ({ type: 'games', rows: r })),
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500).then(r => ({ type: 'games', rows: r })),
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500).then(r => ({ type: 'games', rows: r }))
               );
             }
             if (appType === 'all' || appType === 'apps') {
-              queries.push(
-                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500),
-                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500),
-                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500)
+              taggedQueries.push(
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500).then(r => ({ type: 'apps', rows: r })),
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500).then(r => ({ type: 'apps', rows: r })),
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500).then(r => ({ type: 'apps', rows: r }))
               );
             }
-            const settled = await Promise.allSettled(queries);
+            const settled = await Promise.allSettled(taggedQueries);
             const seen = new Set();
             settled.forEach((res) => {
-              if (res.status === 'fulfilled' && Array.isArray(res.value)) {
-                res.value.forEach((item) => {
+              if (res.status === 'fulfilled' && Array.isArray(res.value?.rows)) {
+                res.value.rows.forEach((item) => {
                   if (item?.appId && !seen.has(item.appId)) {
                     seen.add(item.appId);
-                    list.push(item);
+                    list.push({ ...item, _defaultType: res.value.type });
                   }
                 });
               }
@@ -156,7 +156,7 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
 
           return list.map((item) => {
             const cachedDetail = detailCache.get(item.appId);
-            return normalizeAndroidApp(cachedDetail || item);
+            return normalizeAndroidApp(cachedDetail || item, item._defaultType || null);
           });
         } catch (e) {
           return [];
@@ -173,34 +173,34 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
           if (keyword) {
             list = await withTimeout(appstore.search({ term: keyword, num: 50, country: 'us' }), 5000);
           } else {
-            const queries = [];
+            const taggedQueries = [];
             if (appType === 'all' || appType === 'games') {
-              queries.push(
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_GAMES_IOS, num: 60, country: 'us', fullDetail: true }), 5000),
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_GROSSING_GAMES_IOS, num: 40, country: 'us', fullDetail: true }), 5000)
+              taggedQueries.push(
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_GAMES_IOS, num: 60, country: 'us', fullDetail: true }), 5000).then(r => ({ type: 'games', rows: r })),
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_GROSSING_GAMES_IOS, num: 40, country: 'us', fullDetail: true }), 5000).then(r => ({ type: 'games', rows: r }))
               );
             }
             if (appType === 'all' || appType === 'apps') {
-              queries.push(
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, num: 60, country: 'us', fullDetail: true }), 5000),
-                withTimeout(appstore.list({ collection: appstore.collection.NEW_FREE_IOS, num: 40, country: 'us', fullDetail: true }), 5000)
+              taggedQueries.push(
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, num: 60, country: 'us', fullDetail: true }), 5000).then(r => ({ type: 'apps', rows: r })),
+                withTimeout(appstore.list({ collection: appstore.collection.NEW_FREE_IOS, num: 40, country: 'us', fullDetail: true }), 5000).then(r => ({ type: 'apps', rows: r }))
               );
             }
-            const settled = await Promise.allSettled(queries);
+            const settled = await Promise.allSettled(taggedQueries);
             const seen = new Set();
             settled.forEach((res) => {
-              if (res.status === 'fulfilled' && Array.isArray(res.value)) {
-                res.value.forEach((item) => {
+              if (res.status === 'fulfilled' && Array.isArray(res.value?.rows)) {
+                res.value.rows.forEach((item) => {
                   const key = String(item?.id || item?.appId);
                   if (key && !seen.has(key)) {
                     seen.add(key);
-                    list.push(item);
+                    list.push({ ...item, _defaultType: res.value.type });
                   }
                 });
               }
             });
           }
-          return list.map(normalizeIosApp);
+          return list.map((item) => normalizeIosApp(item, item._defaultType || null));
         } catch (e) {
           return [];
         }
@@ -225,7 +225,7 @@ async function enrichVisibleAndroidItems(items) {
       withTimeout(gplay.app({ appId: item.appId }), 3000)
         .then((full) => {
           if (full?.appId) detailCache.set(full.appId, full);
-          return normalizeAndroidApp(full);
+          return normalizeAndroidApp(full, item.appType);
         })
         .catch(() => item)
     )
