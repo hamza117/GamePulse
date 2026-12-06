@@ -61,15 +61,16 @@ export async function GET(request) {
     let dbOrderBy = undefined;
     let whereExtra = {};
 
-    if (tab === 'recentlyUpdated') {
-      // Live-sync fresh Play Store updates when Recently Updated tab is opened/refreshed
+    if (tab === 'recentlyUpdated' || tab === 'newestGames' || (tab === 'trending' && nocache)) {
+      // Live-sync fresh Play Store updates/releases when tab is opened/refreshed
       if (nocache) {
         try {
+          const collection = tab === 'newestGames' ? gplay.collection.TOP_FREE : gplay.collection.TOP_FREE;
           const liveList = await Promise.race([
             gplay.list({
               category: mode === 'apps' ? gplay.category.APPLICATION : gplay.category.GAME,
-              collection: gplay.collection.TOP_FREE,
-              num: 25,
+              collection,
+              num: 40,
               country: countryParam === 'global' ? 'us' : countryParam.toLowerCase(),
               fullDetail: true
             }),
@@ -80,6 +81,7 @@ export async function GET(request) {
               liveList.map(async (app) => {
                 if (!app?.appId) return;
                 const lastUpdated = app.updated ? new Date(app.updated) : new Date();
+                const releasedAt = app.released ? new Date(app.released) : null;
                 const installs = BigInt(app.minInstalls || app.maxInstalls || 10000);
                 const ratingCount = BigInt(app.ratings || 0);
                 await prisma.game.updateMany({
@@ -90,6 +92,7 @@ export async function GET(request) {
                     installs,
                     version: app.version || undefined,
                     lastUpdated,
+                    ...(releasedAt && !isNaN(releasedAt.getTime()) ? { releasedAt } : {}),
                   }
                 });
               })
@@ -99,7 +102,9 @@ export async function GET(request) {
           // Non-fatal: continue with latest DB records if Play Store times out
         }
       }
+    }
 
+    if (tab === 'recentlyUpdated') {
       dbOrderBy = { lastUpdated: 'desc' };
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -233,6 +238,7 @@ export async function GET(request) {
 
       return {
         ...g,
+        title: (g.title || '').replace(/â„¢/g, '™').replace(/â€™/g, '’'),
         viabilityScore,
         viabilityLabel,
         estimatedRevenueDaily: formatCurrency(totalDailyRev) + '/day',

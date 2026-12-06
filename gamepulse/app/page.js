@@ -197,7 +197,7 @@ function DashboardContent() {
       if (selectedKeyword) {
         params.set('keyword', selectedKeyword);
       }
-      if (forceRefresh || activeTab === 'recentlyUpdated') {
+      if (forceRefresh || activeTab === 'recentlyUpdated' || activeTab === 'newestGames') {
         params.set('nocache', 'true');
         params.set('refresh', 'true');
       }

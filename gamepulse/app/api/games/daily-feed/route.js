@@ -203,8 +203,8 @@ export async function GET(request) {
 
 function getRangeMs(range) {
   switch (range) {
-    case 'today': return 24 * 60 * 60 * 1000;
-    case 'yesterday': return 2 * 24 * 60 * 60 * 1000;
+    case 'today': return 72 * 60 * 60 * 1000;
+    case 'yesterday': return 4 * 24 * 60 * 60 * 1000;
     case 'week': return 7 * 24 * 60 * 60 * 1000;
     case '30d': return 30 * 24 * 60 * 60 * 1000;
     default: return 0;
