@@ -5,46 +5,48 @@ const appstore = require('app-store-scraper');
 
 export const dynamic = 'force-dynamic';
 
-// 5-minute in-memory cache per store+keyword so filtering/sorting/columns are instant
+// 5-minute in-memory cache per store+type+keyword
 const explorerCache = new Map();
+const detailCache = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-function withTimeout(promise, ms = 3500) {
+function withTimeout(promise, ms = 4500) {
   return Promise.race([
     promise,
     new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
   ]);
 }
 
+function parseDateSafe(val) {
+  if (!val) return null;
+  const d = new Date(val);
+  return isNaN(d.getTime()) ? null : d.toISOString();
+}
+
 function normalizeAndroidApp(a) {
-  const installs = Number(a.minInstalls || a.maxInstalls || 0);
+  const minInstalls = Number(a.minInstalls || 0);
   const score = Number(a.score || 0);
   const ratings = Number(a.ratings || 0);
   const reviews = Number(a.reviews || 0);
   const price = Number(a.price || 0);
-  const dailyInstalls = installs > 0 ? Math.max(10, Math.round(installs * 0.0018)) : 0;
-  const lMonthInstalls = dailyInstalls * 30;
-  const arppu = a.offersIAP || price > 0 ? 0.14 + (score / 5) * 0.1 : 0.03;
-  const lMonthRevenue = Math.round(lMonthInstalls * arppu);
+  const genreId = String(a.genreId || '');
+  const isGame = genreId.startsWith('GAME') || /game/i.test(String(a.genre || ''));
 
   return {
     id: `android:${a.appId}`,
     appId: a.appId,
     store: 'android',
     storeLabel: 'Google Play',
+    appType: isGame ? 'games' : 'apps',
     title: (a.title || a.appId || '').replace(/â„¢/g, '™').replace(/â€™/g, '’'),
     summary: a.summary || '',
     description: a.description || '',
     developer: a.developer || 'Unknown Developer',
-    developerId: a.developerId || '',
     icon: a.icon || '/logo.svg',
     url: a.url || `https://play.google.com/store/apps/details?id=${a.appId}`,
-    category: a.genre || 'Apps',
-    installs,
-    installsText: a.installs || (installs > 0 ? `${installs.toLocaleString()}+` : '—'),
-    dailyInstalls,
-    lMonthInstalls,
-    lMonthRevenue,
+    category: a.genre || (isGame ? 'Game' : 'App'),
+    installs: minInstalls,
+    installsText: a.installs || (minInstalls > 0 ? `${minInstalls.toLocaleString()}+` : '—'),
     score,
     ratings,
     reviews,
@@ -53,11 +55,13 @@ function normalizeAndroidApp(a) {
     priceText: price > 0 ? `$${price.toFixed(2)}` : 'Free',
     offersIAP: Boolean(a.offersIAP),
     adSupported: Boolean(a.adSupported),
-    contentRating: a.contentRating || 'Everyone',
+    contentRating: a.contentRating || '—',
     version: a.version || '—',
     status: 'Live',
-    releasedAt: a.released ? new Date(a.released).toISOString() : null,
-    updatedAt: a.updated ? new Date(a.updated).toISOString() : null,
+    releasedRaw: a.released || null,
+    releasedAt: parseDateSafe(a.released),
+    updatedAt: parseDateSafe(a.updated),
+    needsDetail: !a.released && !a.updated,
   };
 }
 
@@ -65,31 +69,25 @@ function normalizeIosApp(a) {
   const reviews = Number(a.reviews || 0);
   const score = Number(a.score || 0);
   const price = Number(a.price || 0);
-  // Estimate installs from review volume when Apple doesn't expose raw installs (or 0 for brand-new apps)
-  const installs = reviews > 0 ? reviews * 35 : 0;
-  const dailyInstalls = installs > 0 ? Math.max(5, Math.round(installs * 0.0016)) : 0;
-  const lMonthInstalls = dailyInstalls * 30;
-  const arppu = price > 0 ? price * 0.7 : 0.12 + (score / 5) * 0.1;
-  const lMonthRevenue = Math.round(lMonthInstalls * arppu);
+  const genre = String(a.primaryGenre || a.genre || '');
+  const isGame = /game/i.test(genre) || (Array.isArray(a.genres) && a.genres.some((g) => /game/i.test(g)));
 
   return {
     id: `ios:${a.id || a.appId}`,
     appId: String(a.appId || a.id),
     store: 'ios',
     storeLabel: 'App Store',
+    appType: isGame ? 'games' : 'apps',
     title: a.title || 'App',
     summary: a.description ? String(a.description).slice(0, 140) : '',
     description: a.description || '',
     developer: a.developer || 'Unknown Developer',
-    developerId: String(a.developerId || ''),
     icon: a.icon || '/logo.svg',
     url: a.url || `https://apps.apple.com/app/id${a.id}`,
-    category: a.primaryGenre || a.genre || 'Apps',
-    installs,
-    installsText: installs > 0 ? `~${installs.toLocaleString()}` : '—',
-    dailyInstalls,
-    lMonthInstalls,
-    lMonthRevenue,
+    category: genre || (isGame ? 'Games' : 'Apps'),
+    // Apple App Store does not expose install counts publicly — keep 0 / '—' (no fabricated numbers)
+    installs: 0,
+    installsText: '—',
     score,
     ratings: reviews,
     reviews,
@@ -98,16 +96,18 @@ function normalizeIosApp(a) {
     priceText: price > 0 ? `$${price.toFixed(2)}` : 'Free',
     offersIAP: Boolean(a.inAppPurchases),
     adSupported: false,
-    contentRating: a.contentRating || '4+',
+    contentRating: a.contentRating || '—',
     version: a.version || '—',
     status: 'Live',
-    releasedAt: a.released ? new Date(a.released).toISOString() : null,
-    updatedAt: a.updated ? new Date(a.updated).toISOString() : null,
+    releasedRaw: a.released || null,
+    releasedAt: parseDateSafe(a.released),
+    updatedAt: parseDateSafe(a.updated),
+    needsDetail: false,
   };
 }
 
-async function fetchLiveDataset(storeMode, keyword, forceRefresh) {
-  const cacheKey = `${storeMode}:${(keyword || '').trim().toLowerCase()}`;
+async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
+  const cacheKey = `${storeMode}:${appType}:${(keyword || '').trim().toLowerCase()}`;
   const cached = explorerCache.get(cacheKey);
   if (!forceRefresh && cached && Date.now() - cached.ts < CACHE_TTL_MS) {
     return cached.items;
@@ -115,7 +115,6 @@ async function fetchLiveDataset(storeMode, keyword, forceRefresh) {
 
   const fetchAndroid = storeMode === 'all' || storeMode === 'android';
   const fetchIos = storeMode === 'all' || storeMode === 'ios';
-
   const tasks = [];
 
   if (fetchAndroid) {
@@ -124,15 +123,26 @@ async function fetchLiveDataset(storeMode, keyword, forceRefresh) {
         try {
           let list = [];
           if (keyword) {
-            list = await withTimeout(gplay.search({ term: keyword, num: 25, country: 'us' }), 4500);
+            list = await withTimeout(gplay.search({ term: keyword, num: 100, country: 'us' }), 5000);
           } else {
-            const [freeGames, grossingGames, paidGames] = await Promise.allSettled([
-              withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_FREE, num: 25, country: 'us' }), 4000),
-              withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_FREE, num: 15, country: 'us' }), 4000),
-              withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_PAID, num: 10, country: 'us' }), 4000),
-            ]);
+            const queries = [];
+            if (appType === 'all' || appType === 'games') {
+              queries.push(
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500),
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500),
+                withTimeout(gplay.list({ category: gplay.category.GAME, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500)
+              );
+            }
+            if (appType === 'all' || appType === 'apps') {
+              queries.push(
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_FREE, num: 100, country: 'us' }), 4500),
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.GROSSING, num: 50, country: 'us' }), 4500),
+                withTimeout(gplay.list({ category: gplay.category.APPLICATION, collection: gplay.collection.TOP_PAID, num: 40, country: 'us' }), 4500)
+              );
+            }
+            const settled = await Promise.allSettled(queries);
             const seen = new Set();
-            [freeGames, grossingGames, paidGames].forEach((res) => {
+            settled.forEach((res) => {
               if (res.status === 'fulfilled' && Array.isArray(res.value)) {
                 res.value.forEach((item) => {
                   if (item?.appId && !seen.has(item.appId)) {
@@ -144,15 +154,9 @@ async function fetchLiveDataset(storeMode, keyword, forceRefresh) {
             });
           }
 
-          // Enrich top 25 Android apps with full details in parallel (dates, installs, ratings, reviews, IAP, ads)
-          const detailed = await Promise.allSettled(
-            list.slice(0, 25).map((item) =>
-              withTimeout(gplay.app({ appId: item.appId }), 3000).catch(() => item)
-            )
-          );
-          return list.slice(0, 25).map((item, idx) => {
-            const d = detailed[idx];
-            return normalizeAndroidApp(d?.status === 'fulfilled' && d.value ? d.value : item);
+          return list.map((item) => {
+            const cachedDetail = detailCache.get(item.appId);
+            return normalizeAndroidApp(cachedDetail || item);
           });
         } catch (e) {
           return [];
@@ -167,15 +171,24 @@ async function fetchLiveDataset(storeMode, keyword, forceRefresh) {
         try {
           let list = [];
           if (keyword) {
-            list = await withTimeout(appstore.search({ term: keyword, num: 25, country: 'us' }), 4500);
+            list = await withTimeout(appstore.search({ term: keyword, num: 50, country: 'us' }), 5000);
           } else {
-            const [iosFree, iosGames, iosPaid] = await Promise.allSettled([
-              withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, num: 20, country: 'us', fullDetail: true }), 4500),
-              withTimeout(appstore.list({ collection: appstore.collection.NEW_FREE_IOS, num: 15, country: 'us', fullDetail: true }), 4500),
-              withTimeout(appstore.list({ collection: appstore.collection.TOP_PAID_IOS, num: 10, country: 'us', fullDetail: true }), 4500),
-            ]);
+            const queries = [];
+            if (appType === 'all' || appType === 'games') {
+              queries.push(
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_GAMES_IOS, num: 60, country: 'us', fullDetail: true }), 5000),
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_GROSSING_GAMES_IOS, num: 40, country: 'us', fullDetail: true }), 5000)
+              );
+            }
+            if (appType === 'all' || appType === 'apps') {
+              queries.push(
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, num: 60, country: 'us', fullDetail: true }), 5000),
+                withTimeout(appstore.list({ collection: appstore.collection.NEW_FREE_IOS, num: 40, country: 'us', fullDetail: true }), 5000)
+              );
+            }
+            const settled = await Promise.allSettled(queries);
             const seen = new Set();
-            [iosFree, iosGames, iosPaid].forEach((res) => {
+            settled.forEach((res) => {
               if (res.status === 'fulfilled' && Array.isArray(res.value)) {
                 res.value.forEach((item) => {
                   const key = String(item?.id || item?.appId);
@@ -187,7 +200,7 @@ async function fetchLiveDataset(storeMode, keyword, forceRefresh) {
               }
             });
           }
-          return list.slice(0, 35).map(normalizeIosApp);
+          return list.map(normalizeIosApp);
         } catch (e) {
           return [];
         }
@@ -203,13 +216,39 @@ async function fetchLiveDataset(storeMode, keyword, forceRefresh) {
   return combined;
 }
 
+async function enrichVisibleAndroidItems(items) {
+  const targets = items.filter((i) => i.store === 'android' && i.needsDetail).slice(0, 30);
+  if (targets.length === 0) return items;
+
+  const enriched = await Promise.allSettled(
+    targets.map((item) =>
+      withTimeout(gplay.app({ appId: item.appId }), 3000)
+        .then((full) => {
+          if (full?.appId) detailCache.set(full.appId, full);
+          return normalizeAndroidApp(full);
+        })
+        .catch(() => item)
+    )
+  );
+
+  const enrichedMap = new Map();
+  enriched.forEach((res) => {
+    if (res.status === 'fulfilled' && res.value) {
+      enrichedMap.set(res.value.id, res.value);
+    }
+  });
+
+  return items.map((item) => enrichedMap.get(item.id) || item);
+}
+
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const store = searchParams.get('store') || 'all'; // all | ios | android
+    const appType = searchParams.get('type') || 'all'; // all | games | apps
     const keyword = (searchParams.get('keyword') || '').trim();
     const searchIn = searchParams.get('searchIn') || 'title';
-    const sortBy = searchParams.get('sortBy') || 'released';
+    const sortBy = searchParams.get('sortBy') || 'updated';
     const sortDir = searchParams.get('sortDir') || 'desc';
     const refresh = searchParams.get('refresh') === 'true';
 
@@ -226,15 +265,20 @@ export async function GET(request) {
     const minInstalls = parseInt(searchParams.get('minInstalls') || '', 10);
     const maxInstalls = parseInt(searchParams.get('maxInstalls') || '', 10);
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-    const limit = Math.min(100, Math.max(10, parseInt(searchParams.get('limit') || '50', 10)));
+    const limit = Math.min(100, Math.max(10, parseInt(searchParams.get('limit') || '30', 10)));
 
-    const rawItems = await fetchLiveDataset(store, keyword, refresh);
+    let rawItems = await fetchLiveDataset(store, appType, keyword, refresh);
 
-    // Collect available categories & contentRatings from the live dataset
+    // Filter by appType (games vs apps)
+    if (appType === 'games' || appType === 'apps') {
+      rawItems = rawItems.filter((i) => i.appType === appType);
+    }
+
+    // Collect available categories & contentRatings
     const categories = Array.from(new Set(rawItems.map((i) => i.category).filter(Boolean))).sort();
-    const contentRatings = Array.from(new Set(rawItems.map((i) => i.contentRating).filter(Boolean))).sort();
+    const contentRatings = Array.from(new Set(rawItems.map((i) => i.contentRating).filter((c) => c && c !== '—'))).sort();
 
-    // Filter
+    // Apply all filters
     const filtered = rawItems.filter((item) => {
       if (keyword) {
         const kw = keyword.toLowerCase();
@@ -246,7 +290,6 @@ export async function GET(request) {
           appId: item.appId,
         };
         const target = String(fieldMap[searchIn] || item.title || '').toLowerCase();
-        // If searchIn was title, also allow matches returned directly by store search
         if (searchIn !== 'title' && !target.includes(kw)) return false;
       }
       if (price === 'free' && !item.free) return false;
@@ -278,51 +321,35 @@ export async function GET(request) {
           return (a.ratings - b.ratings) * dir;
         case 'installs':
           return (a.installs - b.installs) * dir;
-        case 'dailyInstalls':
-          return (a.dailyInstalls - b.dailyInstalls) * dir;
-        case 'lMonthInstalls':
-          return (a.lMonthInstalls - b.lMonthInstalls) * dir;
-        case 'lMonthRevenue':
-          return (a.lMonthRevenue - b.lMonthRevenue) * dir;
         case 'reviews':
           return (a.reviews - b.reviews) * dir;
+        case 'score':
+          return (a.score - b.score) * dir;
         case 'publisher':
           return a.developer.localeCompare(b.developer) * dir;
         default:
-          return (new Date(a.releasedAt || 0).getTime() - new Date(b.releasedAt || 0).getTime()) * dir;
+          return (new Date(a.updatedAt || 0).getTime() - new Date(b.updatedAt || 0).getTime()) * dir;
       }
     });
 
-    // Summary totals across all matched items
+    const start = (page - 1) * limit;
+    const pagedRaw = filtered.slice(start, start + limit);
+    const pagedEnriched = await enrichVisibleAndroidItems(pagedRaw);
+
     const summary = filtered.reduce(
       (acc, item) => {
         acc.totalApps += 1;
         acc.totalInstalls += item.installs;
-        acc.totalDailyInstalls += item.dailyInstalls;
-        acc.totalLMonthInstalls += item.lMonthInstalls;
-        acc.totalLMonthRevenue += item.lMonthRevenue;
         acc.totalRatings += item.ratings;
         acc.totalReviews += item.reviews;
         if (!item.free) acc.paidCount += 1;
         return acc;
       },
-      {
-        totalApps: 0,
-        totalInstalls: 0,
-        totalDailyInstalls: 0,
-        totalLMonthInstalls: 0,
-        totalLMonthRevenue: 0,
-        totalRatings: 0,
-        totalReviews: 0,
-        paidCount: 0,
-      }
+      { totalApps: 0, totalInstalls: 0, totalRatings: 0, totalReviews: 0, paidCount: 0 }
     );
 
-    const start = (page - 1) * limit;
-    const paged = filtered.slice(start, start + limit);
-
     return NextResponse.json({
-      items: paged,
+      items: pagedEnriched,
       totalCount: filtered.length,
       page,
       limit,
