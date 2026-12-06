@@ -6,6 +6,10 @@ import { ensureDatabaseSeeded } from '@/lib/autoSeed';
 import { getModeFilter, filterItemsByMode, getGameCategoryIds } from '@/lib/categoryHelper';
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 
+// Track last live Play Store sync per tab+mode+country so tab clicks are instant (<300ms)
+const lastSyncTimestamps = new Map();
+const LIVE_SYNC_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
@@ -62,8 +66,15 @@ export async function GET(request) {
     let whereExtra = {};
 
     let liveRankMap = new Map();
-    if (tab === 'recentlyUpdated' || tab === 'newestGames' || tab === 'trending') {
-      // Live-sync fresh Play Store charts/updates/releases when tab is opened
+    const syncKey = `${tab}:${mode}:${countryParam}`;
+    const lastSync = lastSyncTimestamps.get(syncKey) || 0;
+    const shouldLiveSync =
+      (searchParams.get('refresh') === 'true') ||
+      ((tab === 'recentlyUpdated' || tab === 'trending' || tab === 'newestGames') && (Date.now() - lastSync > LIVE_SYNC_TTL_MS));
+
+    if (shouldLiveSync) {
+      lastSyncTimestamps.set(syncKey, Date.now());
+      // Fast live-sync (3s timeout guard) when cache expired or Refresh clicked
       try {
         const liveList = await Promise.race([
           gplay.list({
@@ -73,26 +84,25 @@ export async function GET(request) {
             country: countryParam === 'global' ? 'us' : countryParam.toLowerCase(),
             fullDetail: false
           }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('live sync timeout')), 4500))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('live sync timeout')), 2500))
         ]);
         if (Array.isArray(liveList) && liveList.length > 0) {
           liveList.forEach((app, idx) => {
             if (app?.appId) liveRankMap.set(app.appId, idx);
           });
 
-          // For Recently Updated / New Games, fetch fullDetail on top 15; for Trending, fast-sync top 25
-          const detailCount = tab === 'trending' ? 10 : 15;
+          const detailCount = tab === 'recentlyUpdated' ? 6 : 3;
           const detailTargets = liveList.slice(0, detailCount);
           const detailedApps = await Promise.allSettled(
             detailTargets.map((item) =>
               Promise.race([
                 gplay.app({ appId: item.appId }),
-                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000))
+                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1800))
               ]).catch(() => item)
             )
           );
 
-          const mergedList = liveList.slice(0, 35).map((item, idx) => {
+          const mergedList = liveList.slice(0, 20).map((item, idx) => {
             const d = detailedApps[idx];
             return d && d.status === 'fulfilled' && d.value ? d.value : item;
           });
@@ -337,7 +347,7 @@ export async function GET(request) {
     });
     
     try {
-      await cache.set(cacheKey, finalData, 3600);
+      await cache.set(cacheKey, finalData, 300);
     } catch (e) {}
 
     return NextResponse.json(finalData, {
