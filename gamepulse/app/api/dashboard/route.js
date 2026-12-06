@@ -7,7 +7,6 @@ import { ensureDatabaseSeeded } from '@/lib/autoSeed';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-// Consistent filter logic: games = playStoreId starts with 'GAME', apps = does not
 function getModeFilter(mode) {
   if (mode === 'apps') {
     return { category: { NOT: { playStoreId: { startsWith: 'GAME' } } } };
@@ -21,8 +20,34 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const rawMode = searchParams.get('mode');
     const mode = rawMode === 'apps' ? 'apps' : 'games';
+    const cacheKey = `api:dashboard:summary:${mode}`;
 
-    // Attach Market Viability Index, Revenue Estimates & Soft Launch Detection
+    try {
+      const cached = await cache.get(cacheKey);
+      if (cached && !cached.error) {
+        return NextResponse.json(cached);
+      }
+    } catch (e) {}
+
+    const modeFilter = getModeFilter(mode);
+    const baseWhere = { deletedAt: null, ...modeFilter };
+    const includeRelations = {
+      category: true,
+      developer: { select: { id: true, name: true } },
+      publisher: { select: { id: true, name: true } },
+    };
+
+    const [trending, fastestGrowing, newestGames, recentlyUpdated, topDevelopers, topPublishers] = await Promise.all([
+      prisma.game.findMany({ where: baseWhere, include: includeRelations, orderBy: { installs: 'desc' }, take: 20 }),
+      prisma.game.findMany({ where: baseWhere, include: includeRelations, orderBy: [{ ratingCount: 'desc' }, { score: 'desc' }], take: 20 }),
+      prisma.game.findMany({ where: { ...baseWhere, releasedAt: { not: null } }, include: includeRelations, orderBy: { releasedAt: 'desc' }, take: 20 }),
+      prisma.game.findMany({ where: { ...baseWhere, lastUpdated: { not: null } }, include: includeRelations, orderBy: { lastUpdated: 'desc' }, take: 20 }),
+      prisma.developer.findMany({ orderBy: { games: { _count: 'desc' } }, take: 10, include: { _count: { select: { games: true } } } }),
+      prisma.publisher.findMany({ orderBy: { games: { _count: 'desc' } }, take: 10, include: { _count: { select: { games: true } } } }),
+    ]);
+
+    const data = { trending, fastestGrowing, newestGames, recentlyUpdated, topDevelopers, topPublishers };
+
     function computeMetrics(g) {
       if (!g) return g;
       const installs = Number(g.installs || 10000);
@@ -69,7 +94,6 @@ export async function GET(request) {
     if (data.newestGames) data.newestGames = data.newestGames.map(computeMetrics);
     if (data.recentlyUpdated) data.recentlyUpdated = data.recentlyUpdated.map(computeMetrics);
 
-    // Format BigInts for JSON
     const transformBigInt = (obj) => {
       return JSON.parse(JSON.stringify(obj, (key, value) =>
         typeof value === 'bigint' ? value.toString() : value

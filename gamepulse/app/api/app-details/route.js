@@ -153,8 +153,7 @@ export async function GET(request) {
           version: liveApp.version || game.version || '1.0.0',
           recentChanges: liveApp.recentChanges || game.recentChanges || null,
           lastUpdated: liveApp.updated ? new Date(liveApp.updated) : (game.lastUpdated || new Date()),
-          // CRITICAL: We preserve game.releasedAt here so we don't overwrite our Daily Radar simulated dates
-          releasedAt: game.releasedAt,
+          releasedAt: liveApp.released ? new Date(liveApp.released) : game.releasedAt,
           screenshots: uniqueLiveScreenshots,
           headerImage: liveApp.headerImage || game.headerImage || null
         };
@@ -248,13 +247,15 @@ export async function GET(request) {
     const isSoftLaunch = numInstalls <= 50000 && numScore >= 4.0;
     const softLaunchCountry = isSoftLaunch ? 'CA' : null;
 
-    // Organic Keywords Extraction
+    // Organic Keywords Extraction from actual title, genre & description
+    const stopWords = new Set(['the','and','for','with','app','game','free','3d','your','you','this','that','from','are','have','play','new','best']);
     const titleWords = (game.title || '').toLowerCase().match(/\b[a-z]{3,}\b/g) || [];
-    const genreWords = (game.category?.name || 'game').toLowerCase().split(' ');
+    const descWords = (game.description || '').toLowerCase().match(/\b[a-z]{4,}\b/g) || [];
+    const genreWords = (game.category?.name || 'game').toLowerCase().split(/\s+/);
     const organicKeywords = Array.from(new Set([
-      ...titleWords.filter(w => !['the','and','for','with','app','game','free','3d'].includes(w)),
-      ...genreWords,
-      'offline play', 'brain puzzle', 'action adventure'
+      ...titleWords.filter(w => !stopWords.has(w)),
+      ...genreWords.filter(w => w.length >= 3 && !stopWords.has(w)),
+      ...descWords.filter(w => !stopWords.has(w)).slice(0, 12)
     ])).slice(0, 8);
 
     // Dynamic Player Discontent & Market Opportunity Radar Generator
