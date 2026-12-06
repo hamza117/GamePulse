@@ -187,34 +187,8 @@ function DailyFeedContent() {
 
   return (
     <div className={styles.container}>
-      {/* Top Controls & Navigation Bar */}
-      <div className={styles.topHeaderBar}>
-        <div className={styles.topTabBar} role="tablist">
-          {topNavTabs.map((t) => {
-            const Icon = t.icon;
-            const isActive = t.active;
-            return (
-              <Link
-                key={t.id}
-                href={t.href}
-                className={`${styles.topTabBtn} ${isActive ? `${styles.topTabBtnActive} ${styles.topTabBtnActive_daily}` : ''}`}
-                title={t.label}
-              >
-                <div className={`${styles.topTabIcon} ${isActive ? styles.icon_daily : ''}`}>
-                  <Icon size={16} color={isActive ? t.color : '#94a3b8'} />
-                </div>
-                <span>{t.label}</span>
-                {t.badge && (
-                  <span className={styles.topTabBadge}>{t.badge}</span>
-                )}
-                {isActive && (
-                  <span className={styles.topTabPulseDot} style={{ background: t.color }} />
-                )}
-              </Link>
-            );
-          })}
-        </div>
-
+      {/* Top Controls Bar */}
+      <div className={styles.topHeaderBar} style={{ justifyContent: 'flex-end' }}>
         <div className={styles.headerActions}>
           <div className={styles.timeBadge} title={`Last synced: ${new Date(lastUpdated).toLocaleString()}`}>
             <Clock size={12} />

@@ -39,7 +39,7 @@ export async function GET(request) {
         const cachedData = await cache.get(cacheKey);
         if (cachedData && !cachedData.error && cachedData.items && cachedData.items.length >= 20) {
           return NextResponse.json(cachedData, {
-            headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=7200' }
+            headers: { 'Cache-Control': 'no-store, max-age=0' }
           });
         }
       } catch (e) {}
@@ -222,7 +222,7 @@ export async function GET(request) {
 
     return NextResponse.json(finalData, {
       headers: {
-        'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=7200'
+        'Cache-Control': 'no-store, max-age=0'
       }
     });
   } catch (error) {
