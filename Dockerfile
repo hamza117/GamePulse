@@ -23,6 +23,8 @@ RUN npx prisma generate
 
 RUN npm run build
 
+RUN chmod -R 777 /app
+
 EXPOSE 8080
 
 ENV NODE_ENV=production
