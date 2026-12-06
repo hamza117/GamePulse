@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import BrandedLoader from '@/components/BrandedLoader';
 import { 
   FileText, 
   Printer, 
@@ -306,7 +307,7 @@ function ReportsContent() {
 
 export default function ReportsPage() {
   return (
-    <Suspense fallback={<div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8' }}><div className="spinner" /></div>}>
+    <Suspense fallback={<BrandedLoader label="Loading Executive Reports..." />}>
       <ReportsContent />
     </Suspense>
   );

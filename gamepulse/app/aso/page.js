@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import BrandedLoader from '@/components/BrandedLoader';
 import { Target, Key, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import styles from './ASO.module.css';
 
@@ -92,11 +93,7 @@ export default function ASOPage() {
       </div>
 
       {/* Loading State */}
-      {loading && (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
-          <div className="spinner"></div>
-        </div>
-      )}
+      {loading && <BrandedLoader label="Analyzing ASO Data..." />}
 
       {/* Error State */}
       {error && !loading && (

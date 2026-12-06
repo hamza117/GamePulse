@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import BrandedLoader from '@/components/BrandedLoader';
 import { Globe, Search, ArrowUp, ArrowDown, Minus, ExternalLink, Sparkles, RotateCw, Clock } from 'lucide-react';
 import styles from './Market.module.css';
 
@@ -347,7 +348,7 @@ function MarketContent() {
 
 export default function MarketOverview() {
   return (
-    <Suspense fallback={<div className={styles.container}><div className="spinner" style={{ margin: '80px auto' }}></div></div>}>
+    <Suspense fallback={<BrandedLoader label="Loading Market Overview..." />}>
       <MarketContent />
     </Suspense>
   );

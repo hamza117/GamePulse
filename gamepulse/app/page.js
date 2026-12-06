@@ -10,6 +10,7 @@ import MetricTooltip from '@/components/MetricTooltip';
 import GameHoverCard from '@/components/GameHoverCard';
 import TrendingKeywordsStrip from '@/components/TrendingKeywordsStrip';
 import HomeLanding from '@/components/HomeLanding';
+import BrandedLoader from '@/components/BrandedLoader';
 import { filterItemsByMode } from '@/lib/categoryHelper';
 import styles from './page.module.css';
 
@@ -674,11 +675,7 @@ function HomeRouter() {
 
 export default function Home() {
   return (
-    <Suspense fallback={
-      <div className={styles.centered} style={{ minHeight: '100vh' }}>
-        <div className="spinner"></div>
-      </div>
-    }>
+    <Suspense fallback={<BrandedLoader label="Loading GamePulse..." />}>
       <HomeRouter />
     </Suspense>
   );

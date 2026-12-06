@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import BrandedLoader from '@/components/BrandedLoader';
 import { 
   Bookmark, 
   AlertCircle, 
@@ -205,11 +206,7 @@ export default function WatchlistPage() {
       )}
 
       {/* Loading */}
-      {loading && (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0' }}>
-          <div className="spinner"></div>
-        </div>
-      )}
+      {loading && <BrandedLoader label="Loading Watchlist..." />}
 
       {/* Error */}
       {error && !loading && (
