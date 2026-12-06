@@ -34,9 +34,12 @@ export async function GET(request) {
     const customStart = searchParams.get('customStart') || '';
     const customEnd = searchParams.get('customEnd') || '';
     const keywordParam = searchParams.get('keyword') || '';
+    const signal = searchParams.get('signal') || 'top-charts';
+    const categoryParam = searchParams.get('category') || 'All';
+    const sortBy = searchParams.get('sortBy') || 'default';
 
     const maxLimit = 100;
-    const cacheKey = `api:dashboard:tab_V103:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}`;
+    const cacheKey = `api:dashboard:tab_V104:${tab}:${mode}:${range}:${countryParam}:${customStart}:${customEnd}:${keywordParam}:${signal}:${categoryParam}:${sortBy}`;
     const nocache = searchParams.get('nocache') === 'true' || searchParams.get('refresh') === 'true';
     
     if (!nocache) {
@@ -170,6 +173,10 @@ export async function GET(request) {
       }
     }
 
+    if (categoryParam && categoryParam !== 'All') {
+      whereExtra.category = { name: categoryParam };
+    }
+
     if (tab === 'recentlyUpdated') {
       dbOrderBy = { lastUpdated: 'desc' };
       const thirtyDaysAgo = new Date();
@@ -178,15 +185,49 @@ export async function GET(request) {
     } else if (tab === 'newestGames') {
       dbOrderBy = { releasedAt: 'desc' };
       const now = new Date();
-      // Strictly genuine new games released within the last 180 days, not in future
       whereExtra.releasedAt = {
         not: null,
         lte: now,
         gte: new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000)
       };
+    } else if (tab === 'trending' && signal !== 'top-charts') {
+      const now = new Date();
+      if (signal === 'early-winner') {
+        whereExtra.releasedAt = { not: null, lte: now, gte: new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000) };
+        whereExtra.score = { gte: 4.0 };
+        whereExtra.installs = { gte: BigInt(1000) };
+        dbOrderBy = [{ score: 'desc' }, { installs: 'desc' }];
+      } else if (signal === 'fast-mover') {
+        whereExtra.releasedAt = { not: null, lte: now, gte: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000) };
+        whereExtra.installs = { gte: BigInt(50000) };
+        whereExtra.score = { gte: 4.1 };
+        dbOrderBy = [{ ratingCount: 'desc' }, { score: 'desc' }];
+      } else if (signal === 'fresh-launch') {
+        whereExtra.releasedAt = { not: null, lte: now, gte: new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000) };
+        whereExtra.installs = { gte: BigInt(1000) };
+        dbOrderBy = { releasedAt: 'desc' };
+      } else if (signal === 'new-this-month') {
+        whereExtra.releasedAt = { not: null, lte: now, gte: new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000) };
+        dbOrderBy = { releasedAt: 'desc' };
+      } else if (signal === 'big-launch') {
+        whereExtra.releasedAt = { not: null, lte: now, gte: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000) };
+        whereExtra.installs = { gte: BigInt(500000) };
+        dbOrderBy = { installs: 'desc' };
+      } else if (signal === 'breakout') {
+        whereExtra.installs = { lte: BigInt(50000) };
+        whereExtra.score = { gte: 4.2 };
+        dbOrderBy = [{ score: 'desc' }, { ratingCount: 'desc' }];
+      } else {
+        dbOrderBy = { installs: 'desc' };
+      }
     } else {
       dbOrderBy = { installs: 'desc' };
     }
+
+    if (sortBy === 'installs') dbOrderBy = { installs: 'desc' };
+    else if (sortBy === 'score') dbOrderBy = { score: 'desc' };
+    else if (sortBy === 'releasedAt') dbOrderBy = { releasedAt: 'desc' };
+    else if (sortBy === 'lastUpdated') dbOrderBy = { lastUpdated: 'desc' };
 
     const where = { ...baseWhere, ...whereExtra };
 
@@ -202,7 +243,7 @@ export async function GET(request) {
       take: queryTake
     });
 
-    if (tab === 'trending' && liveRankMap.size > 0 && !keywordParam) {
+    if (tab === 'trending' && signal === 'top-charts' && liveRankMap.size > 0 && !keywordParam && (!categoryParam || categoryParam === 'All')) {
       const existingIds = new Set(items.map((i) => i.appId));
       const missingLiveIds = Array.from(liveRankMap.keys()).filter((id) => !existingIds.has(id));
       if (missingLiveIds.length > 0) {
@@ -219,10 +260,25 @@ export async function GET(request) {
     }
 
     const sortFn = (a, b) => {
+      if (sortBy === 'installs') return (Number(b.installs) || 0) - (Number(a.installs) || 0);
+      if (sortBy === 'score') return (Number(b.score) || 0) - (Number(a.score) || 0);
+      if (sortBy === 'releasedAt') return new Date(b.releasedAt || 0) - new Date(a.releasedAt || 0);
+      if (sortBy === 'lastUpdated') return new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0);
+
       if (tab === 'trending') {
-        const rankA = liveRankMap.has(a.appId) ? liveRankMap.get(a.appId) : 9999;
-        const rankB = liveRankMap.has(b.appId) ? liveRankMap.get(b.appId) : 9999;
-        if (rankA !== rankB) return rankA - rankB;
+        if (signal === 'top-charts') {
+          const rankA = liveRankMap.has(a.appId) ? liveRankMap.get(a.appId) : 9999;
+          const rankB = liveRankMap.has(b.appId) ? liveRankMap.get(b.appId) : 9999;
+          if (rankA !== rankB) return rankA - rankB;
+        } else if (signal === 'fresh-launch' || signal === 'new-this-month') {
+          return new Date(b.releasedAt || 0) - new Date(a.releasedAt || 0);
+        } else if (signal === 'early-winner' || signal === 'breakout') {
+          return (Number(b.score) || 0) - (Number(a.score) || 0);
+        } else if (signal === 'fast-mover') {
+          return (Number(b.ratingCount) || 0) - (Number(a.ratingCount) || 0);
+        } else if (signal === 'big-launch') {
+          return (Number(b.installs) || 0) - (Number(a.installs) || 0);
+        }
         const scoreA = a.trendScores[0]?.trendScore ?? (Math.log10(Number(a.installs) || 1) * 10 + (a.score || 0) * 5);
         const scoreB = b.trendScores[0]?.trendScore ?? (Math.log10(Number(b.installs) || 1) * 10 + (b.score || 0) * 5);
         return scoreB - scoreA;
@@ -324,6 +380,7 @@ export async function GET(request) {
       return {
         ...g,
         title: (g.title || '').replace(/â„¢/g, '™').replace(/â€™/g, '’'),
+        dailyInstalls: dailyNewInstalls,
         viabilityScore,
         viabilityLabel,
         estimatedRevenueDaily: formatCurrency(totalDailyRev) + '/day',
@@ -339,8 +396,11 @@ export async function GET(request) {
 
     filtered = filtered.map(computeMetrics);
 
+    const categoriesList = catIds.map((c) => c.name).filter(Boolean).sort();
+
     const finalData = toJSONSafe({
       items: filtered,
+      categories: categoriesList,
       topDevelopers,
       topPublishers,
       updatedAt: new Date().toISOString()

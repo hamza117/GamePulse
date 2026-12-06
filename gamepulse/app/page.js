@@ -47,6 +47,10 @@ function DashboardContent() {
   const [activeTab, setActiveTab] = useState('trending');
   const [filters, setFilters] = useState(defaultFilters);
   const [selectedKeyword, setSelectedKeyword] = useState('');
+  const [growthSignal, setGrowthSignal] = useState('top-charts');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('default');
+  const [viewMode, setViewMode] = useState('grid');
   const [isMounted, setIsMounted] = useState(false);
 
   // Sync state from URL query parameters whenever searchParams changes
@@ -179,7 +183,10 @@ function DashboardContent() {
         store: filters.store || 'playstore',
         country: filters.country || 'global',
         customStart: filters.customStart || '',
-        customEnd: filters.customEnd || ''
+        customEnd: filters.customEnd || '',
+        signal: growthSignal,
+        category: selectedCategory,
+        sortBy
       });
 
       if (selectedKeyword) {
@@ -216,7 +223,7 @@ function DashboardContent() {
 
   useEffect(() => {
     loadDashboardData(false);
-  }, [activeTab, filters, selectedKeyword]);
+  }, [activeTab, filters, selectedKeyword, growthSignal, selectedCategory, sortBy]);
 
   // Periodic auto-refresh every 15 minutes
   useEffect(() => {
@@ -625,6 +632,129 @@ function DashboardContent() {
           {/* Main Content Column */}
           <div className={styles.mainColumn}>
 
+            {/* ASOSpy-style Growth Signal, Category & View Controls */}
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: '12px 16px',
+                borderRadius: 14,
+                background: 'rgba(15, 23, 42, 0.78)',
+                border: '1px solid rgba(148, 163, 184, 0.16)',
+                marginBottom: 16,
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                {activeTab === 'trending' && (
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11, color: '#94a3b8' }}>
+                    <span>Growth signal</span>
+                    <select
+                      value={growthSignal}
+                      onChange={(e) => setGrowthSignal(e.target.value)}
+                      style={{
+                        background: '#1C252E',
+                        color: '#f8fafc',
+                        border: '1px solid rgba(139, 92, 246, 0.4)',
+                        borderRadius: 8,
+                        padding: '7px 10px',
+                        fontSize: 13,
+                        fontWeight: 600,
+                      }}
+                    >
+                      <option value="top-charts">Top Charts (Live)</option>
+                      <option value="early-winner">Early Winner (≤6m, 4.0★+)</option>
+                      <option value="fast-mover">Fast Mover (≤1y, 50K+)</option>
+                      <option value="fresh-launch">Fresh Launch (≤90d)</option>
+                      <option value="new-this-month">New This Month (≤45d)</option>
+                      <option value="big-launch">Big Launch (≤1y, 500K+)</option>
+                      <option value="breakout">Breakout (≤50K, 4.2★+)</option>
+                    </select>
+                  </label>
+                )}
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11, color: '#94a3b8' }}>
+                  <span>Category</span>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    style={{
+                      background: '#1C252E',
+                      color: '#f8fafc',
+                      border: '1px solid rgba(148, 163, 184, 0.25)',
+                      borderRadius: 8,
+                      padding: '7px 10px',
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="All">All Categories</option>
+                    {(data?.categories || []).map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11, color: '#94a3b8' }}>
+                  <span>Sort By</span>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    style={{
+                      background: '#1C252E',
+                      color: '#f8fafc',
+                      border: '1px solid rgba(148, 163, 184, 0.25)',
+                      borderRadius: 8,
+                      padding: '7px 10px',
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="default">Signal Default</option>
+                    <option value="installs">Downloads (High → Low)</option>
+                    <option value="score">Rating (High → Low)</option>
+                    <option value="releasedAt">Newest Released</option>
+                    <option value="lastUpdated">Recently Updated</option>
+                  </select>
+                </label>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  style={{
+                    padding: '7px 12px',
+                    borderRadius: 8,
+                    border: '1px solid rgba(148, 163, 184, 0.22)',
+                    background: viewMode === 'grid' ? 'rgba(139, 92, 246, 0.25)' : '#1C252E',
+                    color: viewMode === 'grid' ? '#f8fafc' : '#94a3b8',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  style={{
+                    padding: '7px 12px',
+                    borderRadius: 8,
+                    border: '1px solid rgba(148, 163, 184, 0.22)',
+                    background: viewMode === 'table' ? 'rgba(139, 92, 246, 0.25)' : '#1C252E',
+                    color: viewMode === 'table' ? '#f8fafc' : '#94a3b8',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Table
+                </button>
+              </div>
+            </div>
+
             {/* Keyword Cloud — Shown ONLY in Trending Tab */}
             {activeTab === 'trending' && (
               <TrendingKeywordsStrip
@@ -643,13 +773,54 @@ function DashboardContent() {
               <div className={styles.centered} style={{ minHeight: '300px' }}>
                 <h2 className={styles.errorTitle}>No Data Available</h2>
               </div>
+            ) : viewMode === 'table' ? (
+              <div style={{ overflowX: 'auto', borderRadius: 14, border: '1px solid rgba(148, 163, 184, 0.16)', background: 'rgba(15, 23, 42, 0.8)' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid rgba(148, 163, 184, 0.14)', color: '#94a3b8', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
+                      <th style={{ padding: '12px 14px' }}>#</th>
+                      <th style={{ padding: '12px 14px' }}>App</th>
+                      <th style={{ padding: '12px 14px' }}>Installs</th>
+                      <th style={{ padding: '12px 14px' }}>Daily Installs</th>
+                      <th style={{ padding: '12px 14px' }}>Est. Revenue</th>
+                      <th style={{ padding: '12px 14px' }}>Rating</th>
+                      <th style={{ padding: '12px 14px' }}>Released</th>
+                      <th style={{ padding: '12px 14px' }}>Updated</th>
+                      <th style={{ padding: '12px 14px' }}>Category</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(data.items || []).map((g, idx) => (
+                      <tr key={`${g.id}-${idx}`} style={{ borderBottom: '1px solid rgba(148, 163, 184, 0.08)' }}>
+                        <td style={{ padding: '10px 14px', color: '#94a3b8', fontWeight: 700 }}>{idx + 1}</td>
+                        <td style={{ padding: '10px 14px' }}>
+                          <Link href={`/app/${g.appId}`} style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: '#f8fafc' }}>
+                            <img src={g.icon || '/logo.svg'} alt="" width={34} height={34} style={{ borderRadius: 8, objectFit: 'cover' }} />
+                            <div>
+                              <div style={{ fontWeight: 600 }}>{g.title}</div>
+                              <div style={{ fontSize: 11, color: '#94a3b8' }}>by {g.developer?.name || 'Studio'}</div>
+                            </div>
+                          </Link>
+                        </td>
+                        <td style={{ padding: '10px 14px', color: '#34d399', fontWeight: 700 }}>{formatNumber(g.installs)}</td>
+                        <td style={{ padding: '10px 14px', color: '#38bdf8' }}>{formatNumber(g.dailyInstalls)}/d</td>
+                        <td style={{ padding: '10px 14px', color: '#fbbf24', fontWeight: 600 }}>{g.estimatedRevenueMonthly || '—'}</td>
+                        <td style={{ padding: '10px 14px', color: '#fbbf24' }}>★ {Number(g.score || 0).toFixed(2)}</td>
+                        <td style={{ padding: '10px 14px', color: '#94a3b8' }}>{g.releasedAt ? new Date(g.releasedAt).toLocaleDateString() : '—'}</td>
+                        <td style={{ padding: '10px 14px', color: '#94a3b8' }}>{g.lastUpdated ? new Date(g.lastUpdated).toLocaleDateString() : '—'}</td>
+                        <td style={{ padding: '10px 14px', color: '#cbd5e1' }}>{g.category?.name || g.genre || 'Game'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <div className={styles.cardGrid}>
                 {data.items?.length > 0 ? (
                   data.items.map((g, idx) => renderGameCard(g, getMetricForTab(activeTab), idx))
                 ) : (
                   <div className={styles.centered} style={{ gridColumn: '1 / -1', minHeight: '200px' }}>
-                    <p className={styles.errorSubtitle}>No items found for this time range.</p>
+                    <p className={styles.errorSubtitle}>No items found for this filter.</p>
                   </div>
                 )}
               </div>
