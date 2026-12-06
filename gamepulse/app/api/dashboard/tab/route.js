@@ -4,6 +4,7 @@ import { cache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { ensureDatabaseSeeded } from '@/lib/autoSeed';
 import { getModeFilter, filterItemsByMode, getGameCategoryIds } from '@/lib/categoryHelper';
+const gplay = require('google-play-scraper').default || require('google-play-scraper');
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -61,6 +62,44 @@ export async function GET(request) {
     let whereExtra = {};
 
     if (tab === 'recentlyUpdated') {
+      // Live-sync fresh Play Store updates when Recently Updated tab is opened/refreshed
+      if (nocache) {
+        try {
+          const liveList = await Promise.race([
+            gplay.list({
+              category: mode === 'apps' ? gplay.category.APPLICATION : gplay.category.GAME,
+              collection: gplay.collection.TOP_FREE,
+              num: 25,
+              country: countryParam === 'global' ? 'us' : countryParam.toLowerCase(),
+              fullDetail: true
+            }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('live sync timeout')), 4500))
+          ]);
+          if (Array.isArray(liveList) && liveList.length > 0) {
+            await Promise.allSettled(
+              liveList.map(async (app) => {
+                if (!app?.appId) return;
+                const lastUpdated = app.updated ? new Date(app.updated) : new Date();
+                const installs = BigInt(app.minInstalls || app.maxInstalls || 10000);
+                const ratingCount = BigInt(app.ratings || 0);
+                await prisma.game.updateMany({
+                  where: { appId: app.appId },
+                  data: {
+                    score: app.score || undefined,
+                    ratingCount,
+                    installs,
+                    version: app.version || undefined,
+                    lastUpdated,
+                  }
+                });
+              })
+            );
+          }
+        } catch (e) {
+          // Non-fatal: continue with latest DB records if Play Store times out
+        }
+      }
+
       dbOrderBy = { lastUpdated: 'desc' };
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);

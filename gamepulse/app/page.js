@@ -197,12 +197,12 @@ function DashboardContent() {
       if (selectedKeyword) {
         params.set('keyword', selectedKeyword);
       }
-      if (forceRefresh) {
+      if (forceRefresh || activeTab === 'recentlyUpdated') {
         params.set('nocache', 'true');
         params.set('refresh', 'true');
       }
 
-      fetch(`/api/dashboard/tab?${params.toString()}`)
+      fetch(`/api/dashboard/tab?${params.toString()}`, { cache: 'no-store' })
         .then(async res => {
           const contentType = res.headers.get('content-type') || '';
           if (!res.ok || !contentType.includes('application/json')) {
