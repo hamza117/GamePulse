@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Moon, Sun, Menu, X } from 'lucide-react';
+import { Home, Compass, Database, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 
 const navTree = [
@@ -14,12 +14,22 @@ const navTree = [
     icon: Home,
     color: '#a855f7',
   },
+  {
+    id: 'explore',
+    label: 'Explore',
+    icon: Compass,
+    color: '#38bdf8',
+    children: [
+      { id: 'explorer', label: 'App Market Explorer', href: '/app-market-explorer', icon: Database, color: '#38bdf8' },
+    ],
+  },
 ];
 
 function SidebarContent() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState('dark');
+  const [openGroups, setOpenGroups] = useState({ explore: true });
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('gamepulse_theme') || 'dark';
@@ -36,10 +46,57 @@ function SidebarContent() {
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
+  const toggleGroup = (id) => {
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   const renderNavLinks = (isMobile) => (
     <div className={styles.navSection} style={{ gap: 4 }}>
       {navTree.map((item) => {
         const Icon = item.icon;
+        if (item.children) {
+          const isOpen = !!openGroups[item.id];
+          const hasActiveChild = item.children.some((c) => pathname === c.href);
+          return (
+            <div key={item.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <button
+                type="button"
+                onClick={() => toggleGroup(item.id)}
+                className={`${isMobile ? styles.mobileNavLink : styles.navLink} ${hasActiveChild ? styles.navLinkActive : ''}`}
+                style={{ width: '100%', background: isOpen ? 'rgba(30, 41, 59, 0.45)' : 'transparent', border: 'none', cursor: 'pointer', justifyContent: 'space-between', textAlign: 'left' }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className={styles.navIcon}><Icon size={18} color={hasActiveChild || isOpen ? item.color : '#94a3b8'} /></div>
+                  <span>{item.label}</span>
+                </span>
+                {isOpen ? <ChevronDown size={15} color="#94a3b8" /> : <ChevronRight size={15} color="#64748b" />}
+              </button>
+              {isOpen && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginLeft: 20, paddingLeft: 12, borderLeft: '1px solid rgba(148, 163, 184, 0.2)', marginTop: 2, marginBottom: 4 }}>
+                  {item.children.map((child) => {
+                    const ChildIcon = child.icon;
+                    const active = pathname === child.href;
+                    const activeClass = isMobile ? styles.mobileNavLinkActive : styles.navLinkActive;
+                    return (
+                      <Link
+                        key={child.id}
+                        href={child.href}
+                        className={`${isMobile ? styles.mobileNavLink : styles.navLink} ${active ? activeClass : ''}`}
+                        style={{ padding: '7px 10px', fontSize: 13 }}
+                        onClick={isMobile ? closeMobileMenu : undefined}
+                      >
+                        <div className={styles.navIcon}><ChildIcon size={15} color={active ? child.color : '#94a3b8'} /></div>
+                        <span>{child.label}</span>
+                        {active && <span className={styles.activeLiveDot} style={{ background: child.color }} />}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        }
+
         const active = pathname === item.href;
         const activeClass = isMobile ? styles.mobileNavLinkActive : styles.navLinkActive;
         return (
