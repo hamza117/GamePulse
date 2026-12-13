@@ -57,6 +57,9 @@ const SCHEMA_SQL = [
   'CREATE INDEX IF NOT EXISTS "Game_dailyRatings_idx" ON "Game"("dailyRatings" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_estMonthlyRevenue_idx" ON "Game"("estMonthlyRevenue" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_estMonthlyDownloads_idx" ON "Game"("estMonthlyDownloads" DESC)',
+  'CREATE INDEX IF NOT EXISTS "Game_developerId_idx" ON "Game"("developerId")',
+  // Small key/value store for crawler state (sitemap cursor, last full estimate run, calibration)
+  'CREATE TABLE IF NOT EXISTS "CrawlState" ("key" TEXT NOT NULL PRIMARY KEY, "value" TEXT, "updatedAt" DATETIME)',
 ];
 const MAX_DESCRIPTION = 2000;
 
@@ -82,6 +85,7 @@ function chunks(arr, size) {
 function createBulkStore(client = dbClient()) {
   const categoryIds = new Map(); // playStoreId -> id
   let schemaReady = null;
+  const touched = new Set(); // apps saved by this store, for quick estimate runs
 
   function ensureSchema() {
     if (!schemaReady) {
@@ -307,6 +311,7 @@ function createBulkStore(client = dbClient()) {
         'write'
       );
       changed += results.reduce((n, rs) => n + (rs.rowsAffected || 0), 0);
+      part.forEach((r) => touched.add(r.appId));
       await writeSnapshots(part);
       await refreshMetrics(part.map((r) => r.appId));
     }
@@ -331,14 +336,53 @@ function createBulkStore(client = dbClient()) {
     return Number(rs.rows[0].n);
   }
 
-  async function updateEstimates() {
+  async function getState(key) {
     await ensureSchema();
-    const est = await refreshEstimates(client);
-    est.developerTags = await refreshDeveloperTags(client); // uses estInstalls, so after the estimates
+    const rs = await client.execute({ sql: 'SELECT value FROM "CrawlState" WHERE key = ?', args: [key] });
+    return rs.rows.length ? rs.rows[0].value : null;
+  }
+
+  async function setState(key, value) {
+    await ensureSchema();
+    await client.execute({
+      sql: 'INSERT INTO "CrawlState" (key, value, updatedAt) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updatedAt = excluded.updatedAt',
+      args: [key, String(value), sqlDate(new Date())],
+    });
+  }
+
+  // Estimates + developer tags. A full pass (every app, fresh calibration) reads the whole table, so it
+  // runs at most once every FULL_EVERY_HOURS; otherwise only the apps saved by this run are updated.
+  const FULL_EVERY_HOURS = 20;
+  // allowFull: false keeps the run quick even when a full pass is due (the 60-second cron endpoint).
+  async function updateEstimates({ full = false, allowFull = true } = {}) {
+    await ensureSchema();
+    const lastFull = Number((await getState('estimates.lastFull')) || 0);
+    const savedCal = await getState('estimates.calibration');
+    const fullDue = !savedCal || Date.now() - lastFull > FULL_EVERY_HOURS * 3600 * 1000;
+    const doFull = full || (allowFull && fullDue);
+    if (!doFull && !savedCal) return { calibration: null, changed: [0, 0, 0], developerTags: { changed: 0 }, mode: 'skipped (no calibration yet)' };
+
+    if (doFull) {
+      const est = await refreshEstimates(client);
+      est.developerTags = await refreshDeveloperTags(client); // uses estInstalls, so after the estimates
+      await setState('estimates.calibration', JSON.stringify(est.calibration));
+      await setState('estimates.lastFull', Date.now());
+      est.mode = 'full';
+      return est;
+    }
+
+    const calibration = JSON.parse(savedCal);
+    const ids = Array.from(touched);
+    const est = { calibration, changed: [0, 0, 0], developerTags: { changed: 0 }, mode: `quick (${ids.length} apps)` };
+    for (const part of chunks(ids, 400)) {
+      const r = await refreshEstimates(client, { appIds: part, calibration });
+      r.changed.forEach((n, i) => (est.changed[i] += n));
+      est.developerTags.changed += (await refreshDeveloperTags(client, { appIds: part })).changed;
+    }
     return est;
   }
 
-  return { client, upsertApps, existingAppIds, countApps, updateEstimates, close: () => client.close() };
+  return { client, upsertApps, existingAppIds, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
 }
 
 module.exports = { createBulkStore, sqlDate };

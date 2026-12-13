@@ -14,7 +14,11 @@ export default async function proxy(request) {
   if (request.nextUrl.pathname.startsWith('/api/')) {
     // /api/explorer sets its own Cache-Control (5 min CDN cache, no-store on ?refresh=true)
     const setsOwnCache = request.nextUrl.pathname.startsWith('/api/explorer');
-    if (request.method === 'GET' && !request.nextUrl.pathname.includes('search') && !setsOwnCache) {
+    // /api/cron/* must run on every call, never come from a cache
+    const isCron = request.nextUrl.pathname.startsWith('/api/cron/');
+    if (isCron) {
+      response.headers.set('Cache-Control', 'no-store');
+    } else if (request.method === 'GET' && !request.nextUrl.pathname.includes('search') && !setsOwnCache) {
       response.headers.set('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
     }
   }

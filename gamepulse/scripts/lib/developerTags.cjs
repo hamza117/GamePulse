@@ -10,8 +10,15 @@ const PUBLISHER_APPS = 10;
 const NEW_DEV_MAX_APPS = 3;
 const NEW_DEV_DAYS = 90;
 
-async function refreshDeveloperTags(client) {
-  const rs = await client.execute(`
+// With appIds, only the developers of those apps are recomputed (quick cron runs).
+async function refreshDeveloperTags(client, { appIds = null } = {}) {
+  if (appIds && appIds.length === 0) return { changed: 0 };
+  const only = appIds
+    ? ` AND developerId IN (SELECT developerId FROM "Game" WHERE appId IN (${appIds.map(() => '?').join(',')}))`
+    : '';
+  const rs = await client.execute({
+    args: appIds || [],
+    sql: `
     UPDATE "Developer" SET appCount = x.n, bestInstalls = x.best, firstReleasedAt = x.first, tags = x.tags
     FROM (
       SELECT a.*,
@@ -23,13 +30,14 @@ async function refreshDeveloperTags(client) {
           '') || ',' AS tags
       FROM (
         SELECT developerId AS id, COUNT(*) AS n, MAX(COALESCE(estInstalls, installs, 0)) AS best, MIN(releasedAt) AS first
-        FROM "Game" WHERE deletedAt IS NULL AND developerId IS NOT NULL
+        FROM "Game" WHERE deletedAt IS NULL AND developerId IS NOT NULL${only}
         GROUP BY developerId
       ) a
     ) x
     WHERE "Developer".id = x.id
       AND ("Developer".tags IS NOT x.tags OR "Developer".appCount IS NOT x.n
-           OR "Developer".bestInstalls IS NOT x.best OR "Developer".firstReleasedAt IS NOT x.first)`);
+           OR "Developer".bestInstalls IS NOT x.best OR "Developer".firstReleasedAt IS NOT x.first)`,
+  });
   return { changed: rs.rowsAffected };
 }
 

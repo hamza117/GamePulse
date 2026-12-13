@@ -68,15 +68,21 @@ async function iosRatingRatio(client) {
   return ratios.length >= 30 ? Math.round(median(ratios) * 1000) / 1000 : DEFAULT_IOS_RATING_RATIO;
 }
 
-// Recompute estimates for every app. Each UPDATE only rewrites rows whose value changed.
-async function refreshEstimates(client) {
-  const cal = await calibrate(client);
+// Recompute estimates. Each UPDATE only rewrites rows whose value changed.
+// - full run (no appIds): every app, and the calibration is measured again
+// - quick run ({ appIds, calibration }): only those apps, with a calibration from the last full run.
+//   The frequent cron crawls use this, so they don't read the whole table every few minutes.
+async function refreshEstimates(client, { appIds = null, calibration = null } = {}) {
+  if (appIds && appIds.length === 0) return { calibration, changed: [0, 0, 0] };
+  const cal = calibration || (await calibrate(client));
+  const only = appIds ? ` AND g.appId IN (${appIds.map(() => '?').join(',')})` : '';
+  const args = appIds || [];
   const ratio = `(CASE WHEN ${IS_GAME} THEN ${cal.iosGame} ELSE ${cal.iosApp} END)`; // only used for iOS rows
   // Whole days only, so the lifetime average changes once a day rather than on every run
   const months = `MAX(1.0, (julianday(date('now')) - julianday(date(g.releasedAt))) / 30.4)`;
   const update = (col, expr) => `
     UPDATE "Game" SET ${col} = x.v FROM (
-      SELECT g.id, ${expr} AS v FROM "Game" g JOIN "Category" c ON c.id = g.categoryId WHERE g.deletedAt IS NULL
+      SELECT g.id, ${expr} AS v FROM "Game" g JOIN "Category" c ON c.id = g.categoryId WHERE g.deletedAt IS NULL${only}
     ) x
     WHERE "Game".id = x.id AND "Game".${col} IS NOT x.v`;
 
@@ -107,8 +113,11 @@ async function refreshEstimates(client) {
   );
 
   // Sequential: each step reads the column the previous one wrote
-  const results = await client.batch([installs, downloads, revenue], 'write');
+  const results = await client.batch(
+    [installs, downloads, revenue].map((sql) => ({ sql, args })),
+    'write'
+  );
   return { calibration: cal, changed: results.map((r) => r.rowsAffected) };
 }
 
-module.exports = { refreshEstimates, RPD };
+module.exports = { refreshEstimates, calibrate, RPD };
