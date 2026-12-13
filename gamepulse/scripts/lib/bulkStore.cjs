@@ -13,6 +13,8 @@
 const { createClient } = require('@libsql/client');
 const { randomUUID } = require('crypto');
 
+const { refreshEstimates } = require('./estimates.cjs');
+
 const CHUNK = 100;
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -23,6 +25,9 @@ const GAME_COLUMNS = [
   ['dailyRatings', 'REAL'],
   ['ratingsGrowth7d', 'REAL'],
   ['metricsUpdatedAt', 'DATETIME'],
+  ['estInstalls', 'BIGINT'],
+  ['estMonthlyDownloads', 'INTEGER'],
+  ['estMonthlyRevenue', 'INTEGER'],
 ];
 const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS "Snapshot" (
@@ -43,6 +48,8 @@ const SCHEMA_SQL = [
   'CREATE INDEX IF NOT EXISTS "Snapshot_gameId_timestamp_idx" ON "Snapshot"("gameId", "timestamp")',
   'CREATE INDEX IF NOT EXISTS "Game_dailyInstalls_idx" ON "Game"("dailyInstalls" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_dailyRatings_idx" ON "Game"("dailyRatings" DESC)',
+  'CREATE INDEX IF NOT EXISTS "Game_estMonthlyRevenue_idx" ON "Game"("estMonthlyRevenue" DESC)',
+  'CREATE INDEX IF NOT EXISTS "Game_estMonthlyDownloads_idx" ON "Game"("estMonthlyDownloads" DESC)',
 ];
 const MAX_DESCRIPTION = 2000;
 
@@ -316,7 +323,12 @@ function createBulkStore(client = dbClient()) {
     return Number(rs.rows[0].n);
   }
 
-  return { client, upsertApps, existingAppIds, countApps, close: () => client.close() };
+  async function updateEstimates() {
+    await ensureSchema();
+    return refreshEstimates(client);
+  }
+
+  return { client, upsertApps, existingAppIds, countApps, updateEstimates, close: () => client.close() };
 }
 
 module.exports = { createBulkStore, sqlDate };

@@ -27,6 +27,7 @@ function toCard(g, catById) {
     dailyInstalls: g.dailyInstalls ?? null,
     dailyRatings: g.dailyRatings ?? null,
     ratingsGrowth7d: g.ratingsGrowth7d ?? null,
+    estMonthlyRevenue: g.estMonthlyRevenue ?? null,
     price: Number(g.price || 0),
     releasedAt: g.releasedAt ? new Date(g.releasedAt).toISOString() : null,
     url:
@@ -45,6 +46,8 @@ const EMPTY = {
   topAndroidGames: [],
   risingAndroid: [],
   risingIos: [],
+  topEarningIos: [],
+  topEarningAndroid: [],
   updatedAt: null,
 };
 
@@ -71,7 +74,7 @@ export async function getHomeData() {
         include,
       });
 
-    const [perCategory, newThisWeek, developers, latestIos, latestAndroid, topIosGames, topAndroidGames, risingAndroid, risingIos] =
+    const [perCategory, newThisWeek, developers, latestIos, latestAndroid, topIosGames, topAndroidGames, risingAndroid, risingIos, topEarningIos, topEarningAndroid] =
       await Promise.all([
         prisma.game.groupBy({ by: ['categoryId'], where: live, _count: { _all: true } }),
         prisma.game.count({ where: { ...live, releasedAt: { gte: weekAgo, lte: now } } }),
@@ -103,6 +106,19 @@ export async function getHomeData() {
           take: 12,
           include,
         }),
+        // Top earning games (step 5 estimates)
+        prisma.game.findMany({
+          where: { ...live, categoryId: { in: iosGameIds }, estMonthlyRevenue: { gt: 0 } },
+          orderBy: [{ estMonthlyRevenue: 'desc' }, { id: 'asc' }],
+          take: 12,
+          include,
+        }),
+        prisma.game.findMany({
+          where: { ...live, categoryId: { in: androidGameIds }, estMonthlyRevenue: { gt: 0 } },
+          orderBy: [{ estMonthlyRevenue: 'desc' }, { id: 'asc' }],
+          take: 12,
+          include,
+        }),
       ]);
 
     const stats = { total: 0, ios: 0, android: 0, games: 0, apps: 0, newThisWeek, developers };
@@ -124,6 +140,8 @@ export async function getHomeData() {
       topAndroidGames: topAndroidGames.map(card),
       risingAndroid: risingAndroid.map(card),
       risingIos: risingIos.map(card),
+      topEarningIos: topEarningIos.map(card),
+      topEarningAndroid: topEarningAndroid.map(card),
       updatedAt: now.toISOString(),
     };
   } catch (e) {

@@ -131,9 +131,11 @@ const TOOLS = [
   },
   {
     title: 'Revenue & iOS Install Estimates',
-    text: 'Modeled App Store installs and revenue estimates for both stores.',
+    text: 'Our own models: US App Store downloads from ratings, and monthly revenue for both stores.',
+    href: '/app-market-explorer?type=games&sortBy=revenue&sortDir=desc',
     icon: DollarSign,
     color: '#f472b6',
+    live: true,
   },
   {
     title: 'Publisher Tracking',
@@ -257,6 +259,35 @@ export default function HomePage({ data }) {
               items={data.risingIos}
               metric={(a) => `+${compact(Math.round(a.dailyRatings))} ratings/day`}
               href={explorer({ store: 'ios', sortBy: 'dailyRatings', sortDir: 'desc' })}
+            />
+          </div>
+        </section>
+      )}
+
+      {(data.topEarningIos.length > 0 || data.topEarningAndroid.length > 0) && (
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <div>
+              <h2 className={styles.sectionTitle}>Top earning games <span className={styles.estTag}>estimated</span></h2>
+              <div className={styles.sectionSub}>GamePulse revenue model: monthly downloads × revenue per download. Rough figures, best for comparing games.</div>
+            </div>
+          </div>
+          <div className={styles.twoCol}>
+            <TopGrid
+              title="App Store (US)"
+              subtitle="Est. monthly revenue"
+              store="ios"
+              items={data.topEarningIos}
+              metric={(a) => `~${compact(a.estMonthlyRevenue)}/mo`}
+              href={explorer({ store: 'ios', type: 'games', sortBy: 'revenue', sortDir: 'desc' })}
+            />
+            <TopGrid
+              title="Google Play"
+              subtitle="Est. monthly revenue"
+              store="android"
+              items={data.topEarningAndroid}
+              metric={(a) => `~${compact(a.estMonthlyRevenue)}/mo`}
+              href={explorer({ store: 'android', type: 'games', sortBy: 'revenue', sortDir: 'desc' })}
             />
           </div>
         </section>

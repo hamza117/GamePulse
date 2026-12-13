@@ -489,3 +489,15 @@ a.tool:hover {
   .tileGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tools { grid-template-columns: 1fr; }
 }
+
+.estTag {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+  color: #f9a8d4;
+  background: rgba(244, 114, 182, 0.12);
+  border: 1px solid rgba(244, 114, 182, 0.3);
+}

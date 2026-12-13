@@ -35,6 +35,11 @@ model Game {
   ratingsGrowth7d  Float?    // % rating-count growth over the last ~7 days
   metricsUpdatedAt DateTime?
 
+  // Step 5 estimates (models, not store data) - scripts/lib/estimates.cjs
+  estInstalls         BigInt?  // iOS: ratings x installs-per-rating from our Play data (US); Play: store count
+  estMonthlyDownloads Int?
+  estMonthlyRevenue   Int?     // gross USD per month
+
   // Relations
   developerId    String
   developer      Developer @relation(fields: [developerId], references: [id])
@@ -87,6 +92,8 @@ model Game {
   @@index([deletedAt, categoryId, lastUpdated(sort: Desc)])
   @@index([dailyInstalls(sort: Desc)])
   @@index([dailyRatings(sort: Desc)])
+  @@index([estMonthlyRevenue(sort: Desc)])
+  @@index([estMonthlyDownloads(sort: Desc)])
 }
 
 model Developer {

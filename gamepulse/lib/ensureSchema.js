@@ -10,10 +10,15 @@ const GAME_COLUMNS = [
   ['dailyRatings', 'REAL'],
   ['ratingsGrowth7d', 'REAL'],
   ['metricsUpdatedAt', 'DATETIME'],
+  ['estInstalls', 'BIGINT'],
+  ['estMonthlyDownloads', 'INTEGER'],
+  ['estMonthlyRevenue', 'INTEGER'],
 ];
 const INDEXES = [
   'CREATE INDEX IF NOT EXISTS "Game_dailyInstalls_idx" ON "Game"("dailyInstalls" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_dailyRatings_idx" ON "Game"("dailyRatings" DESC)',
+  'CREATE INDEX IF NOT EXISTS "Game_estMonthlyRevenue_idx" ON "Game"("estMonthlyRevenue" DESC)',
+  'CREATE INDEX IF NOT EXISTS "Game_estMonthlyDownloads_idx" ON "Game"("estMonthlyDownloads" DESC)',
 ];
 
 let ready = null;

@@ -157,6 +157,10 @@ function dbRowToExplorerItem(g) {
     dailyInstalls: g.dailyInstalls ?? null,
     dailyRatings: g.dailyRatings ?? null,
     ratingsGrowth7d: g.ratingsGrowth7d ?? null,
+    // Step 5 estimates (models, see scripts/lib/estimates.cjs); iOS installs are US downloads
+    estInstalls: g.estInstalls != null ? Number(g.estInstalls) : null,
+    estMonthlyDownloads: g.estMonthlyDownloads ?? null,
+    estMonthlyRevenue: g.estMonthlyRevenue ?? null,
     score: Number(g.score || 0),
     // DB only stores the rating count; written-review count is not stored yet
     ratings: Number(g.ratingCount || 0),
@@ -675,6 +679,8 @@ function buildOrderBy({ sortBy, sortDir }) {
     dailyInstalls: nullsLast('dailyInstalls'),
     dailyRatings: nullsLast('dailyRatings'),
     growth: nullsLast('ratingsGrowth7d'),
+    revenue: nullsLast('estMonthlyRevenue'),
+    downloads: nullsLast('estMonthlyDownloads'),
     publisher: { developer: { name: sortDir } },
   }[sortBy] || nullsLast('lastUpdated');
   return [primary, { id: 'asc' }]; // stable order so paging never repeats/skips rows
