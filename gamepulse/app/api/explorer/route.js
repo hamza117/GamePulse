@@ -172,11 +172,13 @@ function dbRowToExplorerItem(g) {
 
 async function persistToTurso(items) {
   // Persist live results so the database keeps growing from every live fetch / search
-  const candidates = items.filter((i) => i.releasedAt || i.updatedAt).slice(0, 100);
+  const candidates = items.filter((i) => i.releasedAt || i.updatedAt).slice(0, 60);
   if (candidates.length === 0) return;
 
+  // Small batches: 100 parallel upserts would tie up the DB connection other requests share
+  for (let i = 0; i < candidates.length; i += 10) {
   await Promise.allSettled(
-    candidates.map(async (item) => {
+    candidates.slice(i, i + 10).map(async (item) => {
       try {
         let dev = await prisma.developer.findFirst({ where: { name: item.developer } });
         if (!dev) dev = await prisma.developer.create({ data: { name: item.developer } });
@@ -227,6 +229,7 @@ async function persistToTurso(items) {
       } catch (e) {}
     })
   );
+  }
 }
 
 async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
@@ -557,13 +560,17 @@ async function liveResponse(request) {
 }
 
 // ---------------------------------------------------------------------------
-// Database path (step 2): all filtering, sorting, paging and totals run in SQL
+// Database path (step 2): all filtering, sorting, paging and totals run in SQL.
+// Each Turso round trip from Vercel is slow (~0.3-0.5s), so this keeps the number of
+// sequential queries to two: the page rows, then their developer names.
 // ---------------------------------------------------------------------------
 
 // Below this many rows for a store/type, the DB is not trusted yet and we use live data
 const MIN_DB_ROWS = 150;
-const facetCache = new Map(); // facet key -> { ts, categories, contentRatings }
-const FACET_TTL_MS = 10 * 60 * 1000;
+const META_TTL_MS = 10 * 60 * 1000;
+let categoryMeta = null; // { ts, byId: Map(id -> {name, playStoreId}) }
+const poolCache = new Map(); // store:type -> { ts, count }
+const facetCache = new Map(); // store:type -> { ts, categories, contentRatings }
 
 function readParams(searchParams) {
   const num = (k, parse) => {
@@ -594,23 +601,36 @@ function readParams(searchParams) {
   };
 }
 
-// Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
-function storeTypeWhere({ store, appType }) {
-  const and = [{ deletedAt: null }];
-  if (store === 'ios') and.push({ category: { playStoreId: { startsWith: 'IOS_' } } });
-  if (store === 'android') and.push({ NOT: { category: { playStoreId: { startsWith: 'IOS_' } } } });
-  if (appType === 'games') {
-    and.push({ OR: [{ category: { playStoreId: { startsWith: 'GAME' } } }, { category: { playStoreId: 'IOS_GAME' } }] });
-  }
-  if (appType === 'apps') {
-    and.push({ NOT: { category: { playStoreId: { startsWith: 'GAME' } } } });
-    and.push({ NOT: { category: { playStoreId: 'IOS_GAME' } } });
-  }
-  return and;
+// The Category table is small: load it once and decide store / game-vs-app in memory
+async function getCategoryMeta() {
+  if (categoryMeta && Date.now() - categoryMeta.ts < META_TTL_MS) return categoryMeta;
+  const rows = await prisma.category.findMany({ select: { id: true, name: true, playStoreId: true } });
+  categoryMeta = { ts: Date.now(), byId: new Map(rows.map((c) => [c.id, c])) };
+  return categoryMeta;
 }
 
-function buildWhere(p, { includeCategory = true } = {}) {
-  const and = storeTypeWhere(p);
+// Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
+function categoryIdsFor(meta, { store, appType }, categoryName = 'all') {
+  const ids = [];
+  for (const c of meta.byId.values()) {
+    const psid = String(c.playStoreId || '');
+    const isIos = psid.startsWith('IOS_');
+    const isGame = psid.startsWith('GAME') || psid === 'IOS_GAME';
+    if (store === 'ios' && !isIos) continue;
+    if (store === 'android' && isIos) continue;
+    if (appType === 'games' && !isGame) continue;
+    if (appType === 'apps' && isGame) continue;
+    if (categoryName !== 'all' && c.name !== categoryName) continue;
+    ids.push(c.id);
+  }
+  return ids;
+}
+
+function buildWhere(p, meta) {
+  const and = [{ deletedAt: null }];
+  if (p.store !== 'all' || p.appType !== 'all' || p.category !== 'all') {
+    and.push({ categoryId: { in: categoryIdsFor(meta, p, p.category) } });
+  }
   if (p.keyword) {
     const kw = { contains: p.keyword };
     if (p.searchIn === 'developer') and.push({ developer: { name: kw } });
@@ -625,7 +645,6 @@ function buildWhere(p, { includeCategory = true } = {}) {
   if (p.ads === 'yes') and.push({ adSupported: true });
   if (p.ads === 'no') and.push({ adSupported: false });
   if (p.contentRating !== 'all') and.push({ contentRating: p.contentRating });
-  if (includeCategory && p.category !== 'all') and.push({ category: { name: p.category } });
   if (p.minRating != null) and.push({ score: { gte: p.minRating } });
   if (p.maxRating != null) and.push({ score: { lte: p.maxRating } });
   // Written-review counts are not stored yet, so the Reviews filter uses the rating count
@@ -650,48 +669,70 @@ function buildOrderBy({ sortBy, sortDir }) {
   return [primary, { id: 'asc' }]; // stable order so paging never repeats/skips rows
 }
 
-async function getFacets(p) {
+function storeTypeWhere(p, meta) {
+  const and = [{ deletedAt: null }];
+  if (p.store !== 'all' || p.appType !== 'all') and.push({ categoryId: { in: categoryIdsFor(meta, p) } });
+  return { AND: and };
+}
+
+async function getPoolCount(p, meta) {
+  const key = `${p.store}:${p.appType}`;
+  const hit = poolCache.get(key);
+  if (hit && Date.now() - hit.ts < META_TTL_MS) return hit.count;
+  const count = await prisma.game.count({ where: storeTypeWhere(p, meta) });
+  poolCache.set(key, { ts: Date.now(), count });
+  return count;
+}
+
+async function getFacets(p, meta) {
   const key = `${p.store}:${p.appType}`;
   const hit = facetCache.get(key);
-  if (hit && Date.now() - hit.ts < FACET_TTL_MS) return hit;
-
-  const where = { AND: storeTypeWhere(p) };
+  if (hit && Date.now() - hit.ts < META_TTL_MS) return hit;
+  const where = storeTypeWhere(p, meta);
   const [catGroups, ratingGroups] = await Promise.all([
     prisma.game.groupBy({ by: ['categoryId'], where }),
     prisma.game.groupBy({ by: ['contentRating'], where }),
   ]);
-  const cats = await prisma.category.findMany({
-    where: { id: { in: catGroups.map((g) => g.categoryId) } },
-    select: { name: true },
-  });
   const facets = {
     ts: Date.now(),
-    categories: Array.from(new Set(cats.map((c) => c.name).filter(Boolean))).sort(),
+    categories: Array.from(new Set(catGroups.map((g) => meta.byId.get(g.categoryId)?.name).filter(Boolean))).sort(),
     contentRatings: ratingGroups.map((g) => g.contentRating).filter((c) => c && c !== '—').sort(),
   };
   facetCache.set(key, facets);
   return facets;
 }
 
-async function dbResponse(p) {
-  const where = buildWhere(p);
+async function dbResponse(p, meta, timing) {
+  const where = buildWhere(p, meta);
+  const t0 = Date.now();
   const [rows, totalCount, sums, paidCount, facets] = await Promise.all([
-    prisma.game.findMany({
-      where,
-      orderBy: buildOrderBy(p),
-      skip: (p.page - 1) * p.limit,
-      take: p.limit,
-      include: { developer: { select: { name: true } }, category: { select: { name: true, playStoreId: true } } },
-    }),
+    prisma.game
+      .findMany({
+        where,
+        orderBy: buildOrderBy(p),
+        skip: (p.page - 1) * p.limit,
+        take: p.limit,
+      })
+      .then(async (games) => {
+        timing.rows = Date.now() - t0;
+        const devIds = Array.from(new Set(games.map((g) => g.developerId)));
+        const devs = await prisma.developer.findMany({ where: { id: { in: devIds } }, select: { id: true, name: true } });
+        const devName = new Map(devs.map((d) => [d.id, d.name]));
+        return games.map((g) => ({
+          ...g,
+          developer: { name: devName.get(g.developerId) || 'Unknown Developer' },
+          category: meta.byId.get(g.categoryId) || null,
+        }));
+      }),
     prisma.game.count({ where }),
     prisma.game.aggregate({ where, _sum: { installs: true, ratingCount: true } }),
     prisma.game.count({ where: { AND: [where, { price: { gt: 0 } }] } }),
-    getFacets(p),
+    getFacets(p, meta),
   ]);
+  timing.db = Date.now() - t0;
 
-  const items = rows.map(dbRowToExplorerItem);
   return {
-    items: items.map(({ description, ...rest }) => rest),
+    items: rows.map(dbRowToExplorerItem).map(({ description, ...rest }) => rest),
     totalCount,
     page: p.page,
     limit: p.limit,
@@ -710,21 +751,38 @@ async function dbResponse(p) {
   };
 }
 
+function serverTiming(timing) {
+  return Object.entries(timing)
+    .map(([k, v]) => `${k};dur=${v}`)
+    .join(', ');
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const p = readParams(searchParams);
+  const timing = {};
+  const started = Date.now();
 
   try {
     // "Refresh Live" still pulls straight from the stores (and saves what it finds)
     if (!p.refresh) {
-      const poolSize = await prisma.game.count({ where: { AND: storeTypeWhere(p) } });
+      let t = Date.now();
+      const meta = await getCategoryMeta();
+      timing.meta = Date.now() - t;
+      t = Date.now();
+      const poolSize = await getPoolCount(p, meta);
+      timing.pool = Date.now() - t;
       if (poolSize >= MIN_DB_ROWS) {
-        const data = await dbResponse(p);
+        const data = await dbResponse(p, meta, timing);
         // A keyword with few DB matches: also search the stores live so new apps get found and saved
         const thinSearch = p.keyword && p.page === 1 && data.totalCount < p.limit;
         if (!thinSearch) {
+          timing.total = Date.now() - started;
           return NextResponse.json(data, {
-            headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' },
+            headers: {
+              'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900',
+              'Server-Timing': serverTiming(timing),
+            },
           });
         }
       }
@@ -734,6 +792,8 @@ export async function GET(request) {
   }
 
   const res = await liveResponse(request);
+  timing.total = Date.now() - started;
   res.headers.set('X-Explorer-Source', 'live');
+  res.headers.set('Server-Timing', serverTiming(timing));
   return res;
 }
