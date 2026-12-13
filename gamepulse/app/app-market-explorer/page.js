@@ -629,6 +629,11 @@ export default function AppMarketExplorerPage() {
                   {columns.released && (
                     <td style={{ padding: '10px 12px', color: '#e2e8f0', whiteSpace: 'nowrap' }} title={formatRelativeTooltip(item.releasedAt)}>
                       {formatExactDate(item.releasedAt, item.releasedRaw)}
+                      {item.status === 'Pre-order' && (
+                        <span style={{ marginLeft: 6, padding: '1px 6px', borderRadius: 5, fontSize: 10.5, fontWeight: 700, background: 'rgba(192, 132, 252, 0.16)', color: '#c084fc' }}>
+                          Pre-order
+                        </span>
+                      )}
                     </td>
                   )}
                   {columns.updated && (

@@ -2,23 +2,30 @@ name: Auto Discover Apps & Games
 
 on:
   schedule:
-    # Hourly: the repo is private, so every run uses GitHub Actions minutes (2,000 free/month).
-    # 24 runs/day x ~2 min stays inside the free tier; every 5 minutes would use it up in days.
-    - cron: '17 * * * *'
+    # Every 3 hours. The repo is private, so runs use GitHub Actions minutes (2,000 free/month):
+    # ~6 min x 8 runs/day = ~1,450 min/month. Running hourly would go over the free tier.
+    - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       all:
-        description: 'Crawl every task now (first fill / full refresh)'
+        description: 'Crawl every store chart now (first fill / full refresh)'
         type: boolean
         default: true
+      ios_files:
+        description: 'App Store new-app sitemap files to read (each has ~200 apps)'
+        default: '30'
 
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: gamepulse
+    env:
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      ROTATE_MINUTES: '180'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,12 +33,17 @@ jobs:
           node-version: '20'
           cache: 'npm'
           cache-dependency-path: gamepulse/package-lock.json
-      - run: npm ci
-      - run: npx prisma generate
-      - name: Sync real Google Play & App Store data to Turso
+      - run: npm ci --ignore-scripts
+
+      - name: Store charts (Google Play + App Store top / new lists)
         env:
-          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-          TASKS_PER_RUN: '8'
-          ROTATE_MINUTES: '60'
+          TASKS_PER_RUN: '14'
         run: node scripts/discover_explorer_data.cjs ${{ github.event_name == 'workflow_dispatch' && inputs.all && '--all' || '' }}
+
+      - name: Discover new apps (App Store new-app sitemap + Google Play app graph)
+        if: always()
+        env:
+          IOS_FILES_PER_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_files || '30' }}
+          PLAY_SEEDS_PER_RUN: '15'
+          PLAY_DETAILS_PER_RUN: '150'
+        run: node scripts/discover_new_apps.cjs

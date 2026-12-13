@@ -162,7 +162,8 @@ function dbRowToExplorerItem(g) {
     adSupported: Boolean(g.adSupported),
     contentRating: g.contentRating || '—',
     version: g.version || '—',
-    status: 'Live',
+    // Apple lists pre-orders with a future release date
+    status: g.releasedAt && new Date(g.releasedAt).getTime() > Date.now() ? 'Pre-order' : 'Live',
     releasedRaw: null,
     releasedAt: g.releasedAt ? new Date(g.releasedAt).toISOString() : null,
     updatedAt: g.lastUpdated ? new Date(g.lastUpdated).toISOString() : null,

@@ -7,19 +7,9 @@
 //   node scripts/discover_explorer_data.cjs --only=ios   -> tasks whose name contains "ios"
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const appstore = require('app-store-scraper');
-const { PrismaLibSql } = require('@prisma/adapter-libsql');
-const { PrismaClient } = require('@prisma/client');
+const { createBulkStore } = require('./lib/bulkStore.cjs');
 
-const dbUrl = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL;
-if (!dbUrl) {
-  console.error('No TURSO_DATABASE_URL / DATABASE_URL set');
-  process.exit(1);
-}
-const adapter = new PrismaLibSql({
-  url: dbUrl,
-  ...(process.env.TURSO_AUTH_TOKEN ? { authToken: process.env.TURSO_AUTH_TOKEN } : {}),
-});
-const prisma = new PrismaClient({ adapter });
+const store = createBulkStore();
 
 const PLAY_GAME_CATS = [
   'GAME_ACTION', 'GAME_ADVENTURE', 'GAME_ARCADE', 'GAME_CASUAL',
@@ -122,66 +112,6 @@ async function iosList(collectionKey, category, num) {
   });
 }
 
-// ---- Upsert ---------------------------------------------------------------
-const devCache = new Map();
-const catCache = new Map();
-
-async function developerId(name) {
-  if (devCache.has(name)) return devCache.get(name);
-  let dev = await prisma.developer.findFirst({ where: { name } });
-  if (!dev) dev = await prisma.developer.create({ data: { name } });
-  devCache.set(name, dev.id);
-  return dev.id;
-}
-
-async function categoryId(playStoreId, name) {
-  if (catCache.has(playStoreId)) return catCache.get(playStoreId);
-  const cat = await prisma.category.upsert({
-    where: { playStoreId },
-    update: { name },
-    create: { playStoreId, name },
-  });
-  catCache.set(playStoreId, cat.id);
-  return cat.id;
-}
-
-async function upsertRecord(r) {
-  const devId = await developerId(r.developer);
-  const catId = await categoryId(r.genreId, r.genreName);
-  const shared = {
-    title: r.title,
-    icon: r.icon || '',
-    score: Number(r.score || 0),
-    ratingCount: BigInt(Math.round(r.ratings || 0)),
-    installs: BigInt(Math.round(r.installs || 0)),
-    price: Number(r.price || 0),
-    isFree: !(Number(r.price) > 0),
-    offersIAP: Boolean(r.offersIAP),
-    adSupported: Boolean(r.adSupported),
-    contentRating: r.contentRating || '—',
-    version: r.version || '—',
-    developerId: devId,
-    categoryId: catId,
-  };
-  await prisma.game.upsert({
-    where: { appId: r.appId },
-    update: {
-      ...shared,
-      ...(r.description ? { description: r.description } : {}),
-      ...(r.releasedAt ? { releasedAt: r.releasedAt } : {}),
-      ...(r.updatedAt ? { lastUpdated: r.updatedAt } : {}),
-      deletedAt: null,
-    },
-    create: {
-      appId: r.appId,
-      description: r.description || '',
-      releasedAt: r.releasedAt,
-      lastUpdated: r.updatedAt,
-      ...shared,
-    },
-  });
-}
-
 // ---- Main -----------------------------------------------------------------
 async function run() {
   const runAll = process.argv.includes('--all');
@@ -197,37 +127,25 @@ async function run() {
     : Array.from({ length: Math.min(perRun, TASKS.length) }, (_, i) => TASKS[(slot * perRun + i) % TASKS.length]);
 
   let saved = 0;
-  let failed = 0;
   for (const task of tasks) {
     try {
       const records = await task.run();
-      let ok = 0;
-      for (const r of records) {
-        try {
-          await upsertRecord(r);
-          ok++;
-        } catch (e) {
-          failed++;
-          if (failed <= 5) console.error(`  upsert failed for ${r.appId}: ${e.message}`);
-        }
-      }
-      saved += ok;
-      console.log(`${task.name}: fetched ${records.length}, saved ${ok}`);
+      const r = await store.upsertApps(records);
+      saved += r.saved;
+      console.log(`${task.name}: fetched ${records.length}, saved ${r.saved}, new or changed ${r.changed}`);
     } catch (e) {
       console.error(`${task.name}: FAILED - ${e.message}`);
     }
   }
 
-  const total = await prisma.game.count({ where: { deletedAt: null } });
-  console.log(`Saved ${saved} apps this run (${failed} upsert errors). Database now holds ${total} apps.`);
+  const total = await store.countApps();
+  console.log(`Saved ${saved} apps this run. Database now holds ${total} apps.`);
   if (saved === 0) throw new Error('Nothing was saved - check store access and database credentials');
 }
 
 run()
-  .then(() => prisma.$disconnect())
   .then(() => process.exit(0))
-  .catch(async (e) => {
+  .catch((e) => {
     console.error(e.message || e);
-    await prisma.$disconnect().catch(() => {});
     process.exit(1);
   });
