@@ -55,11 +55,10 @@ jobs:
           TASKS_PER_RUN: '14'
         run: node scripts/discover_explorer_data.cjs ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.all || inputs.backfill))) && '--all' || '' }}
 
-      - name: Discover new apps (App Store new-app sitemap + Google Play app graph)
+      - name: Discover new apps (App Store new-app sitemap + Google Play charts and sitemap)
         if: always()
         env:
           IOS_FILES_PER_RUN: ${{ env.BACKFILL && '800' || (github.event_name == 'workflow_dispatch' && inputs.ios_files || '30') }}
-          PLAY_SEEDS_PER_RUN: ${{ env.BACKFILL && '80' || '15' }}
-          PLAY_DETAILS_PER_RUN: ${{ env.BACKFILL && '2500' || '150' }}
+          PLAY_SITEMAP_FILES: ${{ env.BACKFILL && '6000' || '600' }}
           MAX_MINUTES: ${{ env.BACKFILL && '125' || '20' }}
         run: node scripts/discover_new_apps.cjs

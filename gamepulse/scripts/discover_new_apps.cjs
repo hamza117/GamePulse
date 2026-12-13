@@ -4,15 +4,15 @@
 // App Store: Apple publishes a "new apps" sitemap (apps.apple.com/sitemaps_apps_index_new-app_1.xml,
 //   ~786 files, ~200 apps each, covering the last couple of months). Each run reads a rotating slice
 //   of those files and looks the apps up in batches of 200 with the public iTunes Lookup API.
-// Google Play: there is no usable "new apps" feed, so we walk the app graph instead — "similar apps"
-//   and "more from this developer" for recently released apps we already know, plus keyword search.
-//   Only apps we have never seen get their full details fetched.
+// Google Play: all top charts (every category x free / paid / grossing), then the next files of Google's
+//   public Play sitemap (~46 apps per file, ~89,000 files). Only apps we have never seen get their details
+//   fetched. The sitemap cursor is shared with /api/cron/crawl, so both continue the same walk.
 //
 //   node scripts/discover_new_apps.cjs                  -> one rotation step (both stores)
 //   node scripts/discover_new_apps.cjs --ios-files=40   -> read more sitemap files this run
 //   node scripts/discover_new_apps.cjs --only=ios|play
 const { createBulkStore } = require('./lib/bulkStore.cjs');
-const { listIosNewAppFiles, crawlIosFiles, crawlPlay } = require('./lib/discovery.cjs');
+const { listIosNewAppFiles, crawlIosFiles, crawlPlaySitemap, crawlPlayCharts, PLAY_CHARTS } = require('./lib/discovery.cjs');
 
 const arg = (name, fallback) => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -20,10 +20,10 @@ const arg = (name, fallback) => {
 };
 const ONLY = arg('only', '');
 const IOS_FILES_PER_RUN = Number(arg('ios-files', process.env.IOS_FILES_PER_RUN || 12));
-const PLAY_SEEDS_PER_RUN = Number(arg('play-seeds', process.env.PLAY_SEEDS_PER_RUN || 12));
-const PLAY_DETAILS_PER_RUN = Number(arg('play-details', process.env.PLAY_DETAILS_PER_RUN || 150));
-// Time budget for the whole run (backfill runs are long). The App Store phase stops starting new
-// lookups at 70% of it so Google Play and the estimates still get their turn.
+const PLAY_SITEMAP_FILES = Number(arg('play-files', process.env.PLAY_SITEMAP_FILES || 600));
+const PLAY_CONCURRENCY = Number(process.env.PLAY_CONCURRENCY || 16);
+// Time budget for the whole run (backfill runs are long). Both stores crawl at the same time and stop
+// starting new work at 95% of it, leaving time for the estimates.
 const MAX_MINUTES = Number(arg('max-minutes', process.env.MAX_MINUTES || 25));
 const STARTED = Date.now();
 const ROTATE_MINUTES = Number(process.env.ROTATE_MINUTES || 60);
@@ -35,13 +35,15 @@ async function main() {
   let saved = 0;
   const errors = [];
 
-  if (!ONLY || ONLY === 'ios') {
+  const deadline = STARTED + MAX_MINUTES * 0.95 * 60000;
+  const ios = (async () => {
+    if (ONLY && ONLY !== 'ios') return;
     try {
       const files = await listIosNewAppFiles();
       const start = (slot * IOS_FILES_PER_RUN) % files.length;
       const picked = Array.from({ length: Math.min(IOS_FILES_PER_RUN, files.length) }, (_, i) => files[(start + i) % files.length]);
       console.log(`[iOS] new-app sitemap: ${files.length} files, reading ${picked.length} (from #${start})`);
-      const r = await crawlIosFiles(store, picked, { deadline: STARTED + MAX_MINUTES * 0.7 * 60000 });
+      const r = await crawlIosFiles(store, picked, { deadline });
       if (!r.complete) console.log(`[iOS] time budget reached after ${r.lookups} lookups`);
       console.log(`[iOS] looked up ${r.found} apps (US store), saved ${r.saved}, new or changed ${r.changed}`);
       saved += r.saved;
@@ -49,23 +51,26 @@ async function main() {
       errors.push(`iOS: ${e.message}`);
       console.error('[iOS] FAILED:', e.message);
     }
-  }
-  if (!ONLY || ONLY === 'play') {
+  })();
+  const play = (async () => {
+    if (ONLY && ONLY !== 'play') return;
     try {
-      const r = await crawlPlay(store, {
-        seedCount: PLAY_SEEDS_PER_RUN,
-        seedStart: slot * PLAY_SEEDS_PER_RUN,
-        keywordStart: slot * 3,
-        maxDetails: PLAY_DETAILS_PER_RUN,
-        deadline: STARTED + MAX_MINUTES * 0.95 * 60000,
-      });
-      console.log(`[Play] saved ${r.saved} new apps (${r.failed} failed to load)`);
+      const chartCursor = Number((await store.getState('play.chartCursor')) || 0);
+      const c = await crawlPlayCharts(store, { start: chartCursor, count: PLAY_CHARTS.length, concurrency: PLAY_CONCURRENCY, deadline: STARTED + MAX_MINUTES * 0.4 * 60000 });
+      await store.setState('play.chartCursor', chartCursor + c.chartsDone);
+      console.log(`[Play] top charts: ${c.chartsDone} charts, ${c.ids} apps listed, ${c.known} already known, saved ${c.saved} new`);
+      saved += c.saved;
+      const cursor = Number((await store.getState('play.sitemapCursor')) || 0);
+      const r = await crawlPlaySitemap(store, { start: cursor, fileCount: PLAY_SITEMAP_FILES, concurrency: PLAY_CONCURRENCY, deadline });
+      await store.setState('play.sitemapCursor', (cursor + r.filesDone) % r.total);
+      console.log(`[Play] sitemap files ${r.from}-${r.from + r.filesDone} of ${r.total}: ${r.ids} apps, ${r.known} known, saved ${r.saved}, not in US store ${r.notFound}, errors ${r.errors}`);
       saved += r.saved;
     } catch (e) {
       errors.push(`Play: ${e.message}`);
       console.error('[Play] FAILED:', e.message);
     }
-  }
+  })();
+  await Promise.all([ios, play]);
 
   const est = await store.updateEstimates();
   console.log(`Estimates (${est.mode}): installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}; developer tags updated ${est.developerTags.changed}`);

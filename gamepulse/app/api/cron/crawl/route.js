@@ -1,10 +1,10 @@
 import { NextResponse, after } from 'next/server';
 import { createBulkStore } from '@/scripts/lib/bulkStore.cjs';
-import { listIosNewAppFiles, crawlIosFiles, crawlPlay } from '@/scripts/lib/discovery.cjs';
+import { listIosNewAppFiles, crawlIosFiles, crawlPlaySitemap, crawlPlayCharts } from '@/scripts/lib/discovery.cjs';
 
 // Small crawl step, called every few minutes by an outside scheduler (cron-job.org).
-// Each call reads the next few files of Apple's new-app list (~200 apps each) and finds some new
-// Google Play apps, saves them, then updates estimates and developer tags for just those apps.
+// Each call reads the next few files of Apple's new-app list (~200 apps each) and, at the same time,
+// one Google Play top chart plus the next files of Google Play's sitemap; saves the new apps, then updates estimates and developer tags for just those apps.
 // The cursor lives in the CrawlState table, so calls continue where the last one stopped and loop
 // through Apple's whole list about once a day (which also gives every app a daily snapshot).
 //
@@ -18,9 +18,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const IOS_FILES_PER_CALL = 4;
-const PLAY_SEEDS_PER_CALL = 2;
-const PLAY_DETAILS_PER_CALL = 40;
-const BUDGET_MS = 45000; // stop starting new work after this; leaves time to finish and update estimates
+const PLAY_SITEMAP_FILES_PER_CALL = 30; // ~46 apps each; the time budget usually ends the call first
+const PLAY_CONCURRENCY = 12;
+const BUDGET_MS = 40000; // stop starting new work after this; leaves time to finish and update estimates
 const LOCK_MS = 70000;
 
 function authorized(request) {
@@ -38,35 +38,43 @@ async function runCrawl(started) {
   const store = createBulkStore();
   const result = { ios: null, play: null };
   try {
-    // App Store: next files of the new-app list
-    try {
-      const files = await listIosNewAppFiles();
-      const cursor = Number((await store.getState('ios.cursor')) || 0) % files.length;
-      const picked = Array.from({ length: Math.min(IOS_FILES_PER_CALL, files.length) }, (_, i) => files[(cursor + i) % files.length]);
-      const r = await crawlIosFiles(store, picked, { deadline: started + BUDGET_MS * 0.6, pauseMs: 1000, log: say });
-      // Only move on when the files were fully processed, so nothing is skipped
-      if (r.complete) await store.setState('ios.cursor', (cursor + picked.length) % files.length);
-      result.ios = { files: `${cursor + 1}-${cursor + picked.length} of ${files.length}`, ...r };
-    } catch (e) {
-      result.ios = { error: e.message };
-    }
+    const ios = (async () => {
+      // App Store: next files of the new-app list
+      try {
+        const files = await listIosNewAppFiles();
+        const cursor = Number((await store.getState('ios.cursor')) || 0) % files.length;
+        const picked = Array.from({ length: Math.min(IOS_FILES_PER_CALL, files.length) }, (_, i) => files[(cursor + i) % files.length]);
+        const r = await crawlIosFiles(store, picked, { deadline, pauseMs: 1000, log: say });
+        // Only move on when the files were fully processed, so nothing is skipped
+        if (r.complete) await store.setState('ios.cursor', (cursor + picked.length) % files.length);
+        result.ios = { files: `${cursor + 1}-${cursor + picked.length} of ${files.length}`, ...r };
+      } catch (e) {
+        result.ios = { error: e.message };
+      }
+    })();
 
-    // Google Play: a few seeds + one keyword, rotating
-    try {
-      const n = Number((await store.getState('play.cursor')) || 0);
-      result.play = await crawlPlay(store, {
-        seedCount: PLAY_SEEDS_PER_CALL,
-        seedStart: n * PLAY_SEEDS_PER_CALL,
-        keywordCount: 1,
-        keywordStart: n,
-        maxDetails: PLAY_DETAILS_PER_CALL,
-        deadline,
-        log: say,
-      });
-      await store.setState('play.cursor', n + 1);
-    } catch (e) {
-      result.play = { error: e.message };
-    }
+    const play = (async () => {
+      // Google Play: one top chart (rotating), then the next sitemap files until the budget ends
+      try {
+        const chartCursor = Number((await store.getState('play.chartCursor')) || 0);
+        const charts = await crawlPlayCharts(store, { start: chartCursor, count: 1, concurrency: PLAY_CONCURRENCY, deadline, log: say });
+        await store.setState('play.chartCursor', chartCursor + charts.chartsDone);
+        const cursor = Number((await store.getState('play.sitemapCursor')) || 0);
+        const sitemap = await crawlPlaySitemap(store, {
+          start: cursor,
+          fileCount: PLAY_SITEMAP_FILES_PER_CALL,
+          concurrency: PLAY_CONCURRENCY,
+          deadline,
+          log: say,
+        });
+        await store.setState('play.sitemapCursor', (cursor + sitemap.filesDone) % sitemap.total);
+        result.play = { charts, sitemap };
+      } catch (e) {
+        result.play = { error: e.message };
+      }
+    })();
+
+    await Promise.all([ios, play]);
 
     // Estimates + tags for the apps saved in this call only (full passes run on GitHub Actions)
     const est = await store.updateEstimates({ allowFull: false });
@@ -97,7 +105,12 @@ export async function GET(request) {
   try {
     if (request.nextUrl.searchParams.get('status')) {
       const last = await store.getState('cron.last');
-      return NextResponse.json({ last: last ? JSON.parse(last) : null, iosCursor: await store.getState('ios.cursor') });
+      return NextResponse.json({
+        last: last ? JSON.parse(last) : null,
+        iosCursor: await store.getState('ios.cursor'),
+        playSitemapCursor: await store.getState('play.sitemapCursor'),
+        playChartCursor: await store.getState('play.chartCursor'),
+      });
     }
     // Skip if another crawl is still running (a slow one must not overlap the next)
     const started = Date.now();

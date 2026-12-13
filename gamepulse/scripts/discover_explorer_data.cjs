@@ -90,8 +90,8 @@ async function iosList(collectionKey, category, num) {
       (Array.isArray(a.genres) && a.genres.some((g) => /^games$/i.test(String(g)))) ||
       String(a.primaryGenreId || '') === '6014';
     return {
-      // Bundle ID is the key for iOS rows (the API matches live + DB rows on it)
-      appId: String(a.appId || a.id),
+      // iOS rows are keyed "ios:<bundleId>" so they never collide with a Google Play package name
+      appId: `ios:${a.appId || a.id}`,
       title: a.title || 'App',
       description: a.description || '',
       icon: a.icon,

@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
 import { classify } from '@/lib/homeData';
+import { bareAppId } from '@/lib/appKey';
 
 // Step 6: the Release Radar feed. New releases grouped by day, filterable by store, type and
 // developer tags (computed by the crawler in scripts/lib/developerTags.cjs).
@@ -80,7 +81,7 @@ export async function getReleaseFeed({ store, type, tags, days, page }) {
     const cat = catById.get(g.categoryId);
     const { store: s, isGame } = classify(cat?.playStoreId);
     return {
-      id: `${s}:${g.appId}`,
+      id: `${s}:${bareAppId(g.appId)}`,
       store: s,
       isGame,
       title: g.title,
@@ -98,7 +99,7 @@ export async function getReleaseFeed({ store, type, tags, days, page }) {
       releasedAt: g.releasedAt.toISOString(),
       url:
         s === 'ios'
-          ? `/api/app-link?bundleId=${encodeURIComponent(g.appId)}&title=${encodeURIComponent(g.title || '')}`
+          ? `/api/app-link?bundleId=${encodeURIComponent(bareAppId(g.appId))}&title=${encodeURIComponent(g.title || '')}`
           : `https://play.google.com/store/apps/details?id=${encodeURIComponent(g.appId)}`,
     };
   });

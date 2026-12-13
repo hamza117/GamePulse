@@ -101,10 +101,33 @@ function createBulkStore(client = dbClient()) {
           }
         }
         for (const sql of SCHEMA_SQL) await client.execute(sql);
+        await migrateIosKeys();
       })();
     }
     return schemaReady;
   }
+  // One-time: iOS rows used the bare bundle ID as appId, which collides with Google Play apps that
+  // use the same ID (each store's crawler overwrote the other's row, and Play skipped those apps as
+  // "already known"). iOS rows are now "ios:<bundleId>". Rename the old ones once; a bare iOS row
+  // that already has a renamed twin (written meanwhile by older code) is hidden instead.
+  async function migrateIosKeys() {
+    const done = await client.execute({ sql: 'SELECT value FROM "CrawlState" WHERE key = ?', args: ['migrate.iosKeys'] });
+    if (done.rows.length) return;
+    const iosCats = `SELECT id FROM "Category" WHERE playStoreId LIKE 'IOS\\_%' ESCAPE '\\'`;
+    const renamed = await client.execute(
+      `UPDATE OR IGNORE "Game" SET appId = 'ios:' || appId WHERE appId NOT LIKE 'ios:%' AND categoryId IN (${iosCats})`
+    );
+    await client.execute({
+      sql: `UPDATE "Game" SET deletedAt = ? WHERE appId NOT LIKE 'ios:%' AND deletedAt IS NULL AND categoryId IN (${iosCats})`,
+      args: [sqlDate(new Date())],
+    });
+    await client.execute({
+      sql: 'INSERT INTO "CrawlState" (key, value, updatedAt) VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING',
+      args: ['migrate.iosKeys', String(renamed.rowsAffected), sqlDate(new Date())],
+    });
+    console.log(`[store] iOS app keys moved to "ios:<bundleId>": ${renamed.rowsAffected} rows`);
+  }
+
   const developerIds = new Map(); // name -> id
 
   async function ensureCategories(records) {

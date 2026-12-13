@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
+import { bareAppId } from '@/lib/appKey';
 
 // Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
 export function classify(playStoreId) {
@@ -14,7 +15,7 @@ function toCard(g, catById) {
   const cat = catById.get(g.categoryId);
   const { store, isGame } = classify(cat?.playStoreId);
   return {
-    id: `${store}:${g.appId}`,
+    id: `${store}:${bareAppId(g.appId)}`,
     store,
     isGame,
     title: g.title,
@@ -32,7 +33,7 @@ function toCard(g, catById) {
     releasedAt: g.releasedAt ? new Date(g.releasedAt).toISOString() : null,
     url:
       store === 'ios'
-        ? `/api/app-link?bundleId=${encodeURIComponent(g.appId)}&title=${encodeURIComponent(g.title || '')}`
+        ? `/api/app-link?bundleId=${encodeURIComponent(bareAppId(g.appId))}&title=${encodeURIComponent(g.title || '')}`
         : `https://play.google.com/store/apps/details?id=${encodeURIComponent(g.appId)}`,
   };
 }

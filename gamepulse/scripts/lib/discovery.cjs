@@ -3,9 +3,10 @@
 //
 // App Store: Apple publishes a "new apps" sitemap (~786 gzip files, ~200 apps each, covering the last
 //   couple of months). We read some files and look the apps up 200 at a time with the iTunes Lookup API.
-// Google Play: there is no "new apps" feed, so we walk the app graph: "similar apps" and "more from this
-//   developer" for recently released apps we already know, plus keyword search. Only apps we have never
-//   seen get their details fetched.
+// Google Play: Google's public sitemap (every app page, ~46 per file) plus the top charts of every
+//   category. Play has no bulk lookup, so each new app costs one details call (about 25/second with
+//   12-16 in parallel). The older graph walk (similar apps, developer pages, search) is kept, but Google
+//   now returns only a few results per call, so it finds little.
 const zlib = require('zlib');
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 
@@ -50,7 +51,8 @@ function iosRecord(a) {
   const genre = String(a.primaryGenreName || '');
   const isGame = String(a.primaryGenreId) === '6014' || (a.genreIds || []).includes('6014') || /^games$/i.test(genre);
   return {
-    appId: String(a.bundleId || a.trackId),
+    // "ios:" keeps iOS rows apart from Google Play apps that use the same ID
+    appId: `ios:${a.bundleId || a.trackId}`,
     title: a.trackName,
     description: a.description || '',
     icon: a.artworkUrl512 || a.artworkUrl100 || '',
@@ -187,4 +189,112 @@ async function crawlPlay(store, { seedCount = 12, seedStart = 0, keywordCount = 
   return res;
 }
 
-module.exports = { listIosNewAppFiles, crawlIosFiles, crawlPlay, iosRecord, playRecord, PLAY_KEYWORDS };
+// Fetches details for Play app IDs we don't have yet and saves them, 50 at a time.
+// Many sitemap apps aren't available in the US store (404); those are just skipped.
+async function savePlayDetails(store, appIds, { concurrency = 12, deadline = Infinity } = {}) {
+  const known = await store.existingAppIds(appIds);
+  const fresh = Array.from(new Set(appIds)).filter((id) => !known.has(id));
+  const res = { ids: appIds.length, known: known.size, fetched: 0, saved: 0, notFound: 0, errors: 0, complete: true };
+  for (let i = 0; i < fresh.length; i += 50) {
+    if (Date.now() > deadline) {
+      res.complete = false;
+      break;
+    }
+    const chunk = fresh.slice(i, i + 50);
+    const details = await pool(chunk, concurrency, async (appId) => {
+      try {
+        return await gplay.app({ appId, country: 'us' });
+      } catch (e) {
+        if (/404|not found/i.test(e.message)) res.notFound++;
+        else res.errors++;
+        return null;
+      }
+    });
+    const records = details.filter(Boolean).map(playRecord);
+    res.fetched += chunk.length;
+    res.saved += (await store.upsertApps(records)).saved;
+  }
+  return res;
+}
+
+// Google Play's public sitemap (listed in play.google.com/robots.txt) links to every app page,
+// ~46 apps per file across ~89,000 files. File names carry a date that changes daily, so the
+// name pattern is read from the index and cached for a day.
+async function playSitemapInfo(store) {
+  const cached = await store.getState('play.sitemap').catch(() => null);
+  if (cached) {
+    const c = JSON.parse(cached);
+    if (Date.now() - c.at < 20 * 3600 * 1000) return c;
+  }
+  const index = await fetchWithRetry('https://play.google.com/sitemaps/sitemaps-index-0.xml');
+  const m = index.match(/<loc>(https:\/\/play\.google\.com\/sitemaps\/[^<]*?-)(\d+)-of-(\d+)\.xml\.gz<\/loc>/);
+  if (!m) throw new Error('Play sitemap index has an unexpected format');
+  const info = { prefix: m[1], width: m[2].length, total: Number(m[3]), at: Date.now() };
+  await store.setState('play.sitemap', JSON.stringify(info)).catch(() => {});
+  return info;
+}
+
+const playSitemapUrl = (info, n) => `${info.prefix}${String(n).padStart(info.width, '0')}-of-${info.total}.xml.gz`;
+
+// Reads sitemap files from `start`, one after another, until `fileCount` files are done or the
+// deadline passes. Returns how many files were fully processed so callers can move their cursor.
+async function crawlPlaySitemap(store, { start = 0, fileCount = 10, concurrency = 12, deadline = Infinity, log = console.log } = {}) {
+  const info = await playSitemapInfo(store);
+  const res = { from: start % info.total, total: info.total, filesDone: 0, ids: 0, known: 0, saved: 0, notFound: 0, errors: 0 };
+  for (let k = 0; k < fileCount; k++) {
+    if (Date.now() > deadline) break;
+    const n = (start + k) % info.total;
+    let ids = [];
+    try {
+      const xml = zlib.gunzipSync(await fetchWithRetry(playSitemapUrl(info, n), { asBuffer: true })).toString();
+      ids = Array.from(new Set([...xml.matchAll(/\/store\/apps\/details\?id=([A-Za-z0-9._]+)/g)].map((x) => x[1])));
+    } catch (e) {
+      log(`[Play] sitemap file ${n} failed: ${e.message}`);
+    }
+    const r = await savePlayDetails(store, ids, { concurrency, deadline: Infinity });
+    for (const key of ['ids', 'known', 'saved', 'notFound', 'errors']) res[key] += r[key];
+    res.filesDone++;
+    // Google is pushing back: stop early and let the next run continue from here
+    if (r.errors > ids.length / 2 && ids.length > 10) {
+      log(`[Play] many errors in file ${n} (${r.errors}), stopping this run`);
+      break;
+    }
+    if (res.filesDone % 20 === 0) log(`[Play] sitemap: ${res.filesDone} files, ${res.saved} saved so far`);
+  }
+  return res;
+}
+
+// Top charts: every Play category x (top free, top paid, top grossing), 200 apps each — the
+// popular apps people look for first. `start` picks which chart (callers rotate it).
+const PLAY_CHARTS = Object.values(gplay.category).flatMap((category) =>
+  [gplay.collection.TOP_FREE, gplay.collection.GROSSING, gplay.collection.TOP_PAID].map((collection) => ({ category, collection }))
+);
+
+async function crawlPlayCharts(store, { start = 0, count = 1, concurrency = 12, deadline = Infinity, log = console.log } = {}) {
+  const res = { charts: [], ids: 0, known: 0, saved: 0, notFound: 0, errors: 0, chartsDone: 0 };
+  for (let k = 0; k < count; k++) {
+    if (Date.now() > deadline) break;
+    const chart = PLAY_CHARTS[(start + k) % PLAY_CHARTS.length];
+    const list = await gplay.list({ ...chart, num: 200, country: 'us' }).catch((e) => {
+      log(`[Play] chart ${chart.category}/${chart.collection} failed: ${e.message}`);
+      return [];
+    });
+    const r = await savePlayDetails(store, list.map((a) => a.appId).filter(Boolean), { concurrency, deadline });
+    for (const key of ['ids', 'known', 'saved', 'notFound', 'errors']) res[key] += r[key];
+    res.charts.push(`${chart.category}/${chart.collection}`);
+    res.chartsDone++;
+  }
+  return res;
+}
+
+module.exports = {
+  listIosNewAppFiles,
+  crawlIosFiles,
+  crawlPlay,
+  crawlPlaySitemap,
+  crawlPlayCharts,
+  PLAY_CHARTS,
+  iosRecord,
+  playRecord,
+  PLAY_KEYWORDS,
+};

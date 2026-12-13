@@ -1,6 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
+import { iosKey, bareAppId } from '@/lib/appKey';
 
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const appstore = require('app-store-scraper');
@@ -134,8 +135,8 @@ function dbRowToExplorerItem(g) {
   const price = Number(g.price || 0);
 
   return {
-    id: `${isIos ? 'ios' : 'android'}:${g.appId}`,
-    appId: g.appId,
+    id: `${isIos ? 'ios' : 'android'}:${bareAppId(g.appId)}`,
+    appId: bareAppId(g.appId),
     storeId: null,
     store: isIos ? 'ios' : 'android',
     storeLabel: isIos ? 'App Store' : 'Google Play',
@@ -147,7 +148,7 @@ function dbRowToExplorerItem(g) {
     icon: g.icon || '/logo.svg',
     // iOS: /api/app-link looks up the App Store page from the bundle ID when clicked
     url: isIos
-      ? `/api/app-link?bundleId=${encodeURIComponent(g.appId)}&title=${encodeURIComponent(g.title || '')}`
+      ? `/api/app-link?bundleId=${encodeURIComponent(bareAppId(g.appId))}&title=${encodeURIComponent(g.title || '')}`
       : `https://play.google.com/store/apps/details?id=${g.appId}`,
     category: g.category?.name || (isGame ? 'Game' : 'App'),
     genreId: g.category?.playStoreId || 'GAME',
@@ -181,6 +182,9 @@ function dbRowToExplorerItem(g) {
   };
 }
 
+// iOS rows are stored as "ios:<bundleId>" (see lib/appKey.js)
+const dbKey = (item) => (item.store === 'ios' ? iosKey(item.appId) : item.appId);
+
 async function persistToTurso(items) {
   // Persist live results so the database keeps growing from every live fetch / search
   const candidates = items.filter((i) => i.releasedAt || i.updatedAt).slice(0, 60);
@@ -201,7 +205,7 @@ async function persistToTurso(items) {
         });
 
         await prisma.game.upsert({
-          where: { appId: item.appId },
+          where: { appId: dbKey(item) },
           update: {
             title: item.title,
             icon: item.icon,
@@ -219,7 +223,7 @@ async function persistToTurso(items) {
             categoryId: cat.id,
           },
           create: {
-            appId: item.appId,
+            appId: dbKey(item),
             title: item.title,
             description: item.description || item.summary || '',
             icon: item.icon,
