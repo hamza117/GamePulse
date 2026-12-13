@@ -14,6 +14,7 @@ const { createClient } = require('@libsql/client');
 const { randomUUID } = require('crypto');
 
 const { refreshEstimates } = require('./estimates.cjs');
+const { refreshDeveloperTags } = require('./developerTags.cjs');
 
 const CHUNK = 100;
 const DAY_MS = 24 * 3600 * 1000;
@@ -28,6 +29,12 @@ const GAME_COLUMNS = [
   ['estInstalls', 'BIGINT'],
   ['estMonthlyDownloads', 'INTEGER'],
   ['estMonthlyRevenue', 'INTEGER'],
+];
+const DEVELOPER_COLUMNS = [
+  ['appCount', 'INTEGER'],
+  ['bestInstalls', 'BIGINT'],
+  ['firstReleasedAt', 'DATETIME'],
+  ['tags', 'TEXT'],
 ];
 const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS "Snapshot" (
@@ -79,11 +86,12 @@ function createBulkStore(client = dbClient()) {
   function ensureSchema() {
     if (!schemaReady) {
       schemaReady = (async () => {
-        const rs = await client.execute('PRAGMA table_info("Game")');
-        const have = new Set(rs.rows.map((r) => r.name));
-        for (const [name, type] of GAME_COLUMNS) {
-          if (!have.has(name)) {
-            await client.execute(`ALTER TABLE "Game" ADD COLUMN "${name}" ${type}`).catch((e) => {
+        for (const [table, columns] of [['Game', GAME_COLUMNS], ['Developer', DEVELOPER_COLUMNS]]) {
+          const rs = await client.execute(`PRAGMA table_info("${table}")`);
+          const have = new Set(rs.rows.map((r) => r.name));
+          for (const [name, type] of columns) {
+            if (have.has(name)) continue;
+            await client.execute(`ALTER TABLE "${table}" ADD COLUMN "${name}" ${type}`).catch((e) => {
               if (!/duplicate column/i.test(e.message)) throw e;
             });
           }
@@ -325,7 +333,9 @@ function createBulkStore(client = dbClient()) {
 
   async function updateEstimates() {
     await ensureSchema();
-    return refreshEstimates(client);
+    const est = await refreshEstimates(client);
+    est.developerTags = await refreshDeveloperTags(client); // uses estInstalls, so after the estimates
+    return est;
   }
 
   return { client, upsertApps, existingAppIds, countApps, updateEstimates, close: () => client.close() };

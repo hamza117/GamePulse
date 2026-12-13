@@ -2,7 +2,7 @@ import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
 
 // Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
-function classify(playStoreId) {
+export function classify(playStoreId) {
   const id = String(playStoreId || '');
   return {
     store: id.startsWith('IOS_') ? 'ios' : 'android',

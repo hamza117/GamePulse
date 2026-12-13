@@ -117,9 +117,11 @@ const TOOLS = [
   },
   {
     title: 'Daily Release Radar',
-    text: 'Every new game and app grouped by release day, with highlights from studios worth watching.',
+    text: 'Every new game and app grouped by release day, with tags for hit makers, publishers and new developers.',
+    href: '/release-radar',
     icon: Radar,
     color: '#d4a853',
+    live: true,
   },
   {
     title: 'Daily Installs & Growth',
@@ -228,6 +230,9 @@ export default function HomePage({ data }) {
             <h2 className={styles.sectionTitle}>Just released</h2>
             <div className={styles.sectionSub}>The newest apps and games our crawler found in each store</div>
           </div>
+          <Link className={styles.seeAll} href="/release-radar">
+            Open Release Radar <ArrowRight size={14} />
+          </Link>
         </div>
         <div className={styles.twoCol}>
           <ReleaseList title="App Store" store="ios" items={data.latestIos} now={now} />

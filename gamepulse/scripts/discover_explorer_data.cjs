@@ -140,7 +140,7 @@ async function run() {
   }
 
   const est = await store.updateEstimates();
-  console.log(`Estimates: installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}`);
+  console.log(`Estimates: installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}; developer tags updated ${est.developerTags.changed}`);
   const total = await store.countApps();
   console.log(`Saved ${saved} apps this run. Database now holds ${total} apps.`);
   if (saved === 0) throw new Error('Nothing was saved - check store access and database credentials');

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, Database, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { Home, Compass, Database, Radar, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 
 const navTree = [
@@ -21,6 +21,7 @@ const navTree = [
     color: '#38bdf8',
     children: [
       { id: 'explorer', label: 'App Market Explorer', href: '/app-market-explorer', icon: Database, color: '#38bdf8' },
+      { id: 'radar', label: 'Release Radar', href: '/release-radar', icon: Radar, color: '#fbbf24' },
     ],
   },
 ];

@@ -103,6 +103,12 @@ model Developer {
   email       String?
   
   games       Game[]
+
+  // Step 6 developer tags, computed by the crawler (scripts/lib/developerTags.cjs)
+  appCount        Int?
+  bestInstalls    BigInt?
+  firstReleasedAt DateTime?
+  tags            String?   // e.g. ",hit,publisher," (hit maker, publisher, new developer)
   
   deletedAt   DateTime?
   createdAt   DateTime  @default(now())

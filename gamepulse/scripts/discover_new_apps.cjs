@@ -218,7 +218,7 @@ async function main() {
   }
 
   const est = await store.updateEstimates();
-  console.log(`Estimates: installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}`);
+  console.log(`Estimates: installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}; developer tags updated ${est.developerTags.changed}`);
   const after = await store.countApps();
   console.log(`Done: ${saved} apps saved this run, database ${before} -> ${after} apps (+${after - before}).`);
   store.close();

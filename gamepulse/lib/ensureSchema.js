@@ -14,6 +14,12 @@ const GAME_COLUMNS = [
   ['estMonthlyDownloads', 'INTEGER'],
   ['estMonthlyRevenue', 'INTEGER'],
 ];
+const DEVELOPER_COLUMNS = [
+  ['appCount', 'INTEGER'],
+  ['bestInstalls', 'BIGINT'],
+  ['firstReleasedAt', 'DATETIME'],
+  ['tags', 'TEXT'],
+];
 const INDEXES = [
   'CREATE INDEX IF NOT EXISTS "Game_dailyInstalls_idx" ON "Game"("dailyInstalls" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_dailyRatings_idx" ON "Game"("dailyRatings" DESC)',
@@ -26,12 +32,13 @@ let ready = null;
 export function ensureSchema() {
   if (!ready) {
     ready = (async () => {
-      const cols = await prisma.$queryRawUnsafe('PRAGMA table_info("Game")');
-      const have = new Set(cols.map((c) => c.name));
-      for (const [name, type] of GAME_COLUMNS) {
-        if (!have.has(name)) {
+      for (const [table, columns] of [['Game', GAME_COLUMNS], ['Developer', DEVELOPER_COLUMNS]]) {
+        const cols = await prisma.$queryRawUnsafe(`PRAGMA table_info("${table}")`);
+        const have = new Set(cols.map((c) => c.name));
+        for (const [name, type] of columns) {
+          if (have.has(name)) continue;
           try {
-            await prisma.$executeRawUnsafe(`ALTER TABLE "Game" ADD COLUMN "${name}" ${type}`);
+            await prisma.$executeRawUnsafe(`ALTER TABLE "${table}" ADD COLUMN "${name}" ${type}`);
           } catch (e) {
             // Another instance may have added it at the same moment
             if (!/duplicate column/i.test(e.message)) throw e;
