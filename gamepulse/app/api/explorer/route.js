@@ -9,6 +9,8 @@ export const dynamic = 'force-dynamic';
 const explorerCache = new Map();
 const detailCache = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
+// Apple's top-chart feed + detail lookup often takes 6-8s; 5s was cutting off every iOS result
+const IOS_TIMEOUT_MS = 9000;
 
 function withTimeout(promise, ms = 4500) {
   return Promise.race([
@@ -84,8 +86,10 @@ function normalizeIosApp(a) {
     String(a.primaryGenreId || '') === '6014';
 
   return {
-    id: `ios:${a.id || a.appId}`,
+    // Key by bundle ID (same key the DB uses) so live + DB rows merge instead of duplicating
+    id: `ios:${String(a.appId || a.id)}`,
     appId: String(a.appId || a.id),
+    storeId: a.id ? String(a.id) : null,
     store: 'ios',
     storeLabel: 'App Store',
     appType: isGame ? 'games' : 'apps',
@@ -94,14 +98,15 @@ function normalizeIosApp(a) {
     description: a.description || '',
     developer: a.developer || 'Unknown Developer',
     icon: a.icon || '/logo.svg',
-    url: a.url || `https://apps.apple.com/app/id${a.id}`,
+    url: a.url || (a.id ? `https://apps.apple.com/us/app/id${a.id}` : null),
     category: genre || (isGame ? 'Games' : 'Apps'),
     genreId: isGame ? 'IOS_GAME' : `IOS_${(genre || 'APP').toUpperCase().replace(/[^A-Z0-9]/g, '_')}`,
     installs: 0,
     installsText: '—',
     score,
+    // App Store only publishes a rating count; written-review count is unknown
     ratings: reviews,
-    reviews,
+    reviews: null,
     price,
     free: a.free !== false && price === 0,
     priceText: price > 0 ? `$${price.toFixed(2)}` : 'Free',
@@ -128,6 +133,7 @@ function dbRowToExplorerItem(g) {
   return {
     id: `${isIos ? 'ios' : 'android'}:${g.appId}`,
     appId: g.appId,
+    storeId: null,
     store: isIos ? 'ios' : 'android',
     storeLabel: isIos ? 'App Store' : 'Google Play',
     appType: isGame ? 'games' : 'apps',
@@ -136,16 +142,16 @@ function dbRowToExplorerItem(g) {
     description: g.description || '',
     developer: g.developer?.name || 'Unknown Developer',
     icon: g.icon || '/logo.svg',
-    url: isIos
-      ? `https://apps.apple.com/search?term=${encodeURIComponent(g.title)}`
-      : `https://play.google.com/store/apps/details?id=${g.appId}`,
+    // iOS link is resolved from the bundle ID later (resolveIosLinks)
+    url: isIos ? null : `https://play.google.com/store/apps/details?id=${g.appId}`,
     category: g.category?.name || (isGame ? 'Game' : 'App'),
     genreId: g.category?.playStoreId || 'GAME',
     installs: isIos ? 0 : installs,
     installsText: isIos ? '—' : installs > 0 ? `${installs.toLocaleString()}+` : '—',
     score: Number(g.score || 0),
+    // DB only stores the rating count; written-review count is not stored yet
     ratings: Number(g.ratingCount || 0),
-    reviews: Number(g.ratingCount || 0),
+    reviews: null,
     price,
     free: price === 0,
     priceText: price > 0 ? `$${price.toFixed(2)}` : 'Free',
@@ -303,14 +309,14 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
             const queries = [];
             if (appType === 'all' || appType === 'games') {
               queries.push(
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, category: appstore.category.GAMES, num: 60, country: 'us', fullDetail: true }), 5000),
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_GROSSING_IOS, category: appstore.category.GAMES, num: 40, country: 'us', fullDetail: true }), 5000)
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, category: appstore.category.GAMES, num: 60, country: 'us', fullDetail: true }), IOS_TIMEOUT_MS),
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_GROSSING_IOS, category: appstore.category.GAMES, num: 40, country: 'us', fullDetail: true }), IOS_TIMEOUT_MS)
               );
             }
             if (appType === 'all' || appType === 'apps') {
               queries.push(
-                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, num: 60, country: 'us', fullDetail: true }), 5000),
-                withTimeout(appstore.list({ collection: appstore.collection.NEW_FREE_IOS, num: 40, country: 'us', fullDetail: true }), 5000)
+                withTimeout(appstore.list({ collection: appstore.collection.TOP_FREE_IOS, num: 60, country: 'us', fullDetail: true }), IOS_TIMEOUT_MS),
+                withTimeout(appstore.list({ collection: appstore.collection.NEW_FREE_IOS, num: 40, country: 'us', fullDetail: true }), IOS_TIMEOUT_MS)
               );
             }
             const settled = await Promise.allSettled(queries);
@@ -352,6 +358,38 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
     persistToTurso(liveItems).catch(() => {});
   }
   return combined;
+}
+
+const iosLinkCache = new Map(); // bundleId -> { storeId, url }
+
+// Turn iOS bundle IDs into real App Store links with one batched iTunes lookup
+async function resolveIosLinks(items) {
+  const missing = Array.from(
+    new Set(items.filter((i) => i.store === 'ios' && !i.url && !iosLinkCache.has(i.appId)).map((i) => i.appId))
+  );
+  if (missing.length > 0) {
+    try {
+      const res = await withTimeout(
+        fetch(`https://itunes.apple.com/lookup?bundleId=${missing.map(encodeURIComponent).join(',')}&country=us`),
+        4000
+      );
+      const json = await res.json();
+      (json.results || []).forEach((r) => {
+        if (r.bundleId && r.trackId) {
+          iosLinkCache.set(r.bundleId, { storeId: String(r.trackId), url: r.trackViewUrl || `https://apps.apple.com/us/app/id${r.trackId}` });
+        }
+      });
+    } catch (e) {
+      console.error('[explorer] iTunes lookup failed:', e.message);
+    }
+  }
+  return items.map((i) => {
+    if (i.store !== 'ios' || i.url) return i;
+    const hit = iosLinkCache.get(i.appId);
+    return hit
+      ? { ...i, ...hit }
+      : { ...i, url: `https://apps.apple.com/us/search?term=${encodeURIComponent(i.title)}` };
+  });
 }
 
 async function enrichVisibleAndroidItems(items) {
@@ -444,8 +482,8 @@ export async function GET(request) {
       if (category !== 'all' && item.category !== category) return false;
       if (!isNaN(minRating) && item.score < minRating) return false;
       if (!isNaN(maxRating) && item.score > maxRating) return false;
-      if (!isNaN(minReviews) && item.reviews < minReviews) return false;
-      if (!isNaN(maxReviews) && item.reviews > maxReviews) return false;
+      if (!isNaN(minReviews) && (item.reviews == null || item.reviews < minReviews)) return false;
+      if (!isNaN(maxReviews) && (item.reviews == null || item.reviews > maxReviews)) return false;
       if (!isNaN(minInstalls) && item.installs < minInstalls) return false;
       if (!isNaN(maxInstalls) && item.installs > maxInstalls) return false;
       return true;
@@ -463,6 +501,8 @@ export async function GET(request) {
         case 'installs':
           return (a.installs - b.installs) * dir;
         case 'reviews':
+          // Unknown review counts always sort last
+          if (a.reviews == null || b.reviews == null) return (a.reviews == null) - (b.reviews == null);
           return (a.reviews - b.reviews) * dir;
         case 'score':
           return (a.score - b.score) * dir;
@@ -475,14 +515,16 @@ export async function GET(request) {
 
     const start = (page - 1) * limit;
     const pagedRaw = filtered.slice(start, start + limit);
-    const pagedEnriched = await enrichVisibleAndroidItems(pagedRaw);
+    const pagedEnriched = await resolveIosLinks(await enrichVisibleAndroidItems(pagedRaw));
+    // The table never shows the full description; send only the short summary
+    const pagedItems = pagedEnriched.map(({ description, ...rest }) => rest);
 
     const summary = filtered.reduce(
       (acc, item) => {
         acc.totalApps += 1;
         acc.totalInstalls += item.installs;
         acc.totalRatings += item.ratings;
-        acc.totalReviews += item.reviews;
+        acc.totalReviews += item.reviews || 0;
         if (!item.free) acc.paidCount += 1;
         return acc;
       },
@@ -490,7 +532,7 @@ export async function GET(request) {
     );
 
     return NextResponse.json({
-      items: pagedEnriched,
+      items: pagedItems,
       totalCount: filtered.length,
       page,
       limit,
@@ -499,6 +541,9 @@ export async function GET(request) {
       contentRatings,
       summary,
       updatedAt: new Date().toISOString(),
+    }, {
+      // Let Vercel's CDN serve repeat requests instantly; ?refresh=true is a different URL so it bypasses this
+      headers: refresh ? { 'Cache-Control': 'no-store' } : { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' },
     });
   } catch (error) {
     return NextResponse.json({ error: error.message, items: [] }, { status: 500 });

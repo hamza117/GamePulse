@@ -12,7 +12,9 @@ export default async function proxy(request) {
 
   // CDN Support & Edge Caching for GET API routes
   if (request.nextUrl.pathname.startsWith('/api/')) {
-    if (request.method === 'GET' && !request.nextUrl.pathname.includes('search')) {
+    // /api/explorer sets its own Cache-Control (5 min CDN cache, no-store on ?refresh=true)
+    const setsOwnCache = request.nextUrl.pathname.startsWith('/api/explorer');
+    if (request.method === 'GET' && !request.nextUrl.pathname.includes('search') && !setsOwnCache) {
       response.headers.set('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
     }
   }
