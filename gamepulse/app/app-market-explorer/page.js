@@ -118,6 +118,23 @@ export default function AppMarketExplorerPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Read filters from the URL once (homepage search and "See all" links open the Explorer pre-filtered)
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const pick = (key, allowed, set) => {
+      const v = q.get(key);
+      if (v && (!allowed || allowed.includes(v))) set(v);
+    };
+    pick('store', ['all', 'ios', 'android'], setStore);
+    pick('type', ['all', 'games', 'apps'], setAppType);
+    pick('keyword', null, setKeyword);
+    pick('searchIn', ['title', 'summary', 'description', 'developer', 'appId'], setSearchIn);
+    pick('sortBy', ['updated', 'released', 'installs', 'score', 'ratings', 'reviews', 'publisher'], setSortBy);
+    pick('sortDir', ['asc', 'desc'], setSortDir);
+    setReady(true);
+  }, []);
+
   const filterRef = useRef(null);
   const colRef = useRef(null);
 
@@ -170,9 +187,10 @@ export default function AppMarketExplorerPage() {
   }, [store, appType, keyword, searchIn, sortBy, sortDir, price, category, iap, ads, contentRating, minRating, maxRating, minReviews, maxReviews, minInstalls, maxInstalls, page]);
 
   useEffect(() => {
+    if (!ready) return;
     setPage(1);
     fetchData(false, 1);
-  }, [store, appType, sortBy, sortDir, price, category, iap, ads, contentRating]);
+  }, [ready, store, appType, sortBy, sortDir, price, category, iap, ads, contentRating]);
 
   const handlePageChange = (newPage) => {
     setPage(newPage);
@@ -235,7 +253,7 @@ export default function AppMarketExplorerPage() {
   if (minInstalls || maxInstalls) activeChips.push({ key: 'installRange', label: `Installs: ${minInstalls || '0'}–${maxInstalls || '∞'}`, clear: () => { setMinInstalls(''); setMaxInstalls(''); } });
 
   return (
-    <div style={{ maxWidth: 1400, margin: '0 auto', padding: '24px 24px 80px', color: '#f8fafc' }}>
+    <div style={{ width: '100%', maxWidth: '100%', margin: 0, padding: '18px 16px 64px', color: '#f8fafc', boxSizing: 'border-box' }}>
       {/* Header & Breadcrumb */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, gap: 12 }}>
         <div>

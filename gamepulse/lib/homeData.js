@@ -1,0 +1,111 @@
+import prisma from '@/lib/prisma';
+
+// Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
+function classify(playStoreId) {
+  const id = String(playStoreId || '');
+  return {
+    store: id.startsWith('IOS_') ? 'ios' : 'android',
+    isGame: id.startsWith('GAME') || id === 'IOS_GAME',
+  };
+}
+
+function toCard(g, catById) {
+  const cat = catById.get(g.categoryId);
+  const { store, isGame } = classify(cat?.playStoreId);
+  return {
+    id: `${store}:${g.appId}`,
+    store,
+    isGame,
+    title: g.title,
+    developer: g.developer?.name || 'Unknown Developer',
+    icon: g.icon || '/logo.svg',
+    category: cat?.name || (isGame ? 'Game' : 'App'),
+    score: Number(g.score || 0),
+    ratings: Number(g.ratingCount || 0),
+    installs: Number(g.installs || 0),
+    price: Number(g.price || 0),
+    releasedAt: g.releasedAt ? new Date(g.releasedAt).toISOString() : null,
+    url:
+      store === 'ios'
+        ? `/api/app-link?bundleId=${encodeURIComponent(g.appId)}&title=${encodeURIComponent(g.title || '')}`
+        : `https://play.google.com/store/apps/details?id=${encodeURIComponent(g.appId)}`,
+  };
+}
+
+const EMPTY = {
+  ok: false,
+  stats: { total: 0, ios: 0, android: 0, games: 0, apps: 0, newThisWeek: 0, developers: 0 },
+  latestIos: [],
+  latestAndroid: [],
+  topIosGames: [],
+  topAndroidGames: [],
+  updatedAt: null,
+};
+
+export async function getHomeData() {
+  try {
+    const categories = await prisma.category.findMany({ select: { id: true, name: true, playStoreId: true } });
+    const catById = new Map(categories.map((c) => [c.id, c]));
+    const idsWhere = (pred) => categories.filter((c) => pred(classify(c.playStoreId))).map((c) => c.id);
+    const iosIds = idsWhere((c) => c.store === 'ios');
+    const androidIds = idsWhere((c) => c.store === 'android');
+    const iosGameIds = idsWhere((c) => c.store === 'ios' && c.isGame);
+    const androidGameIds = idsWhere((c) => c.store === 'android' && c.isGame);
+
+    const now = new Date();
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+    const live = { deletedAt: null };
+    const include = { developer: { select: { name: true } } };
+    const latest = (ids) =>
+      prisma.game.findMany({
+        where: { ...live, categoryId: { in: ids }, releasedAt: { not: null, lte: now } },
+        orderBy: [{ releasedAt: 'desc' }, { id: 'asc' }],
+        take: 8,
+        include,
+      });
+
+    const [perCategory, newThisWeek, developers, latestIos, latestAndroid, topIosGames, topAndroidGames] =
+      await Promise.all([
+        prisma.game.groupBy({ by: ['categoryId'], where: live, _count: { _all: true } }),
+        prisma.game.count({ where: { ...live, releasedAt: { gte: weekAgo, lte: now } } }),
+        prisma.developer.count(),
+        latest(iosIds),
+        latest(androidIds),
+        prisma.game.findMany({
+          where: { ...live, categoryId: { in: iosGameIds } },
+          orderBy: [{ ratingCount: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
+          take: 12,
+          include,
+        }),
+        prisma.game.findMany({
+          where: { ...live, categoryId: { in: androidGameIds } },
+          orderBy: [{ installs: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
+          take: 12,
+          include,
+        }),
+      ]);
+
+    const stats = { total: 0, ios: 0, android: 0, games: 0, apps: 0, newThisWeek, developers };
+    for (const row of perCategory) {
+      const n = row._count._all;
+      const { store, isGame } = classify(catById.get(row.categoryId)?.playStoreId);
+      stats.total += n;
+      stats[store] += n;
+      stats[isGame ? 'games' : 'apps'] += n;
+    }
+
+    const card = (g) => toCard(g, catById);
+    return {
+      ok: true,
+      stats,
+      latestIos: latestIos.map(card),
+      latestAndroid: latestAndroid.map(card),
+      topIosGames: topIosGames.map(card),
+      topAndroidGames: topAndroidGames.map(card),
+      updatedAt: now.toISOString(),
+    };
+  } catch (e) {
+    console.error('[home] failed to load data:', e.message);
+    return EMPTY;
+  }
+}

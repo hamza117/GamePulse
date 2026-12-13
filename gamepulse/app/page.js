@@ -1,7 +1,10 @@
-'use client';
+import HomePage from '@/components/home/HomePage';
+import { getHomeData } from '@/lib/homeData';
 
-import HomeLanding from '@/components/HomeLanding';
+// Rebuild the homepage at most every 5 minutes; visitors get the cached page instantly
+export const revalidate = 300;
 
-export default function Home() {
-  return <HomeLanding />;
+export default async function Home() {
+  const data = await getHomeData();
+  return <HomePage data={data} />;
 }
