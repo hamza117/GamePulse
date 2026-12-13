@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma';
+import { ensureSchema } from '@/lib/ensureSchema';
 
 // Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
 function classify(playStoreId) {
@@ -22,7 +23,10 @@ function toCard(g, catById) {
     category: cat?.name || (isGame ? 'Game' : 'App'),
     score: Number(g.score || 0),
     ratings: Number(g.ratingCount || 0),
-    installs: Number(g.installs || 0),
+    installs: Number(g.realInstalls || g.installs || 0),
+    dailyInstalls: g.dailyInstalls ?? null,
+    dailyRatings: g.dailyRatings ?? null,
+    ratingsGrowth7d: g.ratingsGrowth7d ?? null,
     price: Number(g.price || 0),
     releasedAt: g.releasedAt ? new Date(g.releasedAt).toISOString() : null,
     url:
@@ -39,11 +43,14 @@ const EMPTY = {
   latestAndroid: [],
   topIosGames: [],
   topAndroidGames: [],
+  risingAndroid: [],
+  risingIos: [],
   updatedAt: null,
 };
 
 export async function getHomeData() {
   try {
+    await ensureSchema();
     const categories = await prisma.category.findMany({ select: { id: true, name: true, playStoreId: true } });
     const catById = new Map(categories.map((c) => [c.id, c]));
     const idsWhere = (pred) => categories.filter((c) => pred(classify(c.playStoreId))).map((c) => c.id);
@@ -64,7 +71,7 @@ export async function getHomeData() {
         include,
       });
 
-    const [perCategory, newThisWeek, developers, latestIos, latestAndroid, topIosGames, topAndroidGames] =
+    const [perCategory, newThisWeek, developers, latestIos, latestAndroid, topIosGames, topAndroidGames, risingAndroid, risingIos] =
       await Promise.all([
         prisma.game.groupBy({ by: ['categoryId'], where: live, _count: { _all: true } }),
         prisma.game.count({ where: { ...live, releasedAt: { gte: weekAgo, lte: now } } }),
@@ -79,7 +86,20 @@ export async function getHomeData() {
         }),
         prisma.game.findMany({
           where: { ...live, categoryId: { in: androidGameIds } },
-          orderBy: [{ installs: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
+          orderBy: [{ installs: { sort: 'desc', nulls: 'last' } }, { realInstalls: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
+          take: 12,
+          include,
+        }),
+        // Growing fastest (step 4 metrics; empty until the crawler has two days of snapshots)
+        prisma.game.findMany({
+          where: { ...live, categoryId: { in: androidIds }, dailyInstalls: { gt: 0 } },
+          orderBy: [{ dailyInstalls: 'desc' }, { id: 'asc' }],
+          take: 12,
+          include,
+        }),
+        prisma.game.findMany({
+          where: { ...live, categoryId: { in: iosIds }, dailyRatings: { gt: 0 } },
+          orderBy: [{ dailyRatings: 'desc' }, { id: 'asc' }],
           take: 12,
           include,
         }),
@@ -102,6 +122,8 @@ export async function getHomeData() {
       latestAndroid: latestAndroid.map(card),
       topIosGames: topIosGames.map(card),
       topAndroidGames: topAndroidGames.map(card),
+      risingAndroid: risingAndroid.map(card),
+      risingIos: risingIos.map(card),
       updatedAt: now.toISOString(),
     };
   } catch (e) {

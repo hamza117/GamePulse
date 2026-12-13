@@ -44,6 +44,9 @@ const DEFAULT_COLUMNS = {
   rank: true,
   appType: true,
   installs: true,
+  dailyInstalls: true,
+  dailyRatings: true,
+  growth: true,
   rating: true,
   ratings: true,
   reviews: true,
@@ -60,6 +63,9 @@ const COLUMN_LABELS = [
   ['rank', '#'],
   ['appType', 'Type (Game/App)'],
   ['installs', 'Installs'],
+  ['dailyInstalls', 'Daily Installs'],
+  ['dailyRatings', 'New Ratings / Day'],
+  ['growth', 'Growth (7d)'],
   ['rating', 'Score'],
   ['ratings', 'Ratings'],
   ['reviews', 'Reviews'],
@@ -130,7 +136,7 @@ export default function AppMarketExplorerPage() {
     pick('type', ['all', 'games', 'apps'], setAppType);
     pick('keyword', null, setKeyword);
     pick('searchIn', ['title', 'summary', 'description', 'developer', 'appId'], setSearchIn);
-    pick('sortBy', ['updated', 'released', 'installs', 'score', 'ratings', 'reviews', 'publisher'], setSortBy);
+    pick('sortBy', ['updated', 'released', 'installs', 'dailyInstalls', 'dailyRatings', 'growth', 'score', 'ratings', 'reviews', 'publisher'], setSortBy);
     pick('sortDir', ['asc', 'desc'], setSortDir);
     setReady(true);
   }, []);
@@ -206,7 +212,7 @@ export default function AppMarketExplorerPage() {
   const handleExportCsv = () => {
     const rows = data.items || [];
     if (rows.length === 0) return;
-    const headers = ['#', 'Store', 'Type', 'App Name', 'App ID', 'Publisher', 'Installs', 'Score', 'Ratings', 'Reviews', 'Category', 'Price', 'IAP', 'Version', 'Released', 'Updated', 'URL'];
+    const headers = ['#', 'Store', 'Type', 'App Name', 'App ID', 'Publisher', 'Installs', 'Daily Installs', 'New Ratings/Day', 'Growth 7d %', 'Score', 'Ratings', 'Reviews', 'Category', 'Price', 'IAP', 'Version', 'Released', 'Updated', 'URL'];
     const csvLines = [
       headers.join(','),
       ...rows.map((r, i) => [
@@ -217,6 +223,9 @@ export default function AppMarketExplorerPage() {
         r.appId,
         `"${String(r.developer || '').replace(/"/g, '""')}"`,
         `"${r.installsText}"`,
+        r.dailyInstalls ?? '',
+        r.dailyRatings ?? '',
+        r.ratingsGrowth7d ?? '',
         r.score ? r.score.toFixed(2) : 0,
         r.ratings,
         r.reviews,
@@ -362,6 +371,9 @@ export default function AppMarketExplorerPage() {
             <option value="updated">Last Updated</option>
             <option value="released">Release Date</option>
             <option value="installs">Total Installs</option>
+            <option value="dailyInstalls">Daily Installs</option>
+            <option value="dailyRatings">New Ratings / Day</option>
+            <option value="growth">Growth (7d)</option>
             <option value="score">Store Score</option>
             <option value="ratings">Rating Count</option>
             <option value="reviews">Review Count</option>
@@ -583,6 +595,9 @@ export default function AppMarketExplorerPage() {
                 <th style={{ padding: '12px 12px' }}>App</th>
                 {columns.appType && <th style={{ padding: '12px 10px' }}>Type</th>}
                 {columns.installs && <th style={{ padding: '12px 12px' }}>Installs</th>}
+                {columns.dailyInstalls && <th style={{ padding: '12px 12px' }} title="Google Play installs per day over the last ~7 days, from daily snapshots">Daily Installs</th>}
+                {columns.dailyRatings && <th style={{ padding: '12px 12px' }} title="New ratings per day over the last ~7 days (both stores)">Ratings / Day</th>}
+                {columns.growth && <th style={{ padding: '12px 12px' }} title="Rating-count growth over the last ~7 days">Growth 7d</th>}
                 {columns.rating && <th style={{ padding: '12px 12px' }}>Score</th>}
                 {columns.ratings && <th style={{ padding: '12px 12px' }}>Ratings</th>}
                 {columns.reviews && <th style={{ padding: '12px 12px' }}>Reviews</th>}
@@ -618,7 +633,10 @@ export default function AppMarketExplorerPage() {
                       </span>
                     </td>
                   )}
-                  {columns.installs && <td style={{ padding: '10px 12px', color: '#34d399', fontWeight: 600, whiteSpace: 'nowrap' }}>{item.installsText}</td>}
+                  {columns.installs && <td style={{ padding: '10px 12px', color: '#34d399', fontWeight: 600, whiteSpace: 'nowrap' }} title={item.installsText}>{item.realInstalls ? formatCompact(item.realInstalls) : item.installsText}</td>}
+                  {columns.dailyInstalls && <td style={{ padding: '10px 12px', color: '#34d399', whiteSpace: 'nowrap' }}>{item.dailyInstalls != null ? (item.dailyInstalls > 0 ? '+' + formatCompact(item.dailyInstalls) : '0') : '—'}</td>}
+                  {columns.dailyRatings && <td style={{ padding: '10px 12px', color: '#cbd5e1', whiteSpace: 'nowrap' }}>{item.dailyRatings != null ? (item.dailyRatings > 0 ? '+' + formatCompact(Math.round(item.dailyRatings)) : '0') : '—'}</td>}
+                  {columns.growth && <td style={{ padding: '10px 12px', whiteSpace: 'nowrap', color: item.ratingsGrowth7d > 0 ? '#34d399' : item.ratingsGrowth7d < 0 ? '#f87171' : '#94a3b8' }}>{item.ratingsGrowth7d != null ? (item.ratingsGrowth7d > 0 ? '+' : '') + item.ratingsGrowth7d.toFixed(1) + '%' : '—'}</td>}
                   {columns.rating && <td style={{ padding: '10px 12px', color: '#fbbf24' }}>{item.score ? item.score.toFixed(2) : '—'}</td>}
                   {columns.ratings && <td style={{ padding: '10px 12px', color: '#cbd5e1' }}>{formatCompact(item.ratings)}</td>}
                   {columns.reviews && <td style={{ padding: '10px 12px', color: '#cbd5e1' }}>{formatCompact(item.reviews)}</td>}

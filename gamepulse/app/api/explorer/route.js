@@ -1,5 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import prisma from '@/lib/prisma';
+import { ensureSchema } from '@/lib/ensureSchema';
 
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const appstore = require('app-store-scraper');
@@ -129,6 +130,7 @@ function dbRowToExplorerItem(g) {
     String(g.category?.playStoreId || '').startsWith('GAME') ||
     g.category?.playStoreId === 'IOS_GAME';
   const installs = Number(g.installs || 0);
+  const realInstalls = Number(g.realInstalls || 0);
   const price = Number(g.price || 0);
 
   return {
@@ -149,8 +151,12 @@ function dbRowToExplorerItem(g) {
       : `https://play.google.com/store/apps/details?id=${g.appId}`,
     category: g.category?.name || (isGame ? 'Game' : 'App'),
     genreId: g.category?.playStoreId || 'GAME',
-    installs: isIos ? 0 : installs,
-    installsText: isIos ? '—' : installs > 0 ? `${installs.toLocaleString()}+` : '—',
+    installs: isIos ? 0 : realInstalls || installs,
+    installsText: isIos ? '—' : realInstalls > 0 ? realInstalls.toLocaleString() : installs > 0 ? `${installs.toLocaleString()}+` : '—',
+    realInstalls: isIos ? null : realInstalls || null,
+    dailyInstalls: g.dailyInstalls ?? null,
+    dailyRatings: g.dailyRatings ?? null,
+    ratingsGrowth7d: g.ratingsGrowth7d ?? null,
     score: Number(g.score || 0),
     // DB only stores the rating count; written-review count is not stored yet
     ratings: Number(g.ratingCount || 0),
@@ -246,13 +252,13 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
 
   // Also load accumulated real records from Turso
   tasks.push(
-    prisma.game
-      .findMany({
+    ensureSchema()
+      .then(() => prisma.game.findMany({
         where: { deletedAt: null },
         include: { developer: { select: { name: true } }, category: { select: { name: true, playStoreId: true } } },
         orderBy: { lastUpdated: 'desc' },
         take: 400,
-      })
+      }))
       .then((rows) => rows.map(dbRowToExplorerItem))
       .catch(() => [])
   );
@@ -658,13 +664,17 @@ function buildWhere(p, meta) {
 
 function buildOrderBy({ sortBy, sortDir }) {
   const nullsLast = (field) => ({ [field]: { sort: sortDir, nulls: 'last' } });
+  // Installs: store bracket first (all rows have it), then the near-exact count where known
+  if (sortBy === 'installs') return [nullsLast('installs'), nullsLast('realInstalls'), { id: 'asc' }];
   const primary = {
     released: nullsLast('releasedAt'),
     updated: nullsLast('lastUpdated'),
-    installs: nullsLast('installs'),
     score: nullsLast('score'),
     ratings: nullsLast('ratingCount'),
     reviews: nullsLast('ratingCount'),
+    dailyInstalls: nullsLast('dailyInstalls'),
+    dailyRatings: nullsLast('dailyRatings'),
+    growth: nullsLast('ratingsGrowth7d'),
     publisher: { developer: { name: sortDir } },
   }[sortBy] || nullsLast('lastUpdated');
   return [primary, { id: 'asc' }]; // stable order so paging never repeats/skips rows
@@ -769,6 +779,7 @@ export async function GET(request) {
     // "Refresh Live" still pulls straight from the stores (and saves what it finds)
     if (!p.refresh) {
       let t = Date.now();
+      await ensureSchema();
       const meta = await getCategoryMeta();
       timing.meta = Date.now() - t;
       t = Date.now();

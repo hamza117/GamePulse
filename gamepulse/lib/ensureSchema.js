@@ -1,0 +1,43 @@
+import prisma from '@/lib/prisma';
+
+// Columns added after the database was first created. Prisma selects every column it knows about,
+// so they must exist before any Game query runs. SQLite/Turso has no "ADD COLUMN IF NOT EXISTS",
+// so we read the table's columns and add only the missing ones. Runs once per server instance.
+// Keep in sync with scripts/lib/bulkStore.cjs (the crawler runs the same check).
+const GAME_COLUMNS = [
+  ['realInstalls', 'BIGINT'],
+  ['dailyInstalls', 'INTEGER'],
+  ['dailyRatings', 'REAL'],
+  ['ratingsGrowth7d', 'REAL'],
+  ['metricsUpdatedAt', 'DATETIME'],
+];
+const INDEXES = [
+  'CREATE INDEX IF NOT EXISTS "Game_dailyInstalls_idx" ON "Game"("dailyInstalls" DESC)',
+  'CREATE INDEX IF NOT EXISTS "Game_dailyRatings_idx" ON "Game"("dailyRatings" DESC)',
+];
+
+let ready = null;
+
+export function ensureSchema() {
+  if (!ready) {
+    ready = (async () => {
+      const cols = await prisma.$queryRawUnsafe('PRAGMA table_info("Game")');
+      const have = new Set(cols.map((c) => c.name));
+      for (const [name, type] of GAME_COLUMNS) {
+        if (!have.has(name)) {
+          try {
+            await prisma.$executeRawUnsafe(`ALTER TABLE "Game" ADD COLUMN "${name}" ${type}`);
+          } catch (e) {
+            // Another instance may have added it at the same moment
+            if (!/duplicate column/i.test(e.message)) throw e;
+          }
+        }
+      }
+      for (const sql of INDEXES) await prisma.$executeRawUnsafe(sql);
+    })().catch((e) => {
+      ready = null; // retry on the next request
+      throw e;
+    });
+  }
+  return ready;
+}

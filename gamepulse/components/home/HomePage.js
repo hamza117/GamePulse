@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Search, Database, Radar, TrendingUp, Users, ArrowRight } from 'lucide-react';
+import { Search, Database, Radar, TrendingUp, Users, ArrowRight, DollarSign } from 'lucide-react';
 import styles from './Home.module.css';
 
 function compact(n) {
@@ -122,10 +122,18 @@ const TOOLS = [
     color: '#d4a853',
   },
   {
-    title: 'Install & Revenue Estimates',
-    text: 'Daily installs from Google Play install counts, plus modeled estimates for the App Store.',
+    title: 'Daily Installs & Growth',
+    text: 'Daily Google Play installs and new ratings per day in both stores, measured from daily snapshots. Sort the Explorer by growth.',
+    href: '/app-market-explorer?sortBy=dailyInstalls&sortDir=desc',
     icon: TrendingUp,
     color: '#34d399',
+    live: true,
+  },
+  {
+    title: 'Revenue & iOS Install Estimates',
+    text: 'Modeled App Store installs and revenue estimates for both stores.',
+    icon: DollarSign,
+    color: '#f472b6',
   },
   {
     title: 'Publisher Tracking',
@@ -224,6 +232,35 @@ export default function HomePage({ data }) {
           <ReleaseList title="Google Play" store="android" items={data.latestAndroid} now={now} />
         </div>
       </section>
+
+      {(data.risingAndroid.length > 0 || data.risingIos.length > 0) && (
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <div>
+              <h2 className={styles.sectionTitle}>Growing fastest</h2>
+              <div className={styles.sectionSub}>Measured from our daily snapshots over the last ~7 days</div>
+            </div>
+          </div>
+          <div className={styles.twoCol}>
+            <TopGrid
+              title="Google Play"
+              subtitle="Most installs per day"
+              store="android"
+              items={data.risingAndroid}
+              metric={(a) => `+${compact(a.dailyInstalls)}/day`}
+              href={explorer({ store: 'android', sortBy: 'dailyInstalls', sortDir: 'desc' })}
+            />
+            <TopGrid
+              title="App Store"
+              subtitle="Most new ratings per day"
+              store="ios"
+              items={data.risingIos}
+              metric={(a) => `+${compact(Math.round(a.dailyRatings))} ratings/day`}
+              href={explorer({ store: 'ios', sortBy: 'dailyRatings', sortDir: 'desc' })}
+            />
+          </div>
+        </section>
+      )}
 
       <section className={styles.section}>
         <div className={styles.sectionHead}>

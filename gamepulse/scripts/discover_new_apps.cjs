@@ -144,6 +144,7 @@ function playRecord(a) {
     score: a.score || 0,
     ratings: a.ratings || 0,
     installs: a.minInstalls || 0,
+    realInstalls: a.maxInstalls || 0, // near-exact count; daily snapshots of it give daily installs
     price: a.price || 0,
     offersIAP: a.offersIAP,
     adSupported: a.adSupported,

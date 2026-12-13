@@ -5,11 +5,45 @@
 //
 // Record shape (same as the crawlers produce):
 // { appId, title, description, icon, score, ratings, installs, price, offersIAP, adSupported,
-//   contentRating, version, releasedAt: Date|null, updatedAt: Date|null, developer, genreId, genreName }
+//   contentRating, version, releasedAt: Date|null, updatedAt: Date|null, developer, genreId, genreName,
+//   realInstalls? (Google Play near-exact install count) }
+//
+// Every save also writes one Snapshot row per app per UTC day and refreshes the app's growth
+// metrics (dailyInstalls, dailyRatings, ratingsGrowth7d) from the last ~7 days of snapshots.
 const { createClient } = require('@libsql/client');
 const { randomUUID } = require('crypto');
 
 const CHUNK = 100;
+const DAY_MS = 24 * 3600 * 1000;
+
+// Keep in sync with lib/ensureSchema.js (the website runs the same check)
+const GAME_COLUMNS = [
+  ['realInstalls', 'BIGINT'],
+  ['dailyInstalls', 'INTEGER'],
+  ['dailyRatings', 'REAL'],
+  ['ratingsGrowth7d', 'REAL'],
+  ['metricsUpdatedAt', 'DATETIME'],
+];
+const SCHEMA_SQL = [
+  `CREATE TABLE IF NOT EXISTS "Snapshot" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "timestamp" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "gameId" TEXT NOT NULL,
+    "downloads" BIGINT,
+    "rating" REAL,
+    "reviewCount" BIGINT,
+    "ranking" INTEGER,
+    "version" TEXT,
+    "updateDate" DATETIME,
+    "deletedAt" DATETIME,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL,
+    CONSTRAINT "Snapshot_gameId_fkey" FOREIGN KEY ("gameId") REFERENCES "Game" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+  )`,
+  'CREATE INDEX IF NOT EXISTS "Snapshot_gameId_timestamp_idx" ON "Snapshot"("gameId", "timestamp")',
+  'CREATE INDEX IF NOT EXISTS "Game_dailyInstalls_idx" ON "Game"("dailyInstalls" DESC)',
+  'CREATE INDEX IF NOT EXISTS "Game_dailyRatings_idx" ON "Game"("dailyRatings" DESC)',
+];
 const MAX_DESCRIPTION = 2000;
 
 function dbClient() {
@@ -33,6 +67,25 @@ function chunks(arr, size) {
 
 function createBulkStore(client = dbClient()) {
   const categoryIds = new Map(); // playStoreId -> id
+  let schemaReady = null;
+
+  function ensureSchema() {
+    if (!schemaReady) {
+      schemaReady = (async () => {
+        const rs = await client.execute('PRAGMA table_info("Game")');
+        const have = new Set(rs.rows.map((r) => r.name));
+        for (const [name, type] of GAME_COLUMNS) {
+          if (!have.has(name)) {
+            await client.execute(`ALTER TABLE "Game" ADD COLUMN "${name}" ${type}`).catch((e) => {
+              if (!/duplicate column/i.test(e.message)) throw e;
+            });
+          }
+        }
+        for (const sql of SCHEMA_SQL) await client.execute(sql);
+      })();
+    }
+    return schemaReady;
+  }
   const developerIds = new Map(); // name -> id
 
   async function ensureCategories(records) {
@@ -85,8 +138,8 @@ function createBulkStore(client = dbClient()) {
   const UPSERT_SQL = `
     INSERT INTO "Game" (id, appId, title, description, icon, score, ratingCount, installs, price, isFree,
       offersIAP, adSupported, version, contentRating, releasedAt, lastUpdated, developerId, categoryId,
-      createdAt, updatedAt)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      createdAt, updatedAt, realInstalls)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(appId) DO UPDATE SET
       title = excluded.title,
       description = CASE WHEN excluded.description <> '' THEN excluded.description ELSE "Game".description END,
@@ -94,6 +147,7 @@ function createBulkStore(client = dbClient()) {
       score = excluded.score,
       ratingCount = excluded.ratingCount,
       installs = CASE WHEN excluded.installs > 0 THEN excluded.installs ELSE "Game".installs END,
+      realInstalls = CASE WHEN excluded.realInstalls > 0 THEN excluded.realInstalls ELSE "Game".realInstalls END,
       price = excluded.price,
       isFree = excluded.isFree,
       offersIAP = excluded.offersIAP,
@@ -114,11 +168,91 @@ function createBulkStore(client = dbClient()) {
        OR "Game".categoryId IS NOT excluded.categoryId
        OR "Game".lastUpdated IS NOT COALESCE(excluded.lastUpdated, "Game".lastUpdated)
        OR (excluded.installs > 0 AND "Game".installs IS NOT excluded.installs)
+       OR (excluded.realInstalls > 0 AND "Game".realInstalls IS NOT excluded.realInstalls)
        OR "Game".deletedAt IS NOT NULL`;
+
+  // One row per app per UTC day (id = d:<appId>:<YYYY-MM-DD>). Re-saving the same day only
+  // rewrites the row when a number changed. Apps with no ratings and no install count are skipped:
+  // there is nothing to measure yet.
+  const SNAPSHOT_SQL = `
+    INSERT INTO "Snapshot" (id, timestamp, gameId, downloads, rating, reviewCount, version, createdAt, updatedAt)
+    SELECT ?, ?, g.id, ?, ?, ?, ?, ?, ? FROM "Game" g WHERE g.appId = ?
+    ON CONFLICT(id) DO UPDATE SET
+      timestamp = excluded.timestamp,
+      downloads = excluded.downloads,
+      rating = excluded.rating,
+      reviewCount = excluded.reviewCount,
+      version = excluded.version,
+      updatedAt = excluded.updatedAt
+    WHERE "Snapshot".downloads IS NOT excluded.downloads
+       OR "Snapshot".reviewCount IS NOT excluded.reviewCount
+       OR "Snapshot".version IS NOT excluded.version`;
+
+  async function writeSnapshots(records) {
+    const now = new Date();
+    const day = now.toISOString().slice(0, 10);
+    const stamp = sqlDate(now);
+    const stmts = records
+      .filter((r) => Number(r.ratings) > 0 || Number(r.realInstalls) > 0)
+      .map((r) => ({
+        sql: SNAPSHOT_SQL,
+        args: [
+          `d:${r.appId}:${day}`,
+          stamp,
+          Math.round(Number(r.realInstalls || 0)) || null,
+          Number(r.score || 0),
+          Math.round(Number(r.ratings || 0)),
+          r.version || null,
+          stamp,
+          stamp,
+          r.appId,
+        ],
+      }));
+    if (stmts.length) await client.batch(stmts, 'write');
+  }
+
+  // Growth over the last ~7 days: compare the newest snapshot with the oldest one that is at
+  // least 20 hours older (so a value always spans about a day or more).
+  async function refreshMetrics(appIds) {
+    if (appIds.length === 0) return;
+    const since = sqlDate(new Date(Date.now() - 8 * DAY_MS));
+    const rs = await client.execute({
+      sql: `SELECT g.id AS gameId, s.timestamp, s.downloads, s.reviewCount
+            FROM "Snapshot" s JOIN "Game" g ON g.id = s.gameId
+            WHERE g.appId IN (${appIds.map(() => '?').join(',')}) AND s.timestamp >= ?
+            ORDER BY s.timestamp ASC`,
+      args: [...appIds, since],
+    });
+    const byGame = new Map();
+    rs.rows.forEach((r) => {
+      if (!byGame.has(r.gameId)) byGame.set(r.gameId, []);
+      byGame.get(r.gameId).push({ t: new Date(r.timestamp).getTime(), d: r.downloads == null ? null : Number(r.downloads), r: Number(r.reviewCount || 0) });
+    });
+
+    const stamp = sqlDate(new Date());
+    const updates = [];
+    for (const [gameId, snaps] of byGame) {
+      const last = snaps[snaps.length - 1];
+      const base = snaps.find((s) => last.t - s.t >= 20 * 3600 * 1000);
+      if (!base) continue; // first day we see this app: nothing to compare yet
+      const days = (last.t - base.t) / DAY_MS;
+      const dailyInstalls = last.d != null && base.d != null ? Math.max(0, Math.round((last.d - base.d) / days)) : null;
+      const dailyRatings = Math.round(((last.r - base.r) / days) * 10) / 10;
+      const growth = base.r > 0 ? Math.round(((last.r - base.r) / base.r) * 100 * (7 / days) * 100) / 100 : null;
+      updates.push({
+        // Only rewrite when a metric changed (saves database write quota)
+        sql: `UPDATE "Game" SET dailyInstalls = ?, dailyRatings = ?, ratingsGrowth7d = ?, metricsUpdatedAt = ?
+              WHERE id = ? AND (dailyInstalls IS NOT ? OR dailyRatings IS NOT ? OR ratingsGrowth7d IS NOT ?)`,
+        args: [dailyInstalls, dailyRatings, growth, stamp, gameId, dailyInstalls, dailyRatings, growth],
+      });
+    }
+    if (updates.length) await client.batch(updates, 'write');
+  }
 
   async function upsertApps(records) {
     const valid = records.filter((r) => r && r.appId && r.title && r.genreId);
     if (valid.length === 0) return { saved: 0, changed: 0 };
+    await ensureSchema();
     await ensureCategories(valid);
     await ensureDevelopers(valid.map((r) => ({ ...r, developer: r.developer || 'Unknown Developer' })));
 
@@ -151,12 +285,15 @@ function createBulkStore(client = dbClient()) {
               categoryIds.get(r.genreId),
               now,
               now,
+              Math.round(Number(r.realInstalls || 0)) || null,
             ],
           };
         }),
         'write'
       );
       changed += results.reduce((n, rs) => n + (rs.rowsAffected || 0), 0);
+      await writeSnapshots(part);
+      await refreshMetrics(part.map((r) => r.appId));
     }
     return { saved: valid.length, changed };
   }
