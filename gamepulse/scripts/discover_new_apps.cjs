@@ -22,6 +22,11 @@ const ONLY = arg('only', '');
 const IOS_FILES_PER_RUN = Number(arg('ios-files', process.env.IOS_FILES_PER_RUN || 12));
 const PLAY_SEEDS_PER_RUN = Number(arg('play-seeds', process.env.PLAY_SEEDS_PER_RUN || 12));
 const PLAY_DETAILS_PER_RUN = Number(arg('play-details', process.env.PLAY_DETAILS_PER_RUN || 150));
+// Time budget for the whole run (backfill runs are long). The App Store phase stops starting new
+// lookups at 70% of it so Google Play and the estimates still get their turn.
+const MAX_MINUTES = Number(arg('max-minutes', process.env.MAX_MINUTES || 25));
+const STARTED = Date.now();
+const minutesUsed = () => (Date.now() - STARTED) / 60000;
 const ROTATE_MINUTES = Number(process.env.ROTATE_MINUTES || 60);
 const slot = Math.floor(Date.now() / (ROTATE_MINUTES * 60 * 1000));
 
@@ -108,8 +113,15 @@ async function discoverIos(store) {
   let found = 0;
   let saved = 0;
   let changed = 0;
-  // Lookup API allows roughly 20 calls/minute per IP: 2 at a time with a pause stays under it
+  // Lookup API allows roughly 20 calls/minute per IP: 2 at a time with a pause stays under it.
+  // Every batch is saved straight away, so a long run fills the site as it goes.
+  let done = 0;
+  let stopped = false;
   await pool(batches, 2, async (batch) => {
+    if (minutesUsed() > MAX_MINUTES * 0.7) {
+      stopped = true;
+      return;
+    }
     const json = JSON.parse(
       await fetchWithRetry(`https://itunes.apple.com/lookup?id=${batch.join(',')}&country=us&entity=software`)
     );
@@ -118,8 +130,11 @@ async function discoverIos(store) {
     const r = await store.upsertApps(records);
     saved += r.saved;
     changed += r.changed;
-    await sleep(2500);
+    done++;
+    if (done % 25 === 0) console.log(`[iOS] ${done}/${batches.length} lookups, ${saved} saved so far (${minutesUsed().toFixed(1)} min)`);
+    await sleep(4000);
   });
+  if (stopped) console.log(`[iOS] time budget reached after ${done}/${batches.length} lookups; the next runs continue from the following files`);
   console.log(`[iOS] looked up ${found} apps (US store), saved ${saved}, new or changed ${changed}`);
   return saved;
 }
@@ -186,11 +201,23 @@ async function discoverPlay(store) {
   const fresh = Array.from(candidates).filter((id) => !known.has(id)).slice(0, PLAY_DETAILS_PER_RUN);
   console.log(`[Play] ${candidates.size} candidates, ${known.size} already known, fetching ${fresh.length} new`);
 
-  const details = await pool(fresh, 4, (appId) => gplay.app({ appId, country: 'us' }));
-  const records = details.filter(Boolean).map(playRecord);
-  const r = await store.upsertApps(records);
-  console.log(`[Play] saved ${r.saved} new apps (${fresh.length - records.length} failed to load)`);
-  return r.saved;
+  // Fetch and save in chunks of 100 so a long run fills the site as it goes
+  let saved = 0;
+  let failed = 0;
+  for (let i = 0; i < fresh.length; i += 100) {
+    if (minutesUsed() > MAX_MINUTES * 0.95) {
+      console.log(`[Play] time budget reached after ${i} apps`);
+      break;
+    }
+    const chunk = fresh.slice(i, i + 100);
+    const details = await pool(chunk, 4, (appId) => gplay.app({ appId, country: 'us' }));
+    const records = details.filter(Boolean).map(playRecord);
+    failed += chunk.length - records.length;
+    saved += (await store.upsertApps(records)).saved;
+    console.log(`[Play] ${Math.min(i + 100, fresh.length)}/${fresh.length} fetched, ${saved} saved (${minutesUsed().toFixed(1)} min)`);
+  }
+  console.log(`[Play] saved ${saved} new apps (${failed} failed to load)`);
+  return saved;
 }
 
 // ---------------------------------------------------------------------------

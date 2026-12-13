@@ -5,8 +5,17 @@ on:
     # Every 3 hours. The repo is private, so runs use GitHub Actions minutes (2,000 free/month):
     # ~6 min x 8 runs/day = ~1,450 min/month. Running hourly would go over the free tier.
     - cron: '17 */3 * * *'
+  # Backfill: editing .github/backfill-request.txt and pushing starts one long run that reads
+  # Apple's whole new-app list (~157k apps) and much more of Google Play. It saves as it goes.
+  push:
+    branches: [main]
+    paths: ['.github/backfill-request.txt']
   workflow_dispatch:
     inputs:
+      backfill:
+        description: 'Backfill: one long run (up to ~2.5 h) that loads as much as possible'
+        type: boolean
+        default: false
       all:
         description: 'Crawl every store chart now (first fill / full refresh)'
         type: boolean
@@ -15,10 +24,15 @@ on:
         description: 'App Store new-app sitemap files to read (each has ~200 apps)'
         default: '30'
 
+# Never run two crawls at once; a scheduled run waits for a running backfill
+concurrency:
+  group: auto-discover
+  cancel-in-progress: false
+
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ (github.event_name == 'push' || inputs.backfill) && 150 || 30 }}
     defaults:
       run:
         working-directory: gamepulse
@@ -26,6 +40,7 @@ jobs:
       TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
       TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
       ROTATE_MINUTES: '180'
+      BACKFILL: ${{ (github.event_name == 'push' || inputs.backfill) && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,12 +53,13 @@ jobs:
       - name: Store charts (Google Play + App Store top / new lists)
         env:
           TASKS_PER_RUN: '14'
-        run: node scripts/discover_explorer_data.cjs ${{ github.event_name == 'workflow_dispatch' && inputs.all && '--all' || '' }}
+        run: node scripts/discover_explorer_data.cjs ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.all || inputs.backfill))) && '--all' || '' }}
 
       - name: Discover new apps (App Store new-app sitemap + Google Play app graph)
         if: always()
         env:
-          IOS_FILES_PER_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_files || '30' }}
-          PLAY_SEEDS_PER_RUN: '15'
-          PLAY_DETAILS_PER_RUN: '150'
+          IOS_FILES_PER_RUN: ${{ env.BACKFILL && '800' || (github.event_name == 'workflow_dispatch' && inputs.ios_files || '30') }}
+          PLAY_SEEDS_PER_RUN: ${{ env.BACKFILL && '80' || '15' }}
+          PLAY_DETAILS_PER_RUN: ${{ env.BACKFILL && '2500' || '150' }}
+          MAX_MINUTES: ${{ env.BACKFILL && '125' || '20' }}
         run: node scripts/discover_new_apps.cjs

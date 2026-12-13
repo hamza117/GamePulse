@@ -1,0 +1,2 @@
+Edit this file and push to main to start a backfill run of "Auto Discover Apps & Games".
+Requested: 2026-12-13 (first full fill of the live database)
