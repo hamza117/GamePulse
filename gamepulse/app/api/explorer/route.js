@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import prisma from '@/lib/prisma';
 
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const appstore = require('app-store-scraper');
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const explorerCache = new Map();
 const detailCache = new Map();
@@ -142,8 +143,10 @@ function dbRowToExplorerItem(g) {
     description: g.description || '',
     developer: g.developer?.name || 'Unknown Developer',
     icon: g.icon || '/logo.svg',
-    // iOS link is resolved from the bundle ID later (resolveIosLinks)
-    url: isIos ? null : `https://play.google.com/store/apps/details?id=${g.appId}`,
+    // iOS: /api/app-link looks up the App Store page from the bundle ID when clicked
+    url: isIos
+      ? `/api/app-link?bundleId=${encodeURIComponent(g.appId)}&title=${encodeURIComponent(g.title || '')}`
+      : `https://play.google.com/store/apps/details?id=${g.appId}`,
     category: g.category?.name || (isGame ? 'Game' : 'App'),
     genreId: g.category?.playStoreId || 'GAME',
     installs: isIos ? 0 : installs,
@@ -168,8 +171,8 @@ function dbRowToExplorerItem(g) {
 }
 
 async function persistToTurso(items) {
-  // Persist up to 25 detailed items per request in background so DB grows continuously
-  const candidates = items.filter((i) => i.releasedAt || i.updatedAt).slice(0, 25);
+  // Persist live results so the database keeps growing from every live fetch / search
+  const candidates = items.filter((i) => i.releasedAt || i.updatedAt).slice(0, 100);
   if (candidates.length === 0) return;
 
   await Promise.allSettled(
@@ -355,7 +358,8 @@ async function fetchLiveDataset(storeMode, appType, keyword, forceRefresh) {
   if (combined.length > 0) {
     explorerCache.set(cacheKey, { ts: Date.now(), items: combined });
     // Persist new iOS/Android items into Turso asynchronously
-    persistToTurso(liveItems).catch(() => {});
+    // after(): runs once the response is sent; plain fire-and-forget gets killed on Vercel
+    after(() => persistToTurso(liveItems).catch(() => {}));
   }
   return combined;
 }
@@ -415,11 +419,13 @@ async function enrichVisibleAndroidItems(items) {
   });
 
   const finalItems = items.map((item) => enrichedMap.get(item.id) || item);
-  persistToTurso(Array.from(enrichedMap.values())).catch(() => {});
+  after(() => persistToTurso(Array.from(enrichedMap.values())).catch(() => {}));
   return finalItems;
 }
 
-export async function GET(request) {
+// Legacy path: scrape the stores live, then filter/sort in memory.
+// Only used when the database does not have enough rows for the request yet.
+async function liveResponse(request) {
   try {
     const { searchParams } = new URL(request.url);
     const store = searchParams.get('store') || 'all';
@@ -548,4 +554,186 @@ export async function GET(request) {
   } catch (error) {
     return NextResponse.json({ error: error.message, items: [] }, { status: 500 });
   }
+}
+
+// ---------------------------------------------------------------------------
+// Database path (step 2): all filtering, sorting, paging and totals run in SQL
+// ---------------------------------------------------------------------------
+
+// Below this many rows for a store/type, the DB is not trusted yet and we use live data
+const MIN_DB_ROWS = 150;
+const facetCache = new Map(); // facet key -> { ts, categories, contentRatings }
+const FACET_TTL_MS = 10 * 60 * 1000;
+
+function readParams(searchParams) {
+  const num = (k, parse) => {
+    const v = parse(searchParams.get(k) || '');
+    return Number.isNaN(v) ? null : v;
+  };
+  return {
+    store: searchParams.get('store') || 'all',
+    appType: searchParams.get('type') || 'all',
+    keyword: (searchParams.get('keyword') || '').trim(),
+    searchIn: searchParams.get('searchIn') || 'title',
+    sortBy: searchParams.get('sortBy') || 'updated',
+    sortDir: searchParams.get('sortDir') === 'asc' ? 'asc' : 'desc',
+    refresh: searchParams.get('refresh') === 'true',
+    price: searchParams.get('price') || 'all',
+    iap: searchParams.get('iap') || 'all',
+    ads: searchParams.get('ads') || 'all',
+    contentRating: searchParams.get('contentRating') || 'all',
+    category: searchParams.get('category') || 'all',
+    minRating: num('minRating', parseFloat),
+    maxRating: num('maxRating', parseFloat),
+    minReviews: num('minReviews', (v) => parseInt(v, 10)),
+    maxReviews: num('maxReviews', (v) => parseInt(v, 10)),
+    minInstalls: num('minInstalls', (v) => parseInt(v, 10)),
+    maxInstalls: num('maxInstalls', (v) => parseInt(v, 10)),
+    page: Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1),
+    limit: Math.min(100, Math.max(10, parseInt(searchParams.get('limit') || '30', 10) || 30)),
+  };
+}
+
+// Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
+function storeTypeWhere({ store, appType }) {
+  const and = [{ deletedAt: null }];
+  if (store === 'ios') and.push({ category: { playStoreId: { startsWith: 'IOS_' } } });
+  if (store === 'android') and.push({ NOT: { category: { playStoreId: { startsWith: 'IOS_' } } } });
+  if (appType === 'games') {
+    and.push({ OR: [{ category: { playStoreId: { startsWith: 'GAME' } } }, { category: { playStoreId: 'IOS_GAME' } }] });
+  }
+  if (appType === 'apps') {
+    and.push({ NOT: { category: { playStoreId: { startsWith: 'GAME' } } } });
+    and.push({ NOT: { category: { playStoreId: 'IOS_GAME' } } });
+  }
+  return and;
+}
+
+function buildWhere(p, { includeCategory = true } = {}) {
+  const and = storeTypeWhere(p);
+  if (p.keyword) {
+    const kw = { contains: p.keyword };
+    if (p.searchIn === 'developer') and.push({ developer: { name: kw } });
+    else if (p.searchIn === 'appId') and.push({ appId: kw });
+    else if (p.searchIn === 'summary' || p.searchIn === 'description') and.push({ description: kw });
+    else and.push({ title: kw });
+  }
+  if (p.price === 'free') and.push({ OR: [{ price: null }, { price: { lte: 0 } }] });
+  if (p.price === 'paid') and.push({ price: { gt: 0 } });
+  if (p.iap === 'yes') and.push({ offersIAP: true });
+  if (p.iap === 'no') and.push({ offersIAP: false });
+  if (p.ads === 'yes') and.push({ adSupported: true });
+  if (p.ads === 'no') and.push({ adSupported: false });
+  if (p.contentRating !== 'all') and.push({ contentRating: p.contentRating });
+  if (includeCategory && p.category !== 'all') and.push({ category: { name: p.category } });
+  if (p.minRating != null) and.push({ score: { gte: p.minRating } });
+  if (p.maxRating != null) and.push({ score: { lte: p.maxRating } });
+  // Written-review counts are not stored yet, so the Reviews filter uses the rating count
+  if (p.minReviews != null) and.push({ ratingCount: { gte: BigInt(p.minReviews) } });
+  if (p.maxReviews != null) and.push({ ratingCount: { lte: BigInt(p.maxReviews) } });
+  if (p.minInstalls != null) and.push({ installs: { gte: BigInt(p.minInstalls) } });
+  if (p.maxInstalls != null) and.push({ installs: { lte: BigInt(p.maxInstalls) } });
+  return { AND: and };
+}
+
+function buildOrderBy({ sortBy, sortDir }) {
+  const nullsLast = (field) => ({ [field]: { sort: sortDir, nulls: 'last' } });
+  const primary = {
+    released: nullsLast('releasedAt'),
+    updated: nullsLast('lastUpdated'),
+    installs: nullsLast('installs'),
+    score: nullsLast('score'),
+    ratings: nullsLast('ratingCount'),
+    reviews: nullsLast('ratingCount'),
+    publisher: { developer: { name: sortDir } },
+  }[sortBy] || nullsLast('lastUpdated');
+  return [primary, { id: 'asc' }]; // stable order so paging never repeats/skips rows
+}
+
+async function getFacets(p) {
+  const key = `${p.store}:${p.appType}`;
+  const hit = facetCache.get(key);
+  if (hit && Date.now() - hit.ts < FACET_TTL_MS) return hit;
+
+  const where = { AND: storeTypeWhere(p) };
+  const [catGroups, ratingGroups] = await Promise.all([
+    prisma.game.groupBy({ by: ['categoryId'], where }),
+    prisma.game.groupBy({ by: ['contentRating'], where }),
+  ]);
+  const cats = await prisma.category.findMany({
+    where: { id: { in: catGroups.map((g) => g.categoryId) } },
+    select: { name: true },
+  });
+  const facets = {
+    ts: Date.now(),
+    categories: Array.from(new Set(cats.map((c) => c.name).filter(Boolean))).sort(),
+    contentRatings: ratingGroups.map((g) => g.contentRating).filter((c) => c && c !== '—').sort(),
+  };
+  facetCache.set(key, facets);
+  return facets;
+}
+
+async function dbResponse(p) {
+  const where = buildWhere(p);
+  const [rows, totalCount, sums, paidCount, facets] = await Promise.all([
+    prisma.game.findMany({
+      where,
+      orderBy: buildOrderBy(p),
+      skip: (p.page - 1) * p.limit,
+      take: p.limit,
+      include: { developer: { select: { name: true } }, category: { select: { name: true, playStoreId: true } } },
+    }),
+    prisma.game.count({ where }),
+    prisma.game.aggregate({ where, _sum: { installs: true, ratingCount: true } }),
+    prisma.game.count({ where: { AND: [where, { price: { gt: 0 } }] } }),
+    getFacets(p),
+  ]);
+
+  const items = rows.map(dbRowToExplorerItem);
+  return {
+    items: items.map(({ description, ...rest }) => rest),
+    totalCount,
+    page: p.page,
+    limit: p.limit,
+    totalPages: Math.max(1, Math.ceil(totalCount / p.limit)),
+    categories: facets.categories,
+    contentRatings: facets.contentRatings,
+    summary: {
+      totalApps: totalCount,
+      totalInstalls: Number(sums._sum.installs || 0),
+      totalRatings: Number(sums._sum.ratingCount || 0),
+      totalReviews: 0, // not stored yet
+      paidCount,
+    },
+    source: 'db',
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const p = readParams(searchParams);
+
+  try {
+    // "Refresh Live" still pulls straight from the stores (and saves what it finds)
+    if (!p.refresh) {
+      const poolSize = await prisma.game.count({ where: { AND: storeTypeWhere(p) } });
+      if (poolSize >= MIN_DB_ROWS) {
+        const data = await dbResponse(p);
+        // A keyword with few DB matches: also search the stores live so new apps get found and saved
+        const thinSearch = p.keyword && p.page === 1 && data.totalCount < p.limit;
+        if (!thinSearch) {
+          return NextResponse.json(data, {
+            headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' },
+          });
+        }
+      }
+    }
+  } catch (error) {
+    console.error('[explorer] DB path failed, falling back to live:', error.message);
+  }
+
+  const res = await liveResponse(request);
+  res.headers.set('X-Explorer-Source', 'live');
+  return res;
 }

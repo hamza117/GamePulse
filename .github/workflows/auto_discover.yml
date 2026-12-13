@@ -2,12 +2,20 @@ name: Auto Discover Apps & Games
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    # Hourly: the repo is private, so every run uses GitHub Actions minutes (2,000 free/month).
+    # 24 runs/day x ~2 min stays inside the free tier; every 5 minutes would use it up in days.
+    - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      all:
+        description: 'Crawl every task now (first fill / full refresh)'
+        type: boolean
+        default: true
 
 jobs:
   discover:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: gamepulse
@@ -24,4 +32,6 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-        run: node scripts/discover_explorer_data.cjs
+          TASKS_PER_RUN: '8'
+          ROTATE_MINUTES: '60'
+        run: node scripts/discover_explorer_data.cjs ${{ github.event_name == 'workflow_dispatch' && inputs.all && '--all' || '' }}
