@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { createBulkStore } from '@/scripts/lib/bulkStore.cjs';
 import { listIosNewAppFiles, crawlIosFiles, crawlPlay } from '@/scripts/lib/discovery.cjs';
 
@@ -7,6 +7,9 @@ import { listIosNewAppFiles, crawlIosFiles, crawlPlay } from '@/scripts/lib/disc
 // Google Play apps, saves them, then updates estimates and developer tags for just those apps.
 // The cursor lives in the CrawlState table, so calls continue where the last one stopped and loop
 // through Apple's whole list about once a day (which also gives every app a daily snapshot).
+//
+// The endpoint answers at once and crawls in the background (after()), because cron-job.org's
+// free plan gives up after 30 seconds. GET ?status=1 shows the result of the last crawl.
 //
 // Protected by the CRON_SECRET environment variable:
 //   Authorization: Bearer <CRON_SECRET>    (or ?key=<CRON_SECRET>)
@@ -28,26 +31,13 @@ function authorized(request) {
   return header === `Bearer ${secret}` || key === secret;
 }
 
-export async function GET(request) {
-  const ok = authorized(request);
-  if (ok === null) return NextResponse.json({ error: 'CRON_SECRET is not set on the server' }, { status: 503 });
-  if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const started = Date.now();
+async function runCrawl(started) {
   const deadline = started + BUDGET_MS;
   const log = [];
   const say = (m) => log.push(m);
   const store = createBulkStore();
+  const result = { ios: null, play: null };
   try {
-    // Skip if another call is still running (a slow call must not overlap the next one)
-    const lockedAt = Number((await store.getState('cron.lock')) || 0);
-    if (started - lockedAt < LOCK_MS) {
-      return NextResponse.json({ skipped: 'previous crawl still running' });
-    }
-    await store.setState('cron.lock', started);
-
-    const result = { ios: null, play: null };
-
     // App Store: next files of the new-app list
     try {
       const files = await listIosNewAppFiles();
@@ -64,7 +54,7 @@ export async function GET(request) {
     // Google Play: a few seeds + one keyword, rotating
     try {
       const n = Number((await store.getState('play.cursor')) || 0);
-      const r = await crawlPlay(store, {
+      result.play = await crawlPlay(store, {
         seedCount: PLAY_SEEDS_PER_CALL,
         seedStart: n * PLAY_SEEDS_PER_CALL,
         keywordCount: 1,
@@ -74,28 +64,48 @@ export async function GET(request) {
         log: say,
       });
       await store.setState('play.cursor', n + 1);
-      result.play = r;
     } catch (e) {
       result.play = { error: e.message };
     }
 
     // Estimates + tags for the apps saved in this call only (full passes run on GitHub Actions)
     const est = await store.updateEstimates({ allowFull: false });
-    await store.setState('cron.lock', 0);
-    await store.setState('cron.last', JSON.stringify({ at: new Date().toISOString(), saved: store.touched.size }));
-
-    return NextResponse.json({
-      ok: true,
+    result.estimates = { mode: est.mode, changed: est.changed, developerTags: est.developerTags.changed };
+  } catch (e) {
+    result.error = e.message;
+  } finally {
+    const summary = {
+      at: new Date().toISOString(),
       seconds: Math.round((Date.now() - started) / 100) / 10,
       saved: store.touched.size,
-      ios: result.ios,
-      play: result.play,
-      estimates: { mode: est.mode, changed: est.changed, developerTags: est.developerTags.changed },
+      ...result,
       log,
-    });
-  } catch (e) {
+    };
+    await store.setState('cron.last', JSON.stringify(summary)).catch(() => {});
     await store.setState('cron.lock', 0).catch(() => {});
-    return NextResponse.json({ error: e.message, log }, { status: 500 });
+    store.close();
+    console.log('[cron/crawl]', JSON.stringify({ seconds: summary.seconds, saved: summary.saved }));
+  }
+}
+
+export async function GET(request) {
+  const ok = authorized(request);
+  if (ok === null) return NextResponse.json({ error: 'CRON_SECRET is not set on the server' }, { status: 503 });
+  if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const store = createBulkStore();
+  try {
+    if (request.nextUrl.searchParams.get('status')) {
+      const last = await store.getState('cron.last');
+      return NextResponse.json({ last: last ? JSON.parse(last) : null, iosCursor: await store.getState('ios.cursor') });
+    }
+    // Skip if another crawl is still running (a slow one must not overlap the next)
+    const started = Date.now();
+    const lockedAt = Number((await store.getState('cron.lock')) || 0);
+    if (started - lockedAt < LOCK_MS) return NextResponse.json({ ok: true, skipped: 'previous crawl still running' });
+    await store.setState('cron.lock', started);
+    after(() => runCrawl(started));
+    return NextResponse.json({ ok: true, started: new Date(started).toISOString() }, { status: 202 });
   } finally {
     store.close();
   }
