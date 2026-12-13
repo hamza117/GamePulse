@@ -705,7 +705,7 @@ async function getFacets(p, meta) {
 async function dbResponse(p, meta, timing) {
   const where = buildWhere(p, meta);
   const t0 = Date.now();
-  const [rows, totalCount, sums, paidCount, facets] = await Promise.all([
+  const [rows, sums, paidCount, facets] = await Promise.all([
     prisma.game
       .findMany({
         where,
@@ -724,12 +724,13 @@ async function dbResponse(p, meta, timing) {
           category: meta.byId.get(g.categoryId) || null,
         }));
       }),
-    prisma.game.count({ where }),
-    prisma.game.aggregate({ where, _sum: { installs: true, ratingCount: true } }),
+    // count + sums in one query
+    prisma.game.aggregate({ where, _count: { _all: true }, _sum: { installs: true, ratingCount: true } }),
     prisma.game.count({ where: { AND: [where, { price: { gt: 0 } }] } }),
     getFacets(p, meta),
   ]);
   timing.db = Date.now() - t0;
+  const totalCount = sums._count._all;
 
   return {
     items: rows.map(dbRowToExplorerItem).map(({ description, ...rest }) => rest),

@@ -9,8 +9,13 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    // Check DB
+    // Check DB (and time one round trip)
+    const dbStart = Date.now();
     await prisma.$queryRaw`SELECT 1`;
+    const dbPingMs = Date.now() - dbStart;
+    // Only the hosting region from the DB host name (e.g. aws-ap-south-1), never the URL or token
+    const dbHost = String(process.env.TURSO_DATABASE_URL || '').replace(/^\w+:\/\//, '').split(/[/?]/)[0];
+    const dbRegion = (dbHost.match(/\.([a-z]+-[a-z0-9-]+)\.turso\.io$/) || [])[1] || (dbHost ? 'unknown' : 'local');
     
     // Check Cache/Redis
     const redisClient = cache.getClient();
@@ -28,6 +33,9 @@ export async function GET() {
       timestamp: new Date().toISOString(),
       services: {
         database: 'connected',
+        dbRegion,
+        dbPingMs,
+        appRegion: process.env.VERCEL_REGION || 'local',
         cache: cacheStatus
       },
       metrics: {
