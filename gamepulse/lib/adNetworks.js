@@ -190,66 +190,89 @@ export async function getAppAdNetworks(store, id) {
 }
 
 // Market view: which ad networks the top grossing game developers work with (DIRECT lines).
-// Computed from the top games by estimated revenue on both stores, kept for a day in CrawlState.
-export async function getAdNetworkStats() {
-  await ensureSchema();
-  const saved = await prisma.$queryRawUnsafe(`SELECT value, updatedAt FROM "CrawlState" WHERE key = 'adnetworks.stats'`);
-  if (saved[0] && Date.now() - Date.parse(saved[0].updatedAt) < TTL) return JSON.parse(saved[0].value);
+// Each developer's result is kept for a day in CrawlState 'adnetworks.devs'; a page view checks the
+// developers that are missing or stale within a time budget, so the view fills in over a few visits.
+const DEV_LIMIT = 60;
+const BUDGET_MS = 22000;
 
-  const games = await prisma.$queryRawUnsafe(
-    `SELECT g.appId, g.title, g.icon, d.id AS devId, d.name AS dev, d.website, c.playStoreId AS cat
-       FROM "Game" g JOIN "Developer" d ON d.id = g.developerId JOIN "Category" c ON c.id = g.categoryId
-      WHERE g.deletedAt IS NULL AND (c.playStoreId LIKE 'GAME%' OR c.playStoreId LIKE 'IOS_GAME%') AND g.estMonthlyRevenue IS NOT NULL
-      ORDER BY g.estMonthlyRevenue DESC LIMIT 200`
-  );
-  // One game per developer, up to 60 developers
-  const byDev = new Map();
-  for (const g of games) if (!byDev.has(g.devId) && byDev.size < 60) byDev.set(g.devId, g);
-  const devs = [...byDev.values()];
-  const deadline = Date.now() + 40000;
-  const results = [];
-  let i = 0;
-  await Promise.all(Array.from({ length: 8 }, async () => {
-    while (i < devs.length && Date.now() < deadline) {
-      const g = devs[i++];
-      const ios = String(g.appId).startsWith('ios:');
-      const id = ios ? String(g.appId).slice(4) : g.appId;
-      const r = await (g.website ? getAppAdsForWebsite(g.website).then((ads) => ({ website: g.website, ads })) : getAppAdNetworks(ios ? 'ios' : 'android', id)).catch(() => null);
-      results.push({ dev: g.dev, devId: g.devId, game: g.title, icon: g.icon, path: appPath(ios ? 'ios' : 'android', g.appId), ads: r?.ads || null });
-    }
-  }));
-  const withFile = results.filter((r) => r.ads && r.ads.lines > 0);
+function summarize(devs) {
+  const withFile = devs.filter((d) => d.lines > 0);
   const counts = new Map();
-  for (const r of withFile) {
-    for (const n of r.ads.networks) {
-      if (!n.known) continue;
-      if (!counts.has(n.name)) counts.set(n.name, { name: n.name, direct: 0, any: 0, publishers: [] });
-      const c = counts.get(n.name);
+  for (const d of withFile) {
+    for (const name of d.any) {
+      if (!counts.has(name)) counts.set(name, { name, direct: 0, any: 0, publishers: [] });
+      const c = counts.get(name);
       c.any++;
-      if (n.direct > 0) {
+      if (d.direct.includes(name)) {
         c.direct++;
-        if (c.publishers.length < 8) c.publishers.push(r.dev);
+        if (c.publishers.length < 8) c.publishers.push(d.dev);
       }
     }
   }
   const mediation = new Map();
-  withFile.forEach((r) => r.ads.mediation.forEach((m) => mediation.set(m, (mediation.get(m) || 0) + 1)));
-  const stats = {
-    at: new Date().toISOString(),
-    checked: results.length,
+  withFile.forEach((d) => d.mediation.forEach((m) => mediation.set(m, (mediation.get(m) || 0) + 1)));
+  return {
+    checked: devs.length,
     withFile: withFile.length,
     networks: [...counts.values()].sort((a, b) => b.direct - a.direct || b.any - a.any),
     mediation: [...mediation].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
-    developers: results
-      .map((r) => ({ dev: r.dev, devId: r.devId, game: r.game, icon: r.icon, path: r.path, domain: r.ads?.domain || null, lines: r.ads?.lines || 0, direct: r.ads?.directCount || 0, mediation: r.ads?.mediation || [] }))
+    developers: devs
+      .map((d) => ({ dev: d.dev, devId: d.devId, game: d.game, icon: d.icon, path: d.path, domain: d.domain, lines: d.lines, direct: d.direct.length, mediation: d.mediation }))
       .sort((a, b) => b.direct - a.direct),
   };
-  if (results.length >= 20) {
+}
+
+export async function getAdNetworkStats() {
+  await ensureSchema();
+  const saved = await prisma.$queryRawUnsafe(`SELECT value FROM "CrawlState" WHERE key = 'adnetworks.devs'`);
+  const state = saved[0]?.value ? JSON.parse(saved[0].value) : { at: null, devs: {} };
+  const fresh = (d) => d && Date.now() - Date.parse(d.at) < TTL;
+
+  // The developers of the top grossing games (one game each), refreshed with the state
+  let top = state.top;
+  if (!top || !state.at || Date.now() - Date.parse(state.at) > TTL) {
+    const games = await prisma.$queryRawUnsafe(
+      `SELECT g.appId, g.title, g.icon, d.id AS devId, d.name AS dev, d.website
+         FROM "Game" g JOIN "Developer" d ON d.id = g.developerId JOIN "Category" c ON c.id = g.categoryId
+        WHERE g.deletedAt IS NULL AND g.estMonthlyRevenue IS NOT NULL AND (c.playStoreId LIKE 'GAME%' OR c.playStoreId LIKE 'IOS_GAME%')
+        ORDER BY g.estMonthlyRevenue DESC LIMIT 200`
+    );
+    const byDev = new Map();
+    for (const g of games) if (!byDev.has(g.devId) && byDev.size < DEV_LIMIT) byDev.set(g.devId, { appId: g.appId, title: g.title, icon: g.icon, devId: g.devId, dev: g.dev, website: g.website });
+    top = [...byDev.values()];
+    state.top = top;
+    state.at = new Date().toISOString();
+  }
+
+  const todo = top.filter((g) => !fresh(state.devs[g.devId]));
+  const deadline = Date.now() + BUDGET_MS;
+  let i = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (i < todo.length && Date.now() < deadline) {
+      const g = todo[i++];
+      const ios = String(g.appId).startsWith('ios:');
+      const id = ios ? String(g.appId).slice(4) : g.appId;
+      const r = await (g.website ? getAppAdsForWebsite(g.website).then((ads) => ({ ads })) : getAppAdNetworks(ios ? 'ios' : 'android', id)).catch(() => null);
+      if (!r) continue;
+      const ads = r.ads || { lines: 0, networks: [], mediation: [], domain: null };
+      const known = ads.networks.filter((n) => n.known);
+      state.devs[g.devId] = {
+        at: new Date().toISOString(),
+        dev: g.dev, devId: g.devId, game: g.title, icon: g.icon, path: appPath(ios ? 'ios' : 'android', g.appId),
+        domain: ads.domain, lines: ads.lines, mediation: ads.mediation,
+        direct: known.filter((n) => n.direct > 0).map((n) => n.name),
+        any: known.map((n) => n.name),
+      };
+    }
+  }));
+  if (todo.length) {
     await prisma.$executeRawUnsafe(
-      `INSERT INTO "CrawlState" (key, value, updatedAt) VALUES ('adnetworks.stats', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updatedAt = excluded.updatedAt`,
-      JSON.stringify(stats),
+      `INSERT INTO "CrawlState" (key, value, updatedAt) VALUES ('adnetworks.devs', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updatedAt = excluded.updatedAt`,
+      JSON.stringify(state),
       new Date().toISOString()
     );
   }
-  return stats;
+  const devs = top.map((g) => state.devs[g.devId]).filter(Boolean);
+  const pending = top.length - devs.filter(fresh).length;
+  return { at: state.at, pending, ...summarize(devs) };
 }

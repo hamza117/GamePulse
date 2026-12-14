@@ -100,7 +100,10 @@ export default async function AdNetworksPage({ searchParams }) {
           <section className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className={styles.h2}>Networks of top grossing game developers</h2>
-              <span className={styles.muted}>{stats.withFile} of {stats.checked} developers publish app-ads.txt · {ago(stats.at)}</span>
+              <span className={styles.muted}>
+                {stats.withFile} of {stats.checked} developers publish app-ads.txt
+                {stats.pending > 0 ? ` · ${stats.pending} more being checked, reload in a moment` : ` · ${ago(stats.at)}`}
+              </span>
             </div>
             {stats.networks.length === 0 ? (
               <div className={styles.empty}>No app-ads.txt files could be read yet.</div>
