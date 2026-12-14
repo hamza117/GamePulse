@@ -119,6 +119,7 @@ export default async function AppPage({ params }) {
             {app.version && (<><dt>Version</dt><dd>{app.version}</dd></>)}
             {app.contentRating && (<><dt>Content rating</dt><dd>{app.contentRating}</dd></>)}
             <dt>Keywords</dt><dd><Link href={`/keywords/inspector?app=${encodeURIComponent(`${app.store}:${app.appId}`)}`}>Searches it ranks for →</Link></dd>
+            <dt>Ad networks</dt><dd><Link href={`/tools/ad-networks?app=${encodeURIComponent(`${app.store}:${app.appId}`)}`}>From the developer’s app-ads.txt →</Link></dd>
             <dt>Reviews</dt><dd><Link href={`/tools/reviews?app=${encodeURIComponent(`${app.store}:${app.appId}`)}`}>Complaints, praise and rating trend →</Link></dd>
             {ios && (<><dt>Languages</dt><dd><Link href={`/tools/localization?app=${encodeURIComponent(`ios:${app.appId}`)}`}>See supported languages →</Link></dd></>)}
             <dt>Tracked since</dt><dd>{shortDate(app.firstSeen)}</dd>
