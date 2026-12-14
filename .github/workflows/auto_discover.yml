@@ -32,7 +32,7 @@ concurrency:
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (github.event_name == 'push' || inputs.backfill) && 150 || 45 }}
+    timeout-minutes: ${{ (github.event_name == 'push' || inputs.backfill) && 150 || 55 }}
     defaults:
       run:
         working-directory: gamepulse
