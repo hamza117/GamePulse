@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Compass, Database, Radar, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
+import GlobalSearch from './GlobalSearch';
 
 const navTree = [
   {
@@ -134,6 +135,10 @@ function SidebarContent() {
           </Link>
         </div>
 
+        <div style={{ padding: '0 12px 8px' }}>
+          <GlobalSearch />
+        </div>
+
         <nav className={styles.sidebarNav}>
           {renderNavLinks(false)}
         </nav>
@@ -171,6 +176,9 @@ function SidebarContent() {
               <button className={styles.closeBtn} onClick={closeMobileMenu} aria-label="Close menu">
                 <X size={24} />
               </button>
+            </div>
+            <div style={{ padding: '0 16px 12px' }}>
+              <GlobalSearch onNavigate={closeMobileMenu} />
             </div>
             <nav className={styles.mobileNav}>
               {renderNavLinks(true)}

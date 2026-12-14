@@ -25,6 +25,9 @@ const INDEXES = [
   'CREATE INDEX IF NOT EXISTS "Game_dailyRatings_idx" ON "Game"("dailyRatings" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_estMonthlyRevenue_idx" ON "Game"("estMonthlyRevenue" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_estMonthlyDownloads_idx" ON "Game"("estMonthlyDownloads" DESC)',
+  // Case-insensitive name lookups for search ("title LIKE 'abc%'" can use these)
+  'CREATE INDEX IF NOT EXISTS "Game_title_nocase_idx" ON "Game"("title" COLLATE NOCASE)',
+  'CREATE INDEX IF NOT EXISTS "Developer_name_nocase_idx" ON "Developer"("name" COLLATE NOCASE)',
 ];
 
 let ready = null;
