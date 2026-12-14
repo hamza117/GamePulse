@@ -60,5 +60,5 @@ jobs:
         env:
           IOS_FILES_PER_RUN: ${{ env.BACKFILL && '800' || (github.event_name == 'workflow_dispatch' && inputs.ios_files || '30') }}
           PLAY_SITEMAP_FILES: ${{ env.BACKFILL && '6000' || '600' }}
-          MAX_MINUTES: ${{ env.BACKFILL && '125' || '20' }}
+          MAX_MINUTES: ${{ env.BACKFILL && '125' || '12' }}
         run: node scripts/discover_new_apps.cjs

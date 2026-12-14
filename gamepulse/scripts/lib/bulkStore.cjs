@@ -435,6 +435,28 @@ function createBulkStore(client = dbClient()) {
     return found;
   }
 
+  // Next page of known apps of one store, in table order after the given rowid (refresh rotation).
+  async function refreshPage(storeName, afterRowid, limit = 1000) {
+    const rs = await client.execute({
+      sql: `SELECT g.rowid AS rid, g.appId, g.ratingCount, g.realInstalls FROM "Game" g JOIN "Category" c ON c.id = g.categoryId
+            WHERE g.rowid > ? AND g.deletedAt IS NULL AND (c.playStoreId LIKE 'IOS_%') = ? ORDER BY g.rowid LIMIT ?`,
+      args: [afterRowid, storeName === 'ios' ? 1 : 0, limit],
+    });
+    return rs.rows.map((r) => ({ rowid: Number(r.rid), appId: r.appId, ratings: Number(r.ratingCount || 0), installs: Number(r.realInstalls || 0) }));
+  }
+
+  // Apps the store no longer lists (Play 404 / missing from Apple lookup): hidden, kept for history
+  async function markRemoved(appIds) {
+    if (!appIds.length) return 0;
+    const now = sqlDate(new Date());
+    let n = 0;
+    for (const part of chunks(appIds, 200)) {
+      const rs = await client.execute({ sql: `UPDATE "Game" SET deletedAt = ? WHERE deletedAt IS NULL AND appId IN (${part.map(() => '?').join(',')})`, args: [now, ...part] });
+      n += rs.rowsAffected || 0;
+    }
+    return n;
+  }
+
   // Saves today's positions of one store chart (appIds in chart order; rank 1 first). A chart read
   // again the same day replaces that day's list.
   async function saveChartRanks(chart, appIds) {
@@ -499,7 +521,7 @@ function createBulkStore(client = dbClient()) {
     return est;
   }
 
-  return { client, upsertApps, existingAppIds, saveChartRanks, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
+  return { client, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
 }
 
 module.exports = { createBulkStore, sqlDate };

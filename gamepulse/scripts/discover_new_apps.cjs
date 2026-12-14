@@ -4,6 +4,8 @@
 // App Store: Apple publishes a "new apps" sitemap (apps.apple.com/sitemaps_apps_index_new-app_1.xml,
 //   ~786 files, ~200 apps each, covering the last couple of months). Each run reads a rotating slice
 //   of those files and looks the apps up in batches of 200 with the public iTunes Lookup API.
+// Refresh: known apps are re-read in rotation (popular ones daily, the rest weekly) so daily installs,
+//   ratings growth and removed apps stay current (see refreshKnownApps in lib/discovery.cjs).
 // Google Play: all top charts (every category x free / paid / grossing), then the next files of Google's
 //   public Play sitemap (~46 apps per file, ~89,000 files). Only apps we have never seen get their details
 //   fetched. The sitemap cursor is shared with /api/cron/crawl, so both continue the same walk.
@@ -12,7 +14,7 @@
 //   node scripts/discover_new_apps.cjs --ios-files=40   -> read more sitemap files this run
 //   node scripts/discover_new_apps.cjs --only=ios|play
 const { createBulkStore } = require('./lib/bulkStore.cjs');
-const { listIosNewAppFiles, crawlIosFiles, crawlPlaySitemap, crawlPlayCharts, PLAY_CHARTS } = require('./lib/discovery.cjs');
+const { refreshKnownApps, listIosNewAppFiles, crawlIosFiles, crawlPlaySitemap, crawlPlayCharts, PLAY_CHARTS } = require('./lib/discovery.cjs');
 
 const arg = (name, fallback) => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -71,7 +73,21 @@ async function main() {
       console.error(String(e.stack || '').split('\n').slice(1, 6).join('\n'));
     }
   })();
-  await Promise.all([ios, play]);
+  // Re-read known apps (daily installs, ratings growth, removed apps) alongside discovery
+  const refresh = ['ios', 'play']
+    .filter((s) => !ONLY || ONLY === s)
+    .map(async (s) => {
+      try {
+        const r = await refreshKnownApps(store, s, { deadline, concurrency: Number(process.env.PLAY_REFRESH_CONCURRENCY || 8) });
+        if (r.skipped) console.log(`[${s} refresh] already completed a pass today`);
+        else console.log(`[${s} refresh] checked ${r.checked}, updated ${r.changed}, removed from store ${r.removed}, errors ${r.errors}${r.passDone ? ' (pass complete for today)' : ''}`);
+        saved += r.saved;
+      } catch (e) {
+        errors.push(`${s} refresh: ${e.message}`);
+        console.error(`[${s} refresh] FAILED:`, e.message);
+      }
+    });
+  await Promise.all([ios, play, ...refresh]);
 
   const est = await store.updateEstimates();
   console.log(`Estimates (${est.mode}): installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}; developer tags updated ${est.developerTags.changed}`);

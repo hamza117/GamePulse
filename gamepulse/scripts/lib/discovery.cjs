@@ -289,7 +289,94 @@ async function crawlPlayCharts(store, { start = 0, count = 1, concurrency = 12, 
   return res;
 }
 
+// ---------------------------------------------------------------------------
+// Refresh: re-read apps we already know so daily installs / ratings / growth can be measured.
+// Popular apps (50+ ratings or 10k+ installs) are due every day; the rest on one weekday each
+// (by a hash of the app ID), so the whole catalogue is re-read at least weekly. A rowid cursor
+// walks the table; a finished pass waits for the next UTC day.
+// ---------------------------------------------------------------------------
+const hash = (s) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+};
+const isDue = (app, dayNum) => app.ratings >= 50 || app.installs >= 10000 || hash(app.appId) % 7 === dayNum % 7;
+
+async function refreshKnownApps(store, storeName, { deadline = Infinity, concurrency = 8, log = console.log } = {}) {
+  const key = `refresh.${storeName}`;
+  const today = new Date().toISOString().slice(0, 10);
+  const dayNum = Math.floor(Date.now() / 864e5);
+  const state = JSON.parse((await store.getState(key)) || '{}');
+  const res = { checked: 0, saved: 0, changed: 0, removed: 0, errors: 0, passDone: false, skipped: false };
+  if (state.doneDay === today) {
+    res.skipped = true;
+    return res;
+  }
+  let cursor = Number(state.cursor || 0);
+  const tag = storeName === 'ios' ? '[iOS refresh]' : '[Play refresh]';
+  while (Date.now() < deadline) {
+    const page = await store.refreshPage(storeName, cursor, storeName === 'ios' ? 2000 : 400);
+    if (!page.length) {
+      res.passDone = true;
+      cursor = 0;
+      break;
+    }
+    const due = page.filter((a) => isDue(a, dayNum)).map((a) => a.appId);
+    if (storeName === 'ios') {
+      const batches = [];
+      for (let i = 0; i < due.length; i += 150) batches.push(due.slice(i, i + 150));
+      // Apple throttles the lookup API (~20 calls/min per IP): two workers, a pause after each call,
+      // and one slow retry when a call is refused.
+      await pool(batches, 2, async (batch) => {
+        if (Date.now() > deadline) return;
+        try {
+          const lookup = async () => JSON.parse(await fetchWithRetry(`https://itunes.apple.com/lookup?bundleId=${batch.map((id) => encodeURIComponent(id.slice(4))).join(',')}&country=us&entity=software`));
+          const json = await lookup().catch(async () => {
+            await sleep(20000);
+            return lookup();
+          });
+          await sleep(2500);
+          const records = (json.results || []).filter((a) => a.wrapperType === 'software' && a.trackName).map(iosRecord);
+          const seen = new Set(records.map((r) => r.appId));
+          const r = await store.upsertApps(records);
+          res.saved += r.saved;
+          res.changed += r.changed;
+          res.checked += batch.length;
+          // Only trust "missing" when Apple answered for most of the batch (guards against partial replies)
+          if (records.length >= batch.length * 0.5) res.removed += await store.markRemoved(batch.filter((id) => !seen.has(id)));
+        } catch (e) {
+          res.errors++;
+        }
+      });
+    } else {
+      const gone = [];
+      const details = await pool(due, concurrency, async (appId) => {
+        if (Date.now() > deadline) return null;
+        try {
+          return await gplay.app({ appId, country: 'us' });
+        } catch (e) {
+          if (/404|not found/i.test(e.message)) gone.push(appId);
+          else res.errors++;
+          return null;
+        }
+      });
+      const records = details.filter(Boolean).map(playRecord);
+      const r = await store.upsertApps(records);
+      res.saved += r.saved;
+      res.changed += r.changed;
+      res.checked += due.length;
+      res.removed += await store.markRemoved(gone);
+    }
+    if (Date.now() > deadline) break; // page may be half done: redo it next run
+    cursor = page[page.length - 1].rowid;
+    if (res.checked && res.checked % 10000 < (storeName === 'ios' ? 2000 : 400)) log(`${tag} ${res.checked} checked, ${res.changed} changed so far`);
+  }
+  await store.setState(key, JSON.stringify(res.passDone ? { cursor: 0, doneDay: today } : { cursor, doneDay: state.doneDay || null }));
+  return res;
+}
+
 module.exports = {
+  refreshKnownApps,
   listIosNewAppFiles,
   crawlIosFiles,
   crawlPlay,
