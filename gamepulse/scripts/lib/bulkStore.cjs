@@ -13,7 +13,7 @@
 const { createClient } = require('@libsql/client');
 const { randomUUID } = require('crypto');
 
-const { refreshEstimates } = require('./estimates.cjs');
+const { refreshEstimates, calibrate } = require('./estimates.cjs');
 const { refreshDeveloperTags } = require('./developerTags.cjs');
 const { computeStoreStats } = require('./storeStats.cjs');
 const { computeGameStats } = require('./gameStats.cjs');
@@ -544,7 +544,10 @@ function createBulkStore(client = dbClient()) {
   // runs at most once every FULL_EVERY_HOURS; otherwise only the apps saved by this run are updated.
   const FULL_EVERY_HOURS = 20;
   // allowFull: false keeps the run quick even when a full pass is due (the 60-second cron endpoint).
-  async function updateEstimates({ full = false, allowFull = true } = {}) {
+  // deadline: a full pass works through the table in slices of FULL_SLICE rows and stops at the
+  // deadline; the next run continues from the saved cursor ("estimates.fullCursor").
+  const FULL_SLICE = 4000;
+  async function updateEstimates({ full = false, allowFull = true, deadline = Infinity, log = console.log } = {}) {
     await ensureSchema();
     const lastFull = Number((await getState('estimates.lastFull')) || 0);
     const savedCal = await getState('estimates.calibration');
@@ -553,11 +556,32 @@ function createBulkStore(client = dbClient()) {
     if (!doFull && !savedCal) return { calibration: null, changed: [0, 0, 0], developerTags: { changed: 0 }, mode: 'skipped (no calibration yet)' };
 
     if (doFull) {
-      const est = await refreshEstimates(client);
+      const t0 = Date.now();
+      const progress = JSON.parse((await getState('estimates.fullCursor')) || 'null');
+      // A pass in progress keeps its calibration; a new pass measures it again
+      const calibration = progress?.calibration || (await calibrate(client));
+      let cursor = progress?.cursor || 0;
+      const maxRow = Number((await client.execute('SELECT MAX(rowid) AS m FROM "Game"')).rows[0].m || 0);
+      const est = { calibration, changed: [0, 0, 0], developerTags: { changed: 0 }, mode: 'full' };
+      while (cursor < maxRow) {
+        if (Date.now() > deadline) {
+          await setState('estimates.fullCursor', JSON.stringify({ cursor, calibration }));
+          est.mode = `full pass in progress (${Math.round((cursor / maxRow) * 100)}% done, continues next run)`;
+          return est;
+        }
+        const r = await refreshEstimates(client, { rowids: [cursor, cursor + FULL_SLICE], calibration });
+        r.changed.forEach((n, i) => (est.changed[i] += n));
+        cursor += FULL_SLICE;
+      }
+      log(`[estimates] all ${maxRow} rows done in ${Math.round((Date.now() - t0) / 1000)}s`);
+      let t = Date.now();
       est.developerTags = await refreshDeveloperTags(client); // uses estInstalls, so after the estimates
-      await setState('estimates.calibration', JSON.stringify(est.calibration));
+      log(`[estimates] developer tags in ${Math.round((Date.now() - t) / 1000)}s`);
+      await setState('estimates.calibration', JSON.stringify(calibration));
       await setState('estimates.lastFull', Date.now());
+      await setState('estimates.fullCursor', 'null');
       // Market statistics (/store-stats) need the same kind of full scan, so they are refreshed here too
+      t = Date.now();
       try {
         await setState('stats.store', JSON.stringify(await computeStoreStats(client)));
       } catch (e) {
@@ -568,6 +592,7 @@ function createBulkStore(client = dbClient()) {
       } catch (e) {
         console.warn('[game stats] not saved:', e.message);
       }
+      log(`[estimates] store and game statistics in ${Math.round((Date.now() - t) / 1000)}s`);
       est.mode = 'full';
       return est;
     }

@@ -70,13 +70,15 @@ async function iosRatingRatio(client) {
 
 // Recompute estimates. Each UPDATE only rewrites rows whose value changed.
 // - full run (no appIds): every app, and the calibration is measured again
+// - range run ({ rowids: [after, upTo], calibration }): one slice of the table, so a full pass can be
+//   split into short steps (one statement over the whole table is too slow on the hosted database)
 // - quick run ({ appIds, calibration }): only those apps, with a calibration from the last full run.
 //   The frequent cron crawls use this, so they don't read the whole table every few minutes.
-async function refreshEstimates(client, { appIds = null, calibration = null } = {}) {
+async function refreshEstimates(client, { appIds = null, rowids = null, calibration = null } = {}) {
   if (appIds && appIds.length === 0) return { calibration, changed: [0, 0, 0] };
   const cal = calibration || (await calibrate(client));
-  const only = appIds ? ` AND g.appId IN (${appIds.map(() => '?').join(',')})` : '';
-  const args = appIds || [];
+  const only = appIds ? ` AND g.appId IN (${appIds.map(() => '?').join(',')})` : rowids ? ' AND g.rowid > ? AND g.rowid <= ?' : '';
+  const args = appIds || rowids || [];
   const ratio = `(CASE WHEN ${IS_GAME} THEN ${cal.iosGame} ELSE ${cal.iosApp} END)`; // only used for iOS rows
   // Whole days only, so the lifetime average changes once a day rather than on every run
   const months = `MAX(1.0, (julianday(date('now')) - julianday(date(g.releasedAt))) / 30.4)`;

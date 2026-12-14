@@ -140,7 +140,8 @@ async function run() {
     }
   }
 
-  const est = await store.updateEstimates();
+  // The full pass is left to the discovery step, which has a time budget for it
+  const est = await store.updateEstimates({ allowFull: false });
   console.log(`Estimates (${est.mode}): installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}; developer tags updated ${est.developerTags.changed}`);
   const total = await store.countApps();
   console.log(`Saved ${saved} apps this run. Database now holds ${total} apps.`);

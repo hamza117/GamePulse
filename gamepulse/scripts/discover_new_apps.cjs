@@ -110,7 +110,8 @@ async function main() {
     });
   await Promise.all([ios, play, ...refresh, ...games]);
 
-  const est = await store.updateEstimates();
+  // A full estimates pass (due daily) gets 12 minutes after the crawl and continues next run if needed
+  const est = await store.updateEstimates({ deadline: Date.now() + 12 * 60000 });
   console.log(`Estimates (${est.mode}): installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}; developer tags updated ${est.developerTags.changed}`);
   const after = await store.countApps();
   console.log(`Done: ${saved} apps saved this run, database ${before} -> ${after} apps (+${after - before}); ownership transfers seen: ${store.transferCount()}.`);
