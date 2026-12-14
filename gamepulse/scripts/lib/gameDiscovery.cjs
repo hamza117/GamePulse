@@ -115,6 +115,27 @@ async function crawlIosGames(store, { deadline = Infinity, pauseMs = 3500, log =
       await sleep(pauseMs);
       const l = await appleJson(`https://itunes.apple.com/lookup?id=${ids.join(',')}&country=us&entity=software`);
       await saveRecords(l.results || []);
+      // Charting abroad but not in the US store: soft launch (or a regional game)
+      if (f.country !== 'us') {
+        const inUs = new Set((l.results || []).map((a) => String(a.trackId)));
+        const g = IOS_GENRE_FEEDS[f.genre];
+        const missing = entries
+          .map((e, i) => ({ e, rank: i + 1, id: e.id.attributes['im:id'], bundle: e.id.attributes['im:bundleId'] }))
+          .filter((x) => x.id && x.bundle && !inUs.has(String(x.id)))
+          .map(({ e, rank, id, bundle }) => ({
+            appId: `ios:${bundle}`,
+            store: 'ios',
+            title: e['im:name'] && e['im:name'].label,
+            icon: ((e['im:image'] || []).slice(-1)[0] || {}).label,
+            developer: e['im:artist'] && e['im:artist'].label,
+            genre: g === 'games' ? 'Games' : g.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()),
+            url: `https://apps.apple.com/${f.country}/app/id${id}`,
+            releasedAt: e['im:releaseDate'] && e['im:releaseDate'].label ? String(e['im:releaseDate'].label).slice(0, 10) : null,
+            country: f.country,
+            rank,
+          }));
+        await store.saveSoftLaunch(missing).catch((err) => log(`[iOS games] soft launches not saved: ${err.message}`));
+      }
       const bundles = entries.map((e) => e.id.attributes['im:bundleId']).filter(Boolean).map((b) => `ios:${b}`);
       const g = IOS_GENRE_FEEDS[f.genre];
       const key = `ios:${g === 'games' ? 'games' : `GAME_${g}`}:${IOS_LISTS[f.list]}`;
@@ -161,6 +182,7 @@ async function crawlPlayGames(store, { deadline = Infinity, concurrency = 12, lo
     const r = await savePlayDetails(store, ids, { concurrency, deadline });
     res.candidates += ids.length;
     for (const k of ['known', 'saved', 'notFound', 'errors']) res[k] += r[k];
+    return r;
   };
   let chart = Number(state.chart || 0);
   let kw = Number(state.kw || 0);
@@ -171,7 +193,22 @@ async function crawlPlayGames(store, { deadline = Infinity, concurrency = 12, lo
     const feeds = Array.from({ length: 3 }, (_, i) => PLAY_FEEDS[(chart + i) % PLAY_FEEDS.length]);
     chart += feeds.length;
     const lists = await pool(feeds, 3, (f) => gplay.list({ ...f, num: 200 }).catch(() => []));
-    await save(lists.flat().filter(Boolean).map((a) => a.appId).filter(Boolean));
+    const listed = await save(lists.flat().filter(Boolean).map((a) => a.appId).filter(Boolean));
+    // Charting abroad but not in the US store (details 404 in the US): soft launch or regional game.
+    // Only when the save step got through every app, so an unfinished run doesn't look like 404s.
+    if (listed.complete && listed.notFound > 0) {
+      const known = await store.existingAppIds(lists.flat().filter(Boolean).map((a) => a.appId).filter(Boolean));
+      const missing = [];
+      feeds.forEach((f, i) =>
+        (lists[i] || []).forEach((a, k) => {
+          if (a && a.appId && !known.has(a.appId))
+            missing.push({ appId: a.appId, store: 'android', title: a.title, icon: a.icon, developer: a.developer,
+              genre: f.category.replace(/^GAME_?/, '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()) || 'Games',
+              url: `https://play.google.com/store/apps/details?id=${a.appId}&gl=${f.country.toUpperCase()}`, country: f.country, rank: k + 1 });
+        })
+      );
+      await store.saveSoftLaunch(missing).catch((err) => log(`[Play games] soft launches not saved: ${err.message}`));
+    }
     for (let i = 0; i < feeds.length; i++) {
       const ids = (lists[i] || []).map((a) => a && a.appId).filter(Boolean);
       if (ids.length) await store.saveChartList(`play:${feeds[i].category}:${feeds[i].collection}:${feeds[i].country}`, ids).catch(() => {});

@@ -73,6 +73,11 @@ const SCHEMA_SQL = [
   // which keeps 20 countries' charts cheap in database writes. Key: "<store>:<category>:<list>:<country>"
   'CREATE TABLE IF NOT EXISTS "ChartList" ("chart" TEXT NOT NULL, "day" TEXT NOT NULL, "ids" TEXT NOT NULL, PRIMARY KEY ("chart", "day"))',
   'CREATE INDEX IF NOT EXISTS "ChartList_day_idx" ON "ChartList"("day")',
+  // Games charting in other countries that the US store doesn't have (soft launches, regional games).
+  // countries: ",ph,ca,"; firstSeen / lastSeen: YYYY-MM-DD. Once the game shows up in "Game" (US store)
+  // the site lists it as gone global.
+  'CREATE TABLE IF NOT EXISTS "SoftLaunch" ("appId" TEXT NOT NULL PRIMARY KEY, "store" TEXT NOT NULL, "title" TEXT, "icon" TEXT, "developer" TEXT, "genre" TEXT, "url" TEXT, "countries" TEXT NOT NULL, "bestRank" INTEGER, "releasedAt" TEXT, "firstSeen" TEXT NOT NULL, "lastSeen" TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS "SoftLaunch_lastSeen_idx" ON "SoftLaunch"("lastSeen")',
 ];
 const MAX_DESCRIPTION = 2000;
 
@@ -529,6 +534,30 @@ function createBulkStore(client = dbClient()) {
     });
   }
 
+  // Games seen in another country's chart but missing from the US store (see SoftLaunch)
+  async function saveSoftLaunch(items) {
+    if (!items.length) return;
+    await ensureSchema();
+    const day = new Date().toISOString().slice(0, 10);
+    await client.batch(
+      items.map((a) => ({
+        sql: `INSERT INTO "SoftLaunch" (appId, store, title, icon, developer, genre, url, countries, bestRank, releasedAt, firstSeen, lastSeen)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(appId) DO UPDATE SET
+                countries = CASE WHEN instr("SoftLaunch".countries, excluded.countries) > 0 THEN "SoftLaunch".countries
+                                 ELSE "SoftLaunch".countries || substr(excluded.countries, 2) END,
+                bestRank = MIN(COALESCE("SoftLaunch".bestRank, 999), excluded.bestRank),
+                title = excluded.title, icon = excluded.icon, lastSeen = excluded.lastSeen
+              WHERE instr("SoftLaunch".countries, excluded.countries) = 0
+                 OR excluded.bestRank < COALESCE("SoftLaunch".bestRank, 999)
+                 OR "SoftLaunch".lastSeen < excluded.lastSeen`,
+        args: [a.appId, a.store, String(a.title || '').slice(0, 300), a.icon || '', a.developer || '', a.genre || '', a.url || '',
+          `,${a.country},`, a.rank, a.releasedAt || null, day, day],
+      })),
+      'write'
+    );
+  }
+
   // Apps the store no longer lists (Play 404 / missing from Apple lookup): hidden, kept for history
   async function markRemoved(appIds) {
     if (!appIds.length) return 0;
@@ -641,7 +670,7 @@ function createBulkStore(client = dbClient()) {
     return est;
   }
 
-  return { client, transferCount: () => transfers, repairMetrics, saveChartList, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
+  return { client, transferCount: () => transfers, repairMetrics, saveChartList, saveSoftLaunch, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
 }
 
 module.exports = { createBulkStore, sqlDate };

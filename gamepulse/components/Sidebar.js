@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Gamepad2, Shapes, Building2, Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { Rocket, Gamepad2, Shapes, Building2, Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 import GlobalSearch from './GlobalSearch';
 
@@ -32,6 +32,7 @@ const navTree = [
     children: [
       { id: 'genres', label: 'Game Genres', href: '/games/genres', icon: Shapes, color: '#4ade80' },
       { id: 'publishers', label: 'Top Game Publishers', href: '/games/publishers', icon: Building2, color: '#4ade80' },
+      { id: 'soft-launch', label: 'Soft Launch Tracker', href: '/games/soft-launch', icon: Rocket, color: '#4ade80' },
     ],
   },
   { id: 'lists', label: 'App Lists', href: '/lists', icon: ListChecks, color: '#f472b6' },

@@ -40,6 +40,11 @@ const INDEXES = [
   // which keeps 20 countries' charts cheap in database writes. Key: "<store>:<category>:<list>:<country>"
   'CREATE TABLE IF NOT EXISTS "ChartList" ("chart" TEXT NOT NULL, "day" TEXT NOT NULL, "ids" TEXT NOT NULL, PRIMARY KEY ("chart", "day"))',
   'CREATE INDEX IF NOT EXISTS "ChartList_day_idx" ON "ChartList"("day")',
+  // Games charting in other countries that the US store doesn't have (soft launches, regional games).
+  // countries: ",ph,ca,"; firstSeen / lastSeen: YYYY-MM-DD. Once the game shows up in "Game" (US store)
+  // the site lists it as gone global.
+  'CREATE TABLE IF NOT EXISTS "SoftLaunch" ("appId" TEXT NOT NULL PRIMARY KEY, "store" TEXT NOT NULL, "title" TEXT, "icon" TEXT, "developer" TEXT, "genre" TEXT, "url" TEXT, "countries" TEXT NOT NULL, "bestRank" INTEGER, "releasedAt" TEXT, "firstSeen" TEXT NOT NULL, "lastSeen" TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS "SoftLaunch_lastSeen_idx" ON "SoftLaunch"("lastSeen")',
 ];
 
 let ready = null;
