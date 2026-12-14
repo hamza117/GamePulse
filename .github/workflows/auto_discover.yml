@@ -2,9 +2,9 @@ name: Auto Discover Apps & Games
 
 on:
   schedule:
-    # Every 3 hours. The repo is private, so runs use GitHub Actions minutes (2,000 free/month):
-    # ~6 min x 8 runs/day = ~1,450 min/month. Running hourly would go over the free tier.
-    - cron: '17 */3 * * *'
+    # Every hour. The repo is public, so Actions minutes are free and unlimited. What limits the pace
+    # now is the database's monthly row-write quota, hence the modest number of new Play files per run.
+    - cron: '17 * * * *'
   # Backfill: editing .github/backfill-request.txt and pushing starts one long run that reads
   # Apple's whole new-app list (~157k apps) and much more of Google Play. It saves as it goes.
   push:
@@ -39,7 +39,7 @@ jobs:
     env:
       TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
       TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-      ROTATE_MINUTES: '180'
+      ROTATE_MINUTES: '60'
       BACKFILL: ${{ (github.event_name == 'push' || inputs.backfill) && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +59,6 @@ jobs:
         if: always()
         env:
           IOS_FILES_PER_RUN: ${{ env.BACKFILL && '800' || (github.event_name == 'workflow_dispatch' && inputs.ios_files || '30') }}
-          PLAY_SITEMAP_FILES: ${{ env.BACKFILL && '6000' || '600' }}
-          MAX_MINUTES: ${{ env.BACKFILL && '125' || '12' }}
+          PLAY_SITEMAP_FILES: ${{ env.BACKFILL && '6000' || '80' }}
+          MAX_MINUTES: ${{ env.BACKFILL && '125' || '20' }}
         run: node scripts/discover_new_apps.cjs
