@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Monitor, MessageSquareText, Rocket, Gamepad2, Shapes, Building2, Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { ScanSearch, Monitor, MessageSquareText, Rocket, Gamepad2, Shapes, Building2, Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 import GlobalSearch from './GlobalSearch';
 
@@ -47,6 +47,7 @@ const navTree = [
       { id: 'kw-research', label: 'Keyword Research', href: '/keywords', icon: KeyRound, color: '#a78bfa' },
       { id: 'kw-auto', label: 'Keyword Autocompletes', href: '/keywords/autocompletes', icon: Type, color: '#a78bfa' },
       { id: 'kw-monitor', label: 'Keyword Monitor', href: '/keywords/monitor', icon: Crosshair, color: '#a78bfa' },
+      { id: 'kw-inspector', label: 'Keyword Inspector', href: '/keywords/inspector', icon: ScanSearch, color: '#a78bfa' },
     ],
   },
   {
