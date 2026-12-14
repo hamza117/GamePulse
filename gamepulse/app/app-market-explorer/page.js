@@ -633,7 +633,7 @@ export default function AppMarketExplorerPage() {
                     </div>
                   </td>
                   <td style={{ padding: '10px 12px', maxWidth: 230 }}>
-                    <div style={{ fontWeight: 600, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.title}</div>
+                    <a href={item.path || item.url} style={{ display: 'block', fontWeight: 600, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: 'none' }}>{item.title}</a>
                     <div style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.developer}</div>
                   </td>
                   {columns.appType && (
@@ -684,7 +684,7 @@ export default function AppMarketExplorerPage() {
       ) : viewMode === 'grid' ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
           {data.items.map((item) => (
-            <a key={item.id} href={item.url} target="_blank" rel="noreferrer" style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 16, borderRadius: 14, background: '#1C252E', border: '1px solid rgba(148, 163, 184, 0.16)', textDecoration: 'none', color: '#f8fafc' }}>
+            <a key={item.id} href={item.path || item.url} style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 16, borderRadius: 14, background: '#1C252E', border: '1px solid rgba(148, 163, 184, 0.16)', textDecoration: 'none', color: '#f8fafc' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ position: 'relative', width: 48, height: 48, flexShrink: 0 }}>
                   <img src={item.icon} alt="" width={48} height={48} style={{ borderRadius: 11, objectFit: 'cover' }} />
@@ -709,7 +709,7 @@ export default function AppMarketExplorerPage() {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 16 }}>
           {data.items.map((item) => (
-            <a key={item.id} href={item.url} target="_blank" rel="noreferrer" title={`${item.title} (${item.storeLabel})`} style={{ position: 'relative', display: 'block', aspectRatio: '1 / 1', borderRadius: 20, overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.2)', background: '#1C252E' }}>
+            <a key={item.id} href={item.path || item.url} title={`${item.title} (${item.storeLabel})`} style={{ position: 'relative', display: 'block', aspectRatio: '1 / 1', borderRadius: 20, overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.2)', background: '#1C252E' }}>
               <img src={item.icon} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               <span style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 10, fontWeight: 800, padding: '2px 6px', borderRadius: 6, background: item.store === 'ios' ? '#0ea5e9' : '#10b981', color: '#fff' }}>
                 {item.store === 'ios' ? 'iOS' : 'GP'}

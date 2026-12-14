@@ -49,7 +49,7 @@ function ReleaseList({ title, store, items, now }) {
         <div className={styles.empty}>No releases collected yet — the crawler adds them every hour.</div>
       ) : (
         items.map((app) => (
-          <a key={app.id} className={styles.row} href={app.url} target="_blank" rel="noreferrer">
+          <a key={app.id} className={styles.row} href={app.path}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className={styles.icon} src={app.icon} alt="" loading="lazy" />
             <div style={{ minWidth: 0 }}>
@@ -92,7 +92,7 @@ function TopGrid({ title, subtitle, store, items, metric, href }) {
       ) : (
         <div className={styles.tileGrid}>
           {items.map((app, i) => (
-            <a key={app.id} className={styles.tile} href={app.url} target="_blank" rel="noreferrer" title={app.title}>
+            <a key={app.id} className={styles.tile} href={app.path} title={app.title}>
               <span className={styles.rank}>{i + 1}</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className={styles.tileIcon} src={app.icon} alt="" loading="lazy" />

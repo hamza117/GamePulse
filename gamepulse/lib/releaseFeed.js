@@ -1,7 +1,7 @@
 import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
 import { classify } from '@/lib/homeData';
-import { bareAppId } from '@/lib/appKey';
+import { bareAppId, appPath } from '@/lib/appKey';
 
 // Step 6: the Release Radar feed. New releases grouped by day, filterable by store, type and
 // developer tags (computed by the crawler in scripts/lib/developerTags.cjs).
@@ -82,6 +82,7 @@ export async function getReleaseFeed({ store, type, tags, days, page }) {
     const { store: s, isGame } = classify(cat?.playStoreId);
     return {
       id: `${s}:${bareAppId(g.appId)}`,
+      path: appPath(s, g.appId),
       store: s,
       isGame,
       title: g.title,

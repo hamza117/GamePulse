@@ -49,7 +49,7 @@ function Chip({ active, to, children, title }) {
 
 function AppCard({ a }) {
   return (
-    <a className={styles.card} href={a.url} target="_blank" rel="noopener noreferrer">
+    <a className={styles.card} href={a.path}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={styles.icon} src={a.icon} alt="" loading="lazy" width={56} height={56} />
       <div className={styles.body}>

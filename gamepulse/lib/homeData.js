@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
-import { bareAppId } from '@/lib/appKey';
+import { bareAppId, appPath } from '@/lib/appKey';
 
 // Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
 export function classify(playStoreId) {
@@ -16,6 +16,7 @@ function toCard(g, catById) {
   const { store, isGame } = classify(cat?.playStoreId);
   return {
     id: `${store}:${bareAppId(g.appId)}`,
+    path: appPath(store, g.appId),
     store,
     isGame,
     title: g.title,

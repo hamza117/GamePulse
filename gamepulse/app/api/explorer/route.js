@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
-import { iosKey, bareAppId } from '@/lib/appKey';
+import { iosKey, bareAppId, appPath } from '@/lib/appKey';
 
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const appstore = require('app-store-scraper');
@@ -137,6 +137,7 @@ function dbRowToExplorerItem(g) {
   return {
     id: `${isIos ? 'ios' : 'android'}:${bareAppId(g.appId)}`,
     appId: bareAppId(g.appId),
+    path: appPath(isIos ? 'ios' : 'android', g.appId),
     storeId: null,
     store: isIos ? 'ios' : 'android',
     storeLabel: isIos ? 'App Store' : 'Google Play',
