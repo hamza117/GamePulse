@@ -25,9 +25,14 @@ const INDEXES = [
   'CREATE INDEX IF NOT EXISTS "Game_dailyRatings_idx" ON "Game"("dailyRatings" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_estMonthlyRevenue_idx" ON "Game"("estMonthlyRevenue" DESC)',
   'CREATE INDEX IF NOT EXISTS "Game_estMonthlyDownloads_idx" ON "Game"("estMonthlyDownloads" DESC)',
+  'CREATE INDEX IF NOT EXISTS "Game_ratingsGrowth7d_idx" ON "Game"("ratingsGrowth7d" DESC)',
   // Case-insensitive name lookups for search ("title LIKE 'abc%'" can use these)
   'CREATE INDEX IF NOT EXISTS "Game_title_nocase_idx" ON "Game"("title" COLLATE NOCASE)',
   'CREATE INDEX IF NOT EXISTS "Developer_name_nocase_idx" ON "Developer"("name" COLLATE NOCASE)',
+  // Store chart positions per day: chart key like "play:GAME_PUZZLE:TOP_FREE" or "ios:games:TOP_FREE_IOS"
+  'CREATE TABLE IF NOT EXISTS "ChartRank" ("chart" TEXT NOT NULL, "day" TEXT NOT NULL, "rank" INTEGER NOT NULL, "appId" TEXT NOT NULL, PRIMARY KEY ("chart", "day", "appId"))',
+  'CREATE INDEX IF NOT EXISTS "ChartRank_chart_day_rank_idx" ON "ChartRank"("chart", "day", "rank")',
+  'CREATE INDEX IF NOT EXISTS "ChartRank_appId_idx" ON "ChartRank"("appId", "day")',
 ];
 
 let ready = null;

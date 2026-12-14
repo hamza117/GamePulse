@@ -60,6 +60,10 @@ const SCHEMA_SQL = [
   'CREATE INDEX IF NOT EXISTS "Game_developerId_idx" ON "Game"("developerId")',
   // Small key/value store for crawler state (sitemap cursor, last full estimate run, calibration)
   'CREATE TABLE IF NOT EXISTS "CrawlState" ("key" TEXT NOT NULL PRIMARY KEY, "value" TEXT, "updatedAt" DATETIME)',
+  // Store chart positions per day: chart key like "play:GAME_PUZZLE:TOP_FREE" or "ios:games:TOP_FREE_IOS"
+  'CREATE TABLE IF NOT EXISTS "ChartRank" ("chart" TEXT NOT NULL, "day" TEXT NOT NULL, "rank" INTEGER NOT NULL, "appId" TEXT NOT NULL, PRIMARY KEY ("chart", "day", "appId"))',
+  'CREATE INDEX IF NOT EXISTS "ChartRank_chart_day_rank_idx" ON "ChartRank"("chart", "day", "rank")',
+  'CREATE INDEX IF NOT EXISTS "ChartRank_appId_idx" ON "ChartRank"("appId", "day")',
 ];
 const MAX_DESCRIPTION = 2000;
 
@@ -431,6 +435,19 @@ function createBulkStore(client = dbClient()) {
     return found;
   }
 
+  // Saves today's positions of one store chart (appIds in chart order; rank 1 first). A chart read
+  // again the same day replaces that day's list.
+  async function saveChartRanks(chart, appIds) {
+    const ids = Array.from(new Set(appIds.filter(Boolean)));
+    if (!ids.length) return 0;
+    await ensureSchema();
+    const day = new Date().toISOString().slice(0, 10);
+    const stmts = [{ sql: 'DELETE FROM "ChartRank" WHERE chart = ? AND day = ?', args: [chart, day] }];
+    ids.forEach((appId, i) => stmts.push({ sql: 'INSERT OR REPLACE INTO "ChartRank" (chart, day, rank, appId) VALUES (?, ?, ?, ?)', args: [chart, day, i + 1, appId] }));
+    await client.batch(stmts, 'write');
+    return ids.length;
+  }
+
   async function countApps() {
     const rs = await client.execute('SELECT COUNT(*) AS n FROM "Game" WHERE deletedAt IS NULL');
     return Number(rs.rows[0].n);
@@ -482,7 +499,7 @@ function createBulkStore(client = dbClient()) {
     return est;
   }
 
-  return { client, upsertApps, existingAppIds, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
+  return { client, upsertApps, existingAppIds, saveChartRanks, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
 }
 
 module.exports = { createBulkStore, sqlDate };

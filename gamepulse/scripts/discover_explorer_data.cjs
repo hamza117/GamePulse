@@ -25,15 +25,15 @@ const TASKS = [];
 // Overall charts (what the Explorer used to scrape live on every page load)
 for (const [cat, n] of [['GAME', 60], ['APPLICATION', 60]]) {
   for (const col of ['TOP_FREE', 'GROSSING', 'TOP_PAID']) {
-    TASKS.push({ name: `Play ${cat} ${col}`, run: () => playList(cat, col, col === 'TOP_PAID' ? 30 : n) });
+    TASKS.push({ name: `Play ${cat} ${col}`, chart: `play:${cat}:${col}`, run: () => playList(cat, col, col === 'TOP_PAID' ? 30 : n) });
   }
 }
 for (const cat of [...PLAY_GAME_CATS, ...PLAY_APP_CATS]) {
-  TASKS.push({ name: `Play ${cat} TOP_FREE`, run: () => playList(cat, 'TOP_FREE', 30) });
+  TASKS.push({ name: `Play ${cat} TOP_FREE`, chart: `play:${cat}:TOP_FREE`, run: () => playList(cat, 'TOP_FREE', 30) });
 }
 for (const [label, category] of [['games', appstore.category.GAMES], ['apps', undefined]]) {
   for (const col of ['TOP_FREE_IOS', 'TOP_GROSSING_IOS', 'TOP_PAID_IOS', 'NEW_FREE_IOS', 'NEW_PAID_IOS']) {
-    TASKS.push({ name: `iOS ${label} ${col}`, run: () => iosList(col, category, 100) });
+    TASKS.push({ name: `iOS ${label} ${col}`, chart: `ios:${label}:${col}`, run: () => iosList(col, category, 100) });
   }
 }
 
@@ -133,6 +133,7 @@ async function run() {
       const records = await task.run();
       const r = await store.upsertApps(records);
       saved += r.saved;
+      if (task.chart) await store.saveChartRanks(task.chart, records.map((x) => x.appId));
       console.log(`${task.name}: fetched ${records.length}, saved ${r.saved}, new or changed ${r.changed}`);
     } catch (e) {
       console.error(`${task.name}: FAILED - ${e.message}`);

@@ -279,8 +279,10 @@ async function crawlPlayCharts(store, { start = 0, count = 1, concurrency = 12, 
       log(`[Play] chart ${chart.category}/${chart.collection} failed: ${e.message}`);
       return [];
     });
-    const r = await savePlayDetails(store, list.map((a) => a.appId).filter(Boolean), { concurrency, deadline });
+    const ids = list.map((a) => a.appId).filter(Boolean);
+    const r = await savePlayDetails(store, ids, { concurrency, deadline });
     for (const key of ['ids', 'known', 'saved', 'notFound', 'errors']) res[key] += r[key];
+    await store.saveChartRanks(`play:${chart.category}:${chart.collection}`, ids).catch((e) => log(`[Play] chart ranks not saved: ${e.message}`));
     res.charts.push(`${chart.category}/${chart.collection}`);
     res.chartsDone++;
   }
