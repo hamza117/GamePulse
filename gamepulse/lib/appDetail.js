@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
 import { classify } from '@/lib/homeData';
 import { bareAppId, appPath, developerPath, dbKeyFor } from '@/lib/appKey';
+import { getAppChartRanks } from '@/lib/charts';
 
 // Data for the app page (/app/[store]/[id]) and the developer page (/developer/[id]).
 
@@ -207,6 +208,10 @@ export async function getCompareApps(keys) {
     orderBy: { timestamp: 'asc' },
     select: { gameId: true, timestamp: true, downloads: true, rating: true, reviewCount: true, version: true },
   });
+  // US chart positions of each app, last 30 days (for the Compare rank chart)
+  const ranks = new Map(
+    await Promise.all(parsed.map(async (p) => [p.appId, await getAppChartRanks(p.appId).catch(() => [])]))
+  );
   return parsed
     .map((p) => {
       const g = games.find((x) => x.appId === p.appId);
@@ -215,6 +220,7 @@ export async function getCompareApps(keys) {
       if (store !== p.store) return null;
       return {
         key: p.key,
+        ranks: (ranks.get(p.appId) || []).map((c) => ({ chart: c.chart, label: c.label, history: c.history })),
         path: appPath(store, g.appId),
         store,
         isGame,

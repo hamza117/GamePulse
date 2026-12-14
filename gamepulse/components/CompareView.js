@@ -101,6 +101,32 @@ export default function CompareView({ apps }) {
     return Array.from(byDay.values()).sort((x, y) => x.day.localeCompare(y.day));
   }, [apps, m]);
 
+  // Chart rank history: charts any of the apps were in; default = the one most of them share
+  const charts = useMemo(() => {
+    const m = new Map();
+    apps.forEach((a) => (a.ranks || []).forEach((c) => {
+      if (!m.has(c.chart)) m.set(c.chart, { chart: c.chart, label: c.label, apps: 0, best: 999 });
+      const x = m.get(c.chart);
+      x.apps++;
+      x.best = Math.min(x.best, ...c.history.map((h) => h.rank));
+    }));
+    return Array.from(m.values()).sort((a, b) => b.apps - a.apps || a.best - b.best);
+  }, [apps]);
+  const [rankChart, setRankChart] = useState(null);
+  const activeChart = charts.find((c) => c.chart === rankChart) || charts[0] || null;
+  const rankData = useMemo(() => {
+    if (!activeChart) return [];
+    const byDay = new Map();
+    apps.forEach((a, i) => {
+      const c = (a.ranks || []).find((r) => r.chart === activeChart.chart);
+      (c?.history || []).forEach((h) => {
+        if (!byDay.has(h.day)) byDay.set(h.day, { day: h.day });
+        byDay.get(h.day)['a' + i] = h.rank;
+      });
+    });
+    return Array.from(byDay.values()).sort((x, y) => x.day.localeCompare(y.day));
+  }, [apps, activeChart]);
+
   const rows = [
     ['Store', (a) => (a.store === 'ios' ? 'App Store' : 'Google Play')],
     ['Developer', (a) => (a.developerPath ? <Link href={a.developerPath}>{a.developer}</Link> : a.developer)],
@@ -140,6 +166,46 @@ export default function CompareView({ apps }) {
         </div>
       ) : (
         <>
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
+              <h2 className={styles.h2}>Chart ranks</h2>
+              {charts.length > 1 && (
+                <select className={styles.select} value={activeChart?.chart || ''} onChange={(e) => setRankChart(e.target.value)}>
+                  {charts.map((c) => (
+                    <option key={c.chart} value={c.chart}>{c.label} ({c.chart.startsWith('ios') ? 'App Store' : 'Google Play'})</option>
+                  ))}
+                </select>
+              )}
+            </div>
+            {!activeChart ? (
+              <div className={styles.empty}>None of these apps was in a US store chart in the last 30 days.</div>
+            ) : (
+              <>
+                <div style={{ width: '100%', height: 280 }}>
+                  <ResponsiveContainer>
+                    <LineChart data={rankData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.15)" vertical={false} />
+                      <XAxis dataKey="day" tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} tickFormatter={(d) => d.slice(5)} minTickGap={24} />
+                      <YAxis reversed allowDecimals={false} domain={[1, 'auto']} tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} width={40} tickFormatter={(v) => '#' + v} />
+                      <Tooltip
+                        contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 8, fontSize: 12 }}
+                        formatter={(v, name) => ['#' + v, apps[Number(String(name).slice(1))]?.title]}
+                      />
+                      <Legend formatter={(name) => apps[Number(String(name).slice(1))]?.title} wrapperStyle={{ fontSize: 12 }} />
+                      {apps.map((a, i) => (
+                        <Line key={a.key} type="monotone" dataKey={'a' + i} stroke={COLORS[i]} strokeWidth={2} dot={rankData.length < 3} connectNulls={false} isAnimationActive={false} />
+                      ))}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className={styles.muted} style={{ fontSize: 12, marginTop: 6 }}>
+                  {activeChart.label}, US. A gap means the app was outside the chart that day.
+                  {apps.filter((a) => !(a.ranks || []).some((r) => r.chart === activeChart.chart)).map((a) => ` ${a.title} was not in this chart.`).join('')}
+                </p>
+              </>
+            )}
+          </section>
+
           <section className={styles.section}>
             <div className={styles.sectionHead}>
               <h2 className={styles.h2}>History</h2>
