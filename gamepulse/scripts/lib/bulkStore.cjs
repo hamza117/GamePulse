@@ -15,6 +15,7 @@ const { randomUUID } = require('crypto');
 
 const { refreshEstimates } = require('./estimates.cjs');
 const { refreshDeveloperTags } = require('./developerTags.cjs');
+const { computeStoreStats } = require('./storeStats.cjs');
 
 const CHUNK = 100;
 const DAY_MS = 24 * 3600 * 1000;
@@ -506,6 +507,12 @@ function createBulkStore(client = dbClient()) {
       est.developerTags = await refreshDeveloperTags(client); // uses estInstalls, so after the estimates
       await setState('estimates.calibration', JSON.stringify(est.calibration));
       await setState('estimates.lastFull', Date.now());
+      // Market statistics (/store-stats) need the same kind of full scan, so they are refreshed here too
+      try {
+        await setState('stats.store', JSON.stringify(await computeStoreStats(client)));
+      } catch (e) {
+        console.warn('[stats] not saved:', e.message);
+      }
       est.mode = 'full';
       return est;
     }
