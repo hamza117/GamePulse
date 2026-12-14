@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getChart, getChartCategories, readChartParams, LISTS } from '@/lib/charts';
+import { getChart, getChartCategories, readChartParams, LISTS, COUNTRIES, countryName } from '@/lib/charts';
 import { compact, money, shortDate } from '@/lib/format';
 import ChartCategorySelect from '@/components/ChartCategorySelect';
 import styles from '@/components/detail.module.css';
@@ -20,7 +20,7 @@ function Move({ change }) {
 
 export default async function TopChartsPage({ searchParams }) {
   const p = readChartParams(await searchParams);
-  const [categories, chart] = await Promise.all([getChartCategories(p.store, p.list), getChart(p)]);
+  const [categories, chart] = await Promise.all([getChartCategories(p.store, p.list, p.country), getChart(p)]);
   const q = (change) => {
     const next = { ...p, ...change };
     return `/top-charts?${new URLSearchParams(next).toString()}`;
@@ -37,8 +37,8 @@ export default async function TopChartsPage({ searchParams }) {
       <div className={styles.filters}>
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Store</span>
-          <Link className={p.store === 'play' ? styles.tabActive : styles.tab} href={q({ store: 'play', list: 'TOP_FREE', cat: 'GAME' })}>Google Play</Link>
-          <Link className={p.store === 'ios' ? styles.tabActive : styles.tab} href={q({ store: 'ios', list: 'TOP_FREE_IOS', cat: 'games' })}>App Store</Link>
+          <Link className={p.store === 'play' ? styles.tabActive : styles.tab} href={q({ store: 'play', list: 'TOP_FREE', cat: 'GAME', country: p.country })}>Google Play</Link>
+          <Link className={p.store === 'ios' ? styles.tabActive : styles.tab} href={q({ store: 'ios', list: 'TOP_FREE_IOS', cat: 'games', country: p.country })}>App Store</Link>
         </div>
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Chart</span>
@@ -48,19 +48,26 @@ export default async function TopChartsPage({ searchParams }) {
         </div>
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Category</span>
-          <ChartCategorySelect options={catOptions} value={p.cat} baseQuery={{ store: p.store, list: p.list }} />
+          <ChartCategorySelect options={catOptions} value={p.cat} baseQuery={{ store: p.store, list: p.list, country: p.country }} />
+        </div>
+        <div className={styles.filterGroup}>
+          <span className={styles.filterLabel}>Country</span>
+          <ChartCategorySelect param="country" options={COUNTRIES} value={p.country} baseQuery={{ store: p.store, list: p.list, cat: p.cat }} />
         </div>
       </div>
 
       <section className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2 className={styles.h2}>{catOptions.find((c) => c.key === p.cat)?.label} · {LISTS[p.store].find((l) => l.key === p.list)?.label}</h2>
+          <h2 className={styles.h2}>{catOptions.find((c) => c.key === p.cat)?.label} · {LISTS[p.store].find((l) => l.key === p.list)?.label} · {countryName(p.country)}</h2>
           <span className={styles.muted}>
             {chart.day ? `Chart of ${shortDate(chart.day)}${chart.previousDay ? ` · moves vs ${shortDate(chart.previousDay)}` : ''}` : ''}
           </span>
         </div>
         {chart.rows.length === 0 ? (
-          <div className={styles.empty}>No reading of this chart yet. The crawler saves each chart once a day; check back after its next run.</div>
+          <div className={styles.empty}>
+            No reading of this chart yet. The crawler saves each chart once a day; check back after its next run.
+            {p.country !== 'us' && ' Other countries have game charts only (top free and top grossing on Google Play).'}
+          </div>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>

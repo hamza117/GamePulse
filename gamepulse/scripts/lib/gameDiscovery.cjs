@@ -8,6 +8,7 @@
 //   - Developers: every game by developers whose games we already know.
 // Google Play
 //   - Game charts of every game category in many countries (the US ones are already crawled).
+// Other countries' charts are saved in ChartList (one row per chart per day) for Top Charts by country.
 //   - Search with game keywords, and similar games / developer pages of the games we know.
 //
 // Each lane keeps a cursor in CrawlState ("games.ios", "games.play") and continues next run.
@@ -42,6 +43,7 @@ const GAME_KEYWORDS = [
 
 // App Store game genre IDs (feeds 7007 Dice and 7008 Educational are empty)
 const IOS_GENRE_FEEDS = {
+  6014: 'games',
   7001: 'ACTION', 7002: 'ADVENTURE', 7003: 'CASUAL', 7004: 'BOARD', 7005: 'CARD', 7006: 'CASINO', 7009: 'FAMILY',
   7011: 'MUSIC', 7012: 'PUZZLE', 7013: 'RACING', 7014: 'ROLE_PLAYING', 7015: 'SIMULATION', 7016: 'SPORTS',
   7017: 'STRATEGY', 7018: 'TRIVIA', 7019: 'WORD',
@@ -113,10 +115,11 @@ async function crawlIosGames(store, { deadline = Infinity, pauseMs = 3500, log =
       await sleep(pauseMs);
       const l = await appleJson(`https://itunes.apple.com/lookup?id=${ids.join(',')}&country=us&entity=software`);
       await saveRecords(l.results || []);
-      if (f.country === 'us') {
-        const bundles = entries.map((e) => e.id.attributes['im:bundleId']).filter(Boolean).map((b) => `ios:${b}`);
-        await store.saveChartRanks(`ios:GAME_${IOS_GENRE_FEEDS[f.genre]}:${IOS_LISTS[f.list]}`, bundles).catch(() => {});
-      }
+      const bundles = entries.map((e) => e.id.attributes['im:bundleId']).filter(Boolean).map((b) => `ios:${b}`);
+      const g = IOS_GENRE_FEEDS[f.genre];
+      const key = `ios:${g === 'games' ? 'games' : `GAME_${g}`}:${IOS_LISTS[f.list]}`;
+      if (f.country === 'us') await store.saveChartRanks(key, bundles).catch(() => {});
+      else await store.saveChartList(`${key}:${f.country}`, bundles).catch(() => {});
       res.feeds++;
     });
     if (!timeLeft()) break;
@@ -169,6 +172,10 @@ async function crawlPlayGames(store, { deadline = Infinity, concurrency = 12, lo
     chart += feeds.length;
     const lists = await pool(feeds, 3, (f) => gplay.list({ ...f, num: 200 }).catch(() => []));
     await save(lists.flat().filter(Boolean).map((a) => a.appId).filter(Boolean));
+    for (let i = 0; i < feeds.length; i++) {
+      const ids = (lists[i] || []).map((a) => a && a.appId).filter(Boolean);
+      if (ids.length) await store.saveChartList(`play:${feeds[i].category}:${feeds[i].collection}:${feeds[i].country}`, ids).catch(() => {});
+    }
     res.charts += feeds.length;
     if (Date.now() > deadline) break;
 

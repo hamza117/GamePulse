@@ -69,6 +69,10 @@ const SCHEMA_SQL = [
   // Apps that moved to another developer account (acquisitions / transfers), detected when re-saved
   'CREATE TABLE IF NOT EXISTS "AppTransfer" ("id" TEXT NOT NULL PRIMARY KEY, "appId" TEXT NOT NULL, "fromDeveloperId" TEXT NOT NULL, "toDeveloperId" TEXT NOT NULL, "detectedAt" DATETIME NOT NULL)',
   'CREATE INDEX IF NOT EXISTS "AppTransfer_detectedAt_idx" ON "AppTransfer"("detectedAt" DESC)',
+  // Charts of other countries: one row per chart per day, the app keys in rank order (",a,b,c,"),
+  // which keeps 20 countries' charts cheap in database writes. Key: "<store>:<category>:<list>:<country>"
+  'CREATE TABLE IF NOT EXISTS "ChartList" ("chart" TEXT NOT NULL, "day" TEXT NOT NULL, "ids" TEXT NOT NULL, PRIMARY KEY ("chart", "day"))',
+  'CREATE INDEX IF NOT EXISTS "ChartList_day_idx" ON "ChartList"("day")',
 ];
 const MAX_DESCRIPTION = 2000;
 
@@ -513,6 +517,18 @@ function createBulkStore(client = dbClient()) {
     return rs.rows.map((r) => ({ rowid: Number(r.rid), appId: r.appId, ratings: Number(r.ratingCount || 0), installs: Number(r.realInstalls || 0) }));
   }
 
+  // One country chart as a single row (see ChartList). Rewritten only when the order changed.
+  async function saveChartList(chart, appIds) {
+    const ids = Array.from(new Set(appIds.filter(Boolean)));
+    if (!ids.length) return;
+    await ensureSchema();
+    await client.execute({
+      sql: `INSERT INTO "ChartList" (chart, day, ids) VALUES (?, ?, ?)
+            ON CONFLICT(chart, day) DO UPDATE SET ids = excluded.ids WHERE "ChartList".ids IS NOT excluded.ids`,
+      args: [chart, new Date().toISOString().slice(0, 10), `,${ids.join(',')},`],
+    });
+  }
+
   // Apps the store no longer lists (Play 404 / missing from Apple lookup): hidden, kept for history
   async function markRemoved(appIds) {
     if (!appIds.length) return 0;
@@ -625,7 +641,7 @@ function createBulkStore(client = dbClient()) {
     return est;
   }
 
-  return { client, transferCount: () => transfers, repairMetrics, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
+  return { client, transferCount: () => transfers, repairMetrics, saveChartList, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
 }
 
 module.exports = { createBulkStore, sqlDate };

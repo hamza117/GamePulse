@@ -36,6 +36,10 @@ const INDEXES = [
   // Apps that moved to another developer account (acquisitions / transfers), detected when re-saved
   'CREATE TABLE IF NOT EXISTS "AppTransfer" ("id" TEXT NOT NULL PRIMARY KEY, "appId" TEXT NOT NULL, "fromDeveloperId" TEXT NOT NULL, "toDeveloperId" TEXT NOT NULL, "detectedAt" DATETIME NOT NULL)',
   'CREATE INDEX IF NOT EXISTS "AppTransfer_detectedAt_idx" ON "AppTransfer"("detectedAt" DESC)',
+  // Charts of other countries: one row per chart per day, the app keys in rank order (",a,b,c,"),
+  // which keeps 20 countries' charts cheap in database writes. Key: "<store>:<category>:<list>:<country>"
+  'CREATE TABLE IF NOT EXISTS "ChartList" ("chart" TEXT NOT NULL, "day" TEXT NOT NULL, "ids" TEXT NOT NULL, PRIMARY KEY ("chart", "day"))',
+  'CREATE INDEX IF NOT EXISTS "ChartList_day_idx" ON "ChartList"("day")',
 ];
 
 let ready = null;

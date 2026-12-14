@@ -21,6 +21,18 @@ export const LISTS = {
   ],
 };
 
+// Countries whose charts the crawler reads (US charts are in ChartRank, the rest in ChartList)
+export const COUNTRY_CODES = ['us', 'gb', 'ca', 'au', 'de', 'fr', 'jp', 'kr', 'br', 'mx', 'in', 'it', 'es', 'tr', 'id', 'ph', 'th', 'vn', 'sa', 'nl'];
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+export const countryName = (code) => {
+  try {
+    return regionNames.of(code.toUpperCase());
+  } catch {
+    return code.toUpperCase();
+  }
+};
+export const COUNTRIES = COUNTRY_CODES.map((code) => ({ key: code, label: countryName(code) }));
+
 const prettyCategory = (c) =>
   c === 'GAME' ? 'All games' : c === 'APPLICATION' ? 'All apps' : c === 'games' ? 'Games' : c === 'apps' ? 'Apps' : c.replace(/^GAME_/, '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()) + (c.startsWith('GAME_') ? ' games' : '');
 
@@ -29,13 +41,16 @@ export function readChartParams(sp) {
   const lists = LISTS[store].map((l) => l.key);
   const list = lists.includes(sp.list) ? sp.list : lists[0];
   const cat = typeof sp.cat === 'string' && /^[A-Za-z_]+$/.test(sp.cat) ? sp.cat : store === 'ios' ? 'games' : 'GAME';
-  return { store, list, cat };
+  const country = COUNTRY_CODES.includes(sp.country) ? sp.country : 'us';
+  return { store, list, cat, country };
 }
 
 // Which categories have data for this store + list (newest day first)
-export async function getChartCategories(store, list) {
+export async function getChartCategories(store, list, country = 'us') {
   await ensureSchema();
-  const rows = await prisma.$queryRawUnsafe(
+  const rows = country !== 'us'
+    ? await prisma.$queryRawUnsafe(`SELECT chart, MAX(day) AS day FROM "ChartList" WHERE chart LIKE ? GROUP BY chart`, `${store}:%:${list}:${country}`)
+    : await prisma.$queryRawUnsafe(
     `SELECT chart, MAX(day) AS day FROM "ChartRank" WHERE chart LIKE ? GROUP BY chart`,
     `${store}:%:${list}`
   );
@@ -47,8 +62,59 @@ export async function getChartCategories(store, list) {
     .sort((a, b) => (['GAME', 'APPLICATION', 'games', 'apps'].indexOf(b.key) - ['GAME', 'APPLICATION', 'games', 'apps'].indexOf(a.key)) || a.label.localeCompare(b.label));
 }
 
-export async function getChart({ store, list, cat }) {
+// A country chart from ChartList: ranks come from the saved order; only apps we know are shown
+async function getCountryChart({ store, list, cat, country }) {
+  const chart = `${store}:${cat}:${list}:${country}`;
+  const lists = await prisma.$queryRawUnsafe(`SELECT day, ids FROM "ChartList" WHERE chart = ? ORDER BY day DESC LIMIT 2`, chart);
+  if (!lists.length) return { chart, day: null, previousDay: null, rows: [] };
+  const parse = (ids) => String(ids).split(',').filter(Boolean);
+  const ids = parse(lists[0].ids).slice(0, 200);
+  const prevRank = new Map(lists[1] ? parse(lists[1].ids).map((id, i) => [id, i + 1]) : []);
+  const games = ids.length
+    ? await prisma.$queryRawUnsafe(
+        `SELECT g.appId, g.title, g.icon, g.score, g.ratingCount, g.installs, g.realInstalls, g.estInstalls, g.dailyInstalls,
+                g.estMonthlyRevenue, g.releasedAt, c.playStoreId, c.name AS category, d.name AS developer
+           FROM "Game" g JOIN "Category" c ON c.id = g.categoryId JOIN "Developer" d ON d.id = g.developerId
+          WHERE g.appId IN (${ids.map(() => '?').join(',')})`,
+        ...ids
+      )
+    : [];
+  const byId = new Map(games.map((g) => [g.appId, g]));
+  const rows = [];
+  ids.forEach((id, i) => {
+    const g = byId.get(id);
+    if (!g) return;
+    const prev = prevRank.get(id);
+    rows.push({ ...g, rank: i + 1, prevRank: lists[1] ? prev ?? null : undefined });
+  });
+  return { chart, day: lists[0].day, previousDay: lists[1]?.day || null, rows: rows.map(toChartRow(lists[1]?.day || null)) };
+}
+
+const toChartRow = (previousDay) => (r) => {
+  const { store: s } = classify(r.playStoreId);
+  const prev = r.prevRank == null ? null : Number(r.prevRank);
+  return {
+    rank: Number(r.rank),
+    change: previousDay ? (prev == null ? 'new' : prev - Number(r.rank)) : null,
+    key: `${s}:${bareAppId(r.appId)}`,
+    path: appPath(s, r.appId),
+    store: s,
+    title: r.title,
+    icon: r.icon || '/logo.svg',
+    developer: r.developer,
+    category: r.category,
+    score: Number(r.score || 0),
+    ratings: Number(r.ratingCount || 0),
+    installs: s === 'ios' ? Number(r.estInstalls || 0) : Number(r.realInstalls || r.installs || 0),
+    installsEstimated: s === 'ios',
+    dailyInstalls: r.dailyInstalls == null ? null : Number(r.dailyInstalls),
+    estMonthlyRevenue: r.estMonthlyRevenue == null ? null : Number(r.estMonthlyRevenue),
+  };
+};
+
+export async function getChart({ store, list, cat, country = 'us' }) {
   await ensureSchema();
+  if (country !== 'us') return getCountryChart({ store, list, cat, country });
   const chart = `${store}:${cat}:${list}`;
   const days = await prisma.$queryRawUnsafe(`SELECT DISTINCT day FROM "ChartRank" WHERE chart = ? ORDER BY day DESC LIMIT 2`, chart);
   if (!days.length) return { chart, day: null, previousDay: null, rows: [] };
@@ -74,27 +140,7 @@ export async function getChart({ store, list, cat }) {
     chart,
     day,
     previousDay,
-    rows: rows.map((r) => {
-      const { store: s } = classify(r.playStoreId);
-      const prev = r.prevRank == null ? null : Number(r.prevRank);
-      return {
-        rank: Number(r.rank),
-        change: previousDay ? (prev == null ? 'new' : prev - Number(r.rank)) : null,
-        key: `${s}:${bareAppId(r.appId)}`,
-        path: appPath(s, r.appId),
-        store: s,
-        title: r.title,
-        icon: r.icon || '/logo.svg',
-        developer: r.developer,
-        category: r.category,
-        score: Number(r.score || 0),
-        ratings: Number(r.ratingCount || 0),
-        installs: s === 'ios' ? Number(r.estInstalls || 0) : Number(r.realInstalls || r.installs || 0),
-        installsEstimated: s === 'ios',
-        dailyInstalls: r.dailyInstalls == null ? null : Number(r.dailyInstalls),
-        estMonthlyRevenue: r.estMonthlyRevenue == null ? null : Number(r.estMonthlyRevenue),
-      };
-    }),
+    rows: rows.map(toChartRow(previousDay)),
   };
 }
 
@@ -133,4 +179,35 @@ export async function getAppChartRanks(dbKey) {
   }
   // Latest readings first, then the best positions
   return out.sort((a, b) => b.day.localeCompare(a.day) || a.rank - b.rank);
+}
+
+// The app's rank in other countries' charts (latest reading of each, last 3 days)
+export async function getAppCountryRanks(dbKey) {
+  await ensureSchema();
+  const since = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+  const needle = `,${dbKey},`;
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT chart, day, ids FROM "ChartList" WHERE day >= ? AND instr(ids, ?) > 0 ORDER BY day DESC`,
+    since,
+    needle
+  );
+  const seen = new Set();
+  const out = [];
+  for (const r of rows) {
+    if (seen.has(r.chart)) continue;
+    seen.add(r.chart);
+    const [store, cat, list, country] = String(r.chart).split(':');
+    const rank = String(r.ids).split(',').filter(Boolean).indexOf(dbKey) + 1;
+    if (!rank) continue;
+    out.push({
+      chart: r.chart,
+      country,
+      countryName: countryName(country),
+      label: `${LISTS[store]?.find((l) => l.key === list)?.label || list} · ${prettyCategory(cat)}`,
+      href: `/top-charts?store=${store}&list=${list}&cat=${cat}&country=${country}`,
+      rank,
+      day: r.day,
+    });
+  }
+  return out.sort((a, b) => a.rank - b.rank);
 }
