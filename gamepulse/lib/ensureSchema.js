@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma';
+import { SCHEMA as STEAM_SCHEMA } from '@/scripts/lib/steam.cjs';
 
 // Columns added after the database was first created. Prisma selects every column it knows about,
 // so they must exist before any Game query runs. SQLite/Turso has no "ADD COLUMN IF NOT EXISTS",
@@ -45,6 +46,8 @@ const INDEXES = [
   // the site lists it as gone global.
   'CREATE TABLE IF NOT EXISTS "SoftLaunch" ("appId" TEXT NOT NULL PRIMARY KEY, "store" TEXT NOT NULL, "title" TEXT, "icon" TEXT, "developer" TEXT, "genre" TEXT, "url" TEXT, "countries" TEXT NOT NULL, "bestRank" INTEGER, "releasedAt" TEXT, "firstSeen" TEXT NOT NULL, "lastSeen" TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS "SoftLaunch_lastSeen_idx" ON "SoftLaunch"("lastSeen")',
+  // Steam (filled by scripts/lib/steam.cjs)
+  ...STEAM_SCHEMA,
 ];
 
 let ready = null;

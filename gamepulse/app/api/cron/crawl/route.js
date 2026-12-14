@@ -1,5 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { createBulkStore } from '@/scripts/lib/bulkStore.cjs';
+import { steamSnapshot, steamDue } from '@/scripts/lib/steam.cjs';
 import { listIosNewAppFiles, crawlIosFiles, crawlPlaySitemap, crawlPlayCharts } from '@/scripts/lib/discovery.cjs';
 
 // Small crawl step, called every few minutes by an outside scheduler (cron-job.org).
@@ -36,7 +37,7 @@ async function runCrawl(started) {
   const log = [];
   const say = (m) => log.push(m);
   const store = createBulkStore();
-  const result = { ios: null, play: null };
+  const result = { ios: null, play: null, steam: null };
   try {
     const ios = (async () => {
       // App Store: next files of the new-app list
@@ -74,7 +75,16 @@ async function runCrawl(started) {
       }
     })();
 
-    await Promise.all([ios, play]);
+    // Steam charts and player counts, every 3 hours
+    const steam = (async () => {
+      try {
+        if (await steamDue(store.client)) result.steam = await steamSnapshot(store.client, { deadline, log: say });
+      } catch (e) {
+        result.steam = { error: e.message };
+      }
+    })();
+
+    await Promise.all([ios, play, steam]);
 
     // Estimates + tags for the apps saved in this call only (full passes run on GitHub Actions)
     const est = await store.updateEstimates({ allowFull: false });
