@@ -65,6 +65,9 @@ const SCHEMA_SQL = [
   'CREATE TABLE IF NOT EXISTS "ChartRank" ("chart" TEXT NOT NULL, "day" TEXT NOT NULL, "rank" INTEGER NOT NULL, "appId" TEXT NOT NULL, PRIMARY KEY ("chart", "day", "appId"))',
   'CREATE INDEX IF NOT EXISTS "ChartRank_chart_day_rank_idx" ON "ChartRank"("chart", "day", "rank")',
   'CREATE INDEX IF NOT EXISTS "ChartRank_appId_idx" ON "ChartRank"("appId", "day")',
+  // Apps that moved to another developer account (acquisitions / transfers), detected when re-saved
+  'CREATE TABLE IF NOT EXISTS "AppTransfer" ("id" TEXT NOT NULL PRIMARY KEY, "appId" TEXT NOT NULL, "fromDeveloperId" TEXT NOT NULL, "toDeveloperId" TEXT NOT NULL, "detectedAt" DATETIME NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS "AppTransfer_detectedAt_idx" ON "AppTransfer"("detectedAt" DESC)',
 ];
 const MAX_DESCRIPTION = 2000;
 
@@ -152,6 +155,7 @@ function createBulkStore(client = dbClient()) {
   const categoryIds = new Map(); // playStoreId -> id
   let schemaReady = null;
   const touched = new Set(); // apps saved by this store, for quick estimate runs
+  let transfers = 0; // developer changes seen by this store
 
   function ensureSchema() {
     if (!schemaReady) {
@@ -357,6 +361,23 @@ function createBulkStore(client = dbClient()) {
     if (updates.length) await client.batch(updates, 'write');
   }
 
+  // Logs apps whose developer account changed since we last saved them
+  async function recordTransfers(part, before, now) {
+    const unknown = developerIds.get('Unknown Developer');
+    const stmts = [];
+    for (const r of part) {
+      const from = before.get(r.appId);
+      const to = developerIds.get(r.developer || 'Unknown Developer');
+      if (!from || !to || from === to || to === unknown || from === unknown) continue;
+      stmts.push({
+        sql: 'INSERT INTO "AppTransfer" (id, appId, fromDeveloperId, toDeveloperId, detectedAt) VALUES (?, ?, ?, ?, ?)',
+        args: [randomUUID(), r.appId, from, to, now],
+      });
+    }
+    if (stmts.length) await client.batch(stmts, 'write').catch((e) => console.warn('[store] transfers not saved:', e.message));
+    transfers += stmts.length;
+  }
+
   async function upsertApps(records) {
     const valid = records.filter((r) => r && r.appId && r.title && r.genreId).map(cleanRecord);
     if (valid.length === 0) return { saved: 0, changed: 0 };
@@ -368,6 +389,15 @@ function createBulkStore(client = dbClient()) {
     let saved = 0;
     const now = sqlDate(new Date());
     for (const all of chunks(valid, CHUNK)) {
+      // Current developer of the apps we already have, to spot apps that changed hands
+      const before = new Map(
+        (
+          await client.execute({
+            sql: `SELECT appId, developerId FROM "Game" WHERE appId IN (${all.map(() => '?').join(',')})`,
+            args: all.map((r) => r.appId),
+          })
+        ).rows.map((row) => [row.appId, row.developerId])
+      );
       const { results, part } = await batchSkippingBad(all, (r) => {
           const price = Number(r.price || 0);
           return {
@@ -400,6 +430,7 @@ function createBulkStore(client = dbClient()) {
       changed += results.reduce((n, rs) => n + (rs.rowsAffected || 0), 0);
       saved += part.length;
       part.forEach((r) => touched.add(r.appId));
+      await recordTransfers(part, before, now);
       await writeSnapshots(part);
       await refreshMetrics(part.map((r) => r.appId));
     }
@@ -528,7 +559,7 @@ function createBulkStore(client = dbClient()) {
     return est;
   }
 
-  return { client, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
+  return { client, transferCount: () => transfers, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
 }
 
 module.exports = { createBulkStore, sqlDate };

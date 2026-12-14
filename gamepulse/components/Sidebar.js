@@ -3,18 +3,12 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 import GlobalSearch from './GlobalSearch';
 
 const navTree = [
-  {
-    id: 'home',
-    label: 'Home',
-    href: '/',
-    icon: Home,
-    color: '#a855f7',
-  },
+  { id: 'home', label: 'Home', href: '/', icon: Home, color: '#a855f7' },
   {
     id: 'explore',
     label: 'Explore',
@@ -22,23 +16,62 @@ const navTree = [
     color: '#38bdf8',
     children: [
       { id: 'explorer', label: 'App Market Explorer', href: '/app-market-explorer', icon: Database, color: '#38bdf8' },
-      { id: 'radar', label: 'Release Radar', href: '/release-radar', icon: Radar, color: '#fbbf24' },
+      { id: 'store-search', label: 'Real-Time Store Search', href: '/store-search', icon: Search, color: '#38bdf8' },
       { id: 'charts', label: 'Top Charts', href: '/top-charts', icon: Trophy, color: '#f472b6' },
       { id: 'trending', label: 'Trending', href: '/trending', icon: TrendingUp, color: '#34d399' },
-      { id: 'compare', label: 'Compare', href: '/compare', icon: GitCompare, color: '#60a5fa' },
-      { id: 'keywords', label: 'Keyword Research', href: '/keywords', icon: KeyRound, color: '#a78bfa' },
-      { id: 'stats', label: 'Store Statistics', href: '/store-stats', icon: BarChart3, color: '#22d3ee' },
+      { id: 'radar', label: 'Release Radar', href: '/release-radar', icon: Radar, color: '#fbbf24' },
       { id: 'updates', label: 'Updates Timeline', href: '/updates', icon: History, color: '#fb923c' },
-      { id: 'lists', label: 'My Lists', href: '/lists', icon: ListChecks, color: '#f472b6' },
+      { id: 'transfers', label: 'Ownership Transfers', href: '/transfers', icon: ArrowLeftRight, color: '#f87171' },
+    ],
+  },
+  { id: 'lists', label: 'App Lists', href: '/lists', icon: ListChecks, color: '#f472b6' },
+  { id: 'compare', label: 'Compare', href: '/compare', icon: GitCompare, color: '#60a5fa' },
+  {
+    id: 'keyword',
+    label: 'Keywords',
+    icon: KeyRound,
+    color: '#a78bfa',
+    children: [
+      { id: 'kw-research', label: 'Keyword Research', href: '/keywords', icon: KeyRound, color: '#a78bfa' },
+      { id: 'kw-auto', label: 'Keyword Autocompletes', href: '/keywords/autocompletes', icon: Type, color: '#a78bfa' },
+      { id: 'kw-monitor', label: 'Keyword Monitor', href: '/keywords/monitor', icon: Crosshair, color: '#a78bfa' },
+    ],
+  },
+  {
+    id: 'tools',
+    label: 'Tools',
+    icon: Wrench,
+    color: '#fbbf24',
+    children: [
+      { id: 'desc', label: 'Description Analyzer', href: '/tools/description-analyzer', icon: FileText, color: '#fbbf24' },
+      { id: 'l10n', label: 'Localization Hub', href: '/tools/localization', icon: Languages, color: '#fbbf24' },
+    ],
+  },
+  {
+    id: 'statistics',
+    label: 'Statistics',
+    icon: BarChart3,
+    color: '#22d3ee',
+    children: [
+      { id: 'stats', label: 'Store Comparison', href: '/store-stats', icon: BarChart3, color: '#22d3ee' },
+      { id: 'removals', label: 'App Removal Stats', href: '/stats/removals', icon: Trash2, color: '#22d3ee' },
     ],
   },
 ];
+
+// Which group holds the current page (opened automatically)
+const groupOf = (path) => navTree.find((g) => g.children?.some((c) => c.href === path))?.id;
 
 function SidebarContent() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState('dark');
-  const [openGroups, setOpenGroups] = useState({ explore: true });
+  const [openGroups, setOpenGroups] = useState(() => ({ [groupOf(pathname) || 'explore']: true }));
+
+  useEffect(() => {
+    const g = groupOf(pathname);
+    if (g) setOpenGroups((prev) => (prev[g] ? prev : { ...prev, [g]: true }));
+  }, [pathname]);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('gamepulse_theme') || 'dark';

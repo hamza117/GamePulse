@@ -79,7 +79,7 @@ export async function getAppDetail(store, id) {
       developer: { select: { id: true, name: true, appCount: true, bestInstalls: true, tags: true, firstReleasedAt: true } },
     },
   });
-  if (!g || g.deletedAt) return null;
+  if (!g) return null;
   const { store: realStore, isGame } = classify(g.category?.playStoreId);
   if (realStore !== store) return null;
 
@@ -134,6 +134,7 @@ export async function getAppDetail(store, id) {
     lastUpdated: iso(g.lastUpdated),
     firstSeen: iso(g.createdAt),
     metricsUpdatedAt: iso(g.metricsUpdatedAt),
+    removedAt: iso(g.deletedAt),
     storeUrl: storeUrl(store, g.appId, g.title),
     developer: g.developer
       ? {

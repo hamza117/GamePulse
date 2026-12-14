@@ -33,6 +33,9 @@ const INDEXES = [
   'CREATE TABLE IF NOT EXISTS "ChartRank" ("chart" TEXT NOT NULL, "day" TEXT NOT NULL, "rank" INTEGER NOT NULL, "appId" TEXT NOT NULL, PRIMARY KEY ("chart", "day", "appId"))',
   'CREATE INDEX IF NOT EXISTS "ChartRank_chart_day_rank_idx" ON "ChartRank"("chart", "day", "rank")',
   'CREATE INDEX IF NOT EXISTS "ChartRank_appId_idx" ON "ChartRank"("appId", "day")',
+  // Apps that moved to another developer account (acquisitions / transfers), detected when re-saved
+  'CREATE TABLE IF NOT EXISTS "AppTransfer" ("id" TEXT NOT NULL PRIMARY KEY, "appId" TEXT NOT NULL, "fromDeveloperId" TEXT NOT NULL, "toDeveloperId" TEXT NOT NULL, "detectedAt" DATETIME NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS "AppTransfer_detectedAt_idx" ON "AppTransfer"("detectedAt" DESC)',
 ];
 
 let ready = null;

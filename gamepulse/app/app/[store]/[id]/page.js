@@ -51,6 +51,12 @@ export default async function AppPage({ params }) {
         <Link href="/">Home</Link> / <Link href="/app-market-explorer">Explorer</Link> / <span>{app.title}</span>
       </nav>
 
+      {app.removedAt && (
+        <div className={styles.section} style={{ borderColor: 'var(--accent-rose)', color: 'var(--accent-rose)', fontWeight: 600 }}>
+          Removed from the store: no longer listed since {shortDate(app.removedAt)}. The numbers below are the last ones we saw.
+        </div>
+      )}
+
       <header className={styles.hero}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.heroIcon} src={app.icon} alt="" width={96} height={96} />
@@ -107,6 +113,7 @@ export default async function AppPage({ params }) {
             <dt>Last update</dt><dd>{shortDate(app.lastUpdated)}</dd>
             {app.version && (<><dt>Version</dt><dd>{app.version}</dd></>)}
             {app.contentRating && (<><dt>Content rating</dt><dd>{app.contentRating}</dd></>)}
+            {ios && (<><dt>Languages</dt><dd><Link href={`/tools/localization?app=${encodeURIComponent(`ios:${app.appId}`)}`}>See supported languages →</Link></dd></>)}
             <dt>Tracked since</dt><dd>{shortDate(app.firstSeen)}</dd>
             {app.developer?.appCount != null && (<><dt>Developer apps</dt><dd><Link href={app.developer.path}>{app.developer.appCount} {app.developer.appCount === 1 ? 'app' : 'apps'}</Link></dd></>)}
           </dl>
@@ -127,7 +134,7 @@ export default async function AppPage({ params }) {
               <section className={styles.section}>
                 <div className={styles.sectionHead}>
                   <h2 className={styles.h2}>Description keywords</h2>
-                  <span className={styles.muted}>{a.words} words · {a.chars} characters</span>
+                  <Link className={styles.muted} href={`/tools/description-analyzer?app=${encodeURIComponent(`${app.store}:${app.appId}`)}`}>{a.words} words · full analysis →</Link>
                 </div>
                 {[['Words', a.single], ['2-word phrases', a.double], ['3-word phrases', a.triple]].map(([label, list]) =>
                   list.length ? (
