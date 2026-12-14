@@ -47,6 +47,22 @@ async function pool(items, limit, fn) {
 // ---------------------------------------------------------------------------
 // App Store
 // ---------------------------------------------------------------------------
+// App Store game genres (the second level under "Games"). Games are stored as IOS_GAME_<GENRE> so
+// the Explorer can filter App Store games by genre like Google Play's GAME_<GENRE> categories;
+// plain IOS_GAME is a game whose genre Apple did not give.
+const IOS_GAME_GENRES = ['Action', 'Adventure', 'Arcade', 'Board', 'Card', 'Casino', 'Casual', 'Dice', 'Educational', 'Family', 'Music', 'Puzzle', 'Racing', 'Role Playing', 'Roleplaying', 'Simulation', 'Sports', 'Strategy', 'Trivia', 'Word'];
+const genreKey = (name) => String(name).toUpperCase().replace(/[^A-Z0-9]/g, '_');
+
+function iosGenre(isGame, primaryGenre, genres) {
+  if (!isGame) return { genreId: `IOS_${genreKey(primaryGenre || 'APP')}`, genreName: primaryGenre || 'Apps' };
+  let sub = (Array.isArray(genres) ? genres : []).map(String).find((g) => IOS_GAME_GENRES.includes(g));
+  if (sub === 'Roleplaying') sub = 'Role Playing';
+  return sub ? { genreId: `IOS_GAME_${genreKey(sub)}`, genreName: sub } : { genreId: 'IOS_GAME', genreName: 'Games' };
+}
+
+// Game categories: Google Play GAME_* and App Store IOS_GAME / IOS_GAME_*
+const isGameCategory = (playStoreId) => /^(GAME|IOS_GAME)/.test(String(playStoreId || ''));
+
 function iosRecord(a) {
   const genre = String(a.primaryGenreName || '');
   const isGame = String(a.primaryGenreId) === '6014' || (a.genreIds || []).includes('6014') || /^games$/i.test(genre);
@@ -68,8 +84,7 @@ function iosRecord(a) {
     updatedAt: a.currentVersionReleaseDate ? new Date(a.currentVersionReleaseDate) : null,
     developer: a.artistName || a.sellerName || 'Unknown Developer',
     // Same keys as the chart crawler and the API, so store / game filters work
-    genreId: isGame ? 'IOS_GAME' : `IOS_${(genre || 'APP').toUpperCase().replace(/[^A-Z0-9]/g, '_')}`,
-    genreName: genre || (isGame ? 'Games' : 'Apps'),
+    ...iosGenre(isGame, genre, a.genres),
   };
 }
 
@@ -376,6 +391,13 @@ async function refreshKnownApps(store, storeName, { deadline = Infinity, concurr
 }
 
 module.exports = {
+  pool,
+  sleep,
+  fetchWithRetry,
+  savePlayDetails,
+  iosGenre,
+  isGameCategory,
+  IOS_GAME_GENRES,
   refreshKnownApps,
   listIosNewAppFiles,
   crawlIosFiles,

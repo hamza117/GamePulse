@@ -12,8 +12,12 @@
 //
 //   node scripts/discover_new_apps.cjs                  -> one rotation step (both stores)
 //   node scripts/discover_new_apps.cjs --ios-files=40   -> read more sitemap files this run
-//   node scripts/discover_new_apps.cjs --only=ios|play
+// Games: extra lanes that only look where games are (games-only search, game genre charts in 20
+//   countries, game developers, similar games). See lib/gameDiscovery.cjs.
+//
+//   node scripts/discover_new_apps.cjs --only=ios|play|games
 const { createBulkStore } = require('./lib/bulkStore.cjs');
+const { crawlIosGames, crawlPlayGames } = require('./lib/gameDiscovery.cjs');
 const { refreshKnownApps, listIosNewAppFiles, crawlIosFiles, crawlPlaySitemap, crawlPlayCharts, PLAY_CHARTS } = require('./lib/discovery.cjs');
 
 const arg = (name, fallback) => {
@@ -87,7 +91,24 @@ async function main() {
         console.error(`[${s} refresh] FAILED:`, e.message);
       }
     });
-  await Promise.all([ios, play, ...refresh]);
+  // Games-only lanes (GamePulse is about games; the sitemaps are mostly non-games)
+  const games = [
+    ['iOS games', crawlIosGames, (r) => `${r.feeds} genre charts, ${r.searches} searches, ${r.developers} developers: ${r.found} games found, ${r.changed} new or changed, errors ${r.errors}`],
+    ['Play games', crawlPlayGames, (r) => `${r.charts} country charts, ${r.searches} searches, ${r.seeds} seed games: ${r.candidates} listed, ${r.known} known, saved ${r.saved} new, not in US store ${r.notFound}, errors ${r.errors}`],
+  ]
+    .filter(() => !ONLY || ONLY === 'games')
+    .map(async ([name, fn, say]) => {
+      try {
+        // 60% of the run: keeps database writes within the free quota
+        const r = await fn(store, { deadline: STARTED + MAX_MINUTES * 0.6 * 60000, concurrency: PLAY_CONCURRENCY });
+        console.log(`[${name}] ${say(r)}`);
+        saved += r.saved;
+      } catch (e) {
+        errors.push(`${name}: ${e.message}`);
+        console.error(`[${name}] FAILED:`, e.message);
+      }
+    });
+  await Promise.all([ios, play, ...refresh, ...games]);
 
   const est = await store.updateEstimates();
   console.log(`Estimates (${est.mode}): installs per rating games ${est.calibration.game} (n=${est.calibration.gameSample}), apps ${est.calibration.app} (n=${est.calibration.appSample}); iOS/Play rating ratio ${est.calibration.iosRatingRatio}; rows updated ${est.changed.join('/')}; developer tags updated ${est.developerTags.changed}`);

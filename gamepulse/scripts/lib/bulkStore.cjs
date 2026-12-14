@@ -16,6 +16,7 @@ const { randomUUID } = require('crypto');
 const { refreshEstimates } = require('./estimates.cjs');
 const { refreshDeveloperTags } = require('./developerTags.cjs');
 const { computeStoreStats } = require('./storeStats.cjs');
+const { computeGameStats } = require('./gameStats.cjs');
 
 const CHUNK = 100;
 const DAY_MS = 24 * 3600 * 1000;
@@ -345,12 +346,30 @@ function createBulkStore(client = dbClient()) {
     const updates = [];
     for (const [gameId, snaps] of byGame) {
       const last = snaps[snaps.length - 1];
-      const base = snaps.find((s) => last.t - s.t >= 20 * 3600 * 1000);
-      if (!base) continue; // first day we see this app: nothing to compare yet
-      const days = (last.t - base.t) / DAY_MS;
-      const dailyInstalls = last.d != null && base.d != null ? Math.max(0, Math.round((last.d - base.d) / days)) : null;
-      const dailyRatings = Math.round(((last.r - base.r) / days) * 10) / 10;
-      const growth = base.r > 0 ? Math.round(((last.r - base.r) / base.r) * 100 * (7 / days) * 100) / 100 : null;
+      if (last.t - snaps[0].t < 20 * 3600 * 1000) continue; // first day we see this app: nothing to compare yet
+      // Add up the step-by-step changes, skipping steps that cannot be real: a count that went down,
+      // or one that more than doubled (installs) / grew by half (ratings) in a day on an app that was
+      // already big. Those come from a source mix-up in old rows, not from growth.
+      const sum = (pick, bigAt, maxPerDay) => {
+        let delta = 0;
+        let days = 0;
+        for (let i = 1; i < snaps.length; i++) {
+          const a = pick(snaps[i - 1]);
+          const b = pick(snaps[i]);
+          const dt = (snaps[i].t - snaps[i - 1].t) / DAY_MS;
+          if (a == null || b == null || b < a) continue;
+          if (a >= bigAt && (b - a) / a > maxPerDay * Math.max(dt, 1)) continue;
+          delta += b - a;
+          days += dt;
+        }
+        return days >= 20 / 24 ? { perDay: delta / days, delta, days } : null;
+      };
+      const inst = sum((x) => x.d, 100000, 1);
+      const rat = sum((x) => x.r, 1000, 0.5);
+      const dailyInstalls = inst ? Math.round(inst.perDay) : null;
+      const dailyRatings = rat ? Math.round(rat.perDay * 10) / 10 : null;
+      const start = rat ? last.r - rat.delta : 0;
+      const growth = rat && start > 0 ? Math.round((rat.delta / start) * 100 * (7 / rat.days) * 100) / 100 : null;
       updates.push({
         // Only rewrite when a metric changed (saves database write quota)
         sql: `UPDATE "Game" SET dailyInstalls = ?, dailyRatings = ?, ratingsGrowth7d = ?, metricsUpdatedAt = ?
@@ -543,6 +562,11 @@ function createBulkStore(client = dbClient()) {
         await setState('stats.store', JSON.stringify(await computeStoreStats(client)));
       } catch (e) {
         console.warn('[stats] not saved:', e.message);
+      }
+      try {
+        await setState('stats.games', JSON.stringify(await computeGameStats(client)));
+      } catch (e) {
+        console.warn('[game stats] not saved:', e.message);
       }
       est.mode = 'full';
       return est;

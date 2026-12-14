@@ -2,12 +2,12 @@ import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
 import { bareAppId, appPath } from '@/lib/appKey';
 
-// Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
+// Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME* = games
 export function classify(playStoreId) {
   const id = String(playStoreId || '');
   return {
     store: id.startsWith('IOS_') ? 'ios' : 'android',
-    isGame: id.startsWith('GAME') || id === 'IOS_GAME',
+    isGame: id.startsWith('GAME') || id.startsWith('IOS_GAME'),
   };
 }
 

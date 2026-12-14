@@ -97,3 +97,40 @@ export async function getChart({ store, list, cat }) {
     }),
   };
 }
+
+// Where one app stands in the store charts: latest rank per chart, best rank and days charted in the
+// last 30 days. `dbKey` is the Game.appId ("ios:<bundleId>" or the Play package).
+export async function getAppChartRanks(dbKey) {
+  await ensureSchema();
+  const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT chart, day, rank FROM "ChartRank" WHERE appId = ? AND day >= ? ORDER BY day ASC`,
+    dbKey,
+    since
+  );
+  const byChart = new Map();
+  for (const r of rows) {
+    if (!byChart.has(r.chart)) byChart.set(r.chart, []);
+    byChart.get(r.chart).push({ day: r.day, rank: Number(r.rank) });
+  }
+  const out = [];
+  for (const [chart, days] of byChart) {
+    const [store, cat, list] = chart.split(':');
+    const listLabel = LISTS[store]?.find((l) => l.key === list)?.label || list;
+    const last = days[days.length - 1];
+    const prev = days.length > 1 ? days[days.length - 2] : null;
+    out.push({
+      chart,
+      label: `${listLabel} · ${prettyCategory(cat)}`,
+      href: `/top-charts?store=${store}&list=${list}&cat=${cat}`,
+      rank: last.rank,
+      day: last.day,
+      change: prev ? prev.rank - last.rank : null,
+      best: Math.min(...days.map((d) => d.rank)),
+      days: days.length,
+      history: days,
+    });
+  }
+  // Latest readings first, then the best positions
+  return out.sort((a, b) => b.day.localeCompare(a.day) || a.rank - b.rank);
+}

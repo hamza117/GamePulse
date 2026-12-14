@@ -31,7 +31,7 @@ const DEFAULT_INSTALLS_PER_RATING = { game: 97, app: 40 };
 const MIN_SAMPLE = 50;
 
 const IS_IOS = `substr(c.playStoreId, 1, 4) = 'IOS_'`;
-const IS_GAME = `(c.playStoreId LIKE 'GAME%' OR c.playStoreId = 'IOS_GAME')`;
+const IS_GAME = `(c.playStoreId LIKE 'GAME%' OR substr(c.playStoreId, 1, 8) = 'IOS_GAME')`;
 
 function median(values) {
   const a = [...values].sort((x, y) => x - y);

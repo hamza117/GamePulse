@@ -6,7 +6,8 @@ import { TAGS } from '@/lib/releaseFeed';
 import { compact, money, fullNumber, shortDate, ago } from '@/lib/format';
 import AppHistoryChart from '@/components/AppHistoryChart';
 import AppRowList from '@/components/AppRowList';
-import { Fragment } from 'react';
+import { Fragment, Suspense } from 'react';
+import AppChartRanks from '@/components/AppChartRanks';
 import { analyzeDescription } from '@/lib/textAnalysis';
 import WatchButton from '@/components/WatchButton';
 import styles from '@/components/detail.module.css';
@@ -99,6 +100,10 @@ export default async function AppPage({ params }) {
       <section className={styles.section}>
         <AppHistoryChart history={app.history} store={app.store} />
       </section>
+
+      <Suspense fallback={null}>
+        <AppChartRanks dbKey={ios ? `ios:${app.appId}` : app.appId} />
+      </Suspense>
 
       <div className={styles.grid2}>
         <section className={styles.section}>

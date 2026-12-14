@@ -8,6 +8,7 @@
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const appstore = require('app-store-scraper');
 const { createBulkStore } = require('./lib/bulkStore.cjs');
+const { iosGenre } = require('./lib/discovery.cjs');
 
 const store = createBulkStore();
 
@@ -107,8 +108,7 @@ async function iosList(collectionKey, category, num) {
       updatedAt: toDate(a.updated),
       developer: a.developer || 'Unknown Developer',
       // Same genre keys the API's live path uses, so store/type filters work on these rows
-      genreId: isGame ? 'IOS_GAME' : `IOS_${(genre || 'APP').toUpperCase().replace(/[^A-Z0-9]/g, '_')}`,
-      genreName: genre || (isGame ? 'Games' : 'Apps'),
+      ...iosGenre(isGame, genre, a.genres),
     };
   });
 }

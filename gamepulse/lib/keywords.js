@@ -123,7 +123,7 @@ async function iosResults(kw) {
       installsEstimated: true,
       dailyInstalls: null,
       revenue: g?.estMonthlyRevenue ?? null,
-      isGame: r.genreId === 'IOS_GAME',
+      isGame: String(r.genreId).startsWith('IOS_GAME'),
       category: r.genreName,
     };
   });

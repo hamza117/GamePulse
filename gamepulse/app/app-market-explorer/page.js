@@ -83,6 +83,7 @@ const COLUMN_LABELS = [
 ];
 
 const FILTER_DEFS = [
+  { key: 'status', label: 'Release Status', desc: 'Out now or pre-order' },
   { key: 'price', label: 'Price', desc: 'Free or paid apps' },
   { key: 'category', label: 'Category', desc: 'Filter by app or game category' },
   { key: 'iap', label: 'In-App Purchases', desc: 'Apps with in-app purchases' },
@@ -98,13 +99,15 @@ export default function AppMarketExplorerPage() {
   const [appType, setAppType] = useState('all'); // all | games | apps
   const [keyword, setKeyword] = useState('');
   const [searchIn, setSearchIn] = useState('title');
-  const [sortBy, setSortBy] = useState('updated');
+  // Most-downloaded first, so the first screen is apps with real numbers
+  const [sortBy, setSortBy] = useState('downloads');
   const [sortDir, setSortDir] = useState('desc');
   const [page, setPage] = useState(1);
   const [viewMode, setViewMode] = useState('table'); // table | grid | gallery
   const [columns, setColumns] = useState(DEFAULT_COLUMNS);
 
   // Active filter values
+  const [status, setStatus] = useState('live'); // live | preorder | all
   const [price, setPrice] = useState('all');
   const [category, setCategory] = useState('all');
   const [iap, setIap] = useState('all');
@@ -139,6 +142,8 @@ export default function AppMarketExplorerPage() {
     pick('store', ['all', 'ios', 'android'], setStore);
     pick('type', ['all', 'games', 'apps'], setAppType);
     pick('keyword', null, setKeyword);
+    pick('category', null, setCategory);
+    pick('status', ['live', 'preorder', 'all'], setStatus);
     pick('searchIn', ['title', 'summary', 'description', 'developer', 'appId'], setSearchIn);
     pick('sortBy', ['updated', 'released', 'installs', 'dailyInstalls', 'dailyRatings', 'growth', 'downloads', 'revenue', 'score', 'ratings', 'reviews', 'publisher'], setSortBy);
     pick('sortDir', ['asc', 'desc'], setSortDir);
@@ -168,6 +173,7 @@ export default function AppMarketExplorerPage() {
       searchIn,
       sortBy,
       sortDir,
+      status,
       price,
       category,
       iap,
@@ -194,13 +200,13 @@ export default function AppMarketExplorerPage() {
         setLoading(false);
         setRefreshing(false);
       });
-  }, [store, appType, keyword, searchIn, sortBy, sortDir, price, category, iap, ads, contentRating, minRating, maxRating, minReviews, maxReviews, minInstalls, maxInstalls, page]);
+  }, [store, appType, keyword, searchIn, sortBy, sortDir, status, price, category, iap, ads, contentRating, minRating, maxRating, minReviews, maxReviews, minInstalls, maxInstalls, page]);
 
   useEffect(() => {
     if (!ready) return;
     setPage(1);
     fetchData(false, 1);
-  }, [ready, store, appType, sortBy, sortDir, price, category, iap, ads, contentRating]);
+  }, [ready, store, appType, sortBy, sortDir, status, price, category, iap, ads, contentRating]);
 
   const handlePageChange = (newPage) => {
     setPage(newPage);
@@ -258,6 +264,7 @@ export default function AppMarketExplorerPage() {
 
   const activeChips = [];
   if (appType !== 'all') activeChips.push({ key: 'type', label: `Type: ${appType === 'games' ? 'Games' : 'Apps'}`, clear: () => setAppType('all') });
+  if (status !== 'live') activeChips.push({ key: 'status', label: status === 'preorder' ? 'Pre-orders only' : 'Including pre-orders', clear: () => setStatus('live') });
   if (price !== 'all') activeChips.push({ key: 'price', label: `Price: ${price}`, clear: () => setPrice('all') });
   if (category !== 'all') activeChips.push({ key: 'category', label: `Category: ${category}`, clear: () => setCategory('all') });
   if (iap !== 'all') activeChips.push({ key: 'iap', label: `IAP: ${iap}`, clear: () => setIap('all') });
@@ -517,6 +524,16 @@ export default function AppMarketExplorerPage() {
                 <option value="all">All</option>
                 <option value="free">Free</option>
                 <option value="paid">Paid</option>
+              </select>
+            </>
+          )}
+          {activeFilterPanel === 'status' && (
+            <>
+              <span>Release Status:</span>
+              <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ background: '#141A21', color: '#fff', border: '1px solid #334155', borderRadius: 7, padding: '5px 10px' }}>
+                <option value="live">Out now</option>
+                <option value="preorder">Pre-order only</option>
+                <option value="all">All</option>
               </select>
             </>
           )}

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { Gamepad2, Shapes, Building2, Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 import GlobalSearch from './GlobalSearch';
 
@@ -22,6 +22,16 @@ const navTree = [
       { id: 'radar', label: 'Release Radar', href: '/release-radar', icon: Radar, color: '#fbbf24' },
       { id: 'updates', label: 'Updates Timeline', href: '/updates', icon: History, color: '#fb923c' },
       { id: 'transfers', label: 'Ownership Transfers', href: '/transfers', icon: ArrowLeftRight, color: '#f87171' },
+    ],
+  },
+  {
+    id: 'games',
+    label: 'Games',
+    icon: Gamepad2,
+    color: '#4ade80',
+    children: [
+      { id: 'genres', label: 'Game Genres', href: '/games/genres', icon: Shapes, color: '#4ade80' },
+      { id: 'publishers', label: 'Top Game Publishers', href: '/games/publishers', icon: Building2, color: '#4ade80' },
     ],
   },
   { id: 'lists', label: 'App Lists', href: '/lists', icon: ListChecks, color: '#f472b6' },

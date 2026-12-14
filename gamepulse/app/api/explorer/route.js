@@ -2,6 +2,7 @@ import { NextResponse, after } from 'next/server';
 import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
 import { iosKey, bareAppId, appPath } from '@/lib/appKey';
+import { iosGenre, isGameCategory } from '@/scripts/lib/discovery.cjs';
 
 const gplay = require('google-play-scraper').default || require('google-play-scraper');
 const appstore = require('app-store-scraper');
@@ -102,8 +103,8 @@ function normalizeIosApp(a) {
     developer: a.developer || 'Unknown Developer',
     icon: a.icon || '/logo.svg',
     url: a.url || (a.id ? `https://apps.apple.com/us/app/id${a.id}` : null),
-    category: genre || (isGame ? 'Games' : 'Apps'),
-    genreId: isGame ? 'IOS_GAME' : `IOS_${(genre || 'APP').toUpperCase().replace(/[^A-Z0-9]/g, '_')}`,
+    category: iosGenre(isGame, genre, genresArr).genreName,
+    genreId: iosGenre(isGame, genre, genresArr).genreId,
     installs: 0,
     installsText: '—',
     score,
@@ -127,9 +128,7 @@ function normalizeIosApp(a) {
 
 function dbRowToExplorerItem(g) {
   const isIos = String(g.category?.playStoreId || '').startsWith('IOS_');
-  const isGame =
-    String(g.category?.playStoreId || '').startsWith('GAME') ||
-    g.category?.playStoreId === 'IOS_GAME';
+  const isGame = isGameCategory(g.category?.playStoreId);
   const installs = Number(g.installs || 0);
   const realInstalls = Number(g.realInstalls || 0);
   const price = Number(g.price || 0);
@@ -606,6 +605,8 @@ function readParams(searchParams) {
     ads: searchParams.get('ads') || 'all',
     contentRating: searchParams.get('contentRating') || 'all',
     category: searchParams.get('category') || 'all',
+    // live (default): out now; preorder: release date still ahead; all
+    status: ['live', 'preorder', 'all'].includes(searchParams.get('status')) ? searchParams.get('status') : 'live',
     minRating: num('minRating', parseFloat),
     maxRating: num('maxRating', parseFloat),
     minReviews: num('minReviews', (v) => parseInt(v, 10)),
@@ -625,13 +626,13 @@ async function getCategoryMeta() {
   return categoryMeta;
 }
 
-// Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME = games
+// Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME* = games
 function categoryIdsFor(meta, { store, appType }, categoryName = 'all') {
   const ids = [];
   for (const c of meta.byId.values()) {
     const psid = String(c.playStoreId || '');
     const isIos = psid.startsWith('IOS_');
-    const isGame = psid.startsWith('GAME') || psid === 'IOS_GAME';
+    const isGame = isGameCategory(psid);
     if (store === 'ios' && !isIos) continue;
     if (store === 'android' && isIos) continue;
     if (appType === 'games' && !isGame) continue;
@@ -654,6 +655,11 @@ function buildWhere(p, meta) {
     else if (p.searchIn === 'summary' || p.searchIn === 'description') and.push({ description: kw });
     else and.push({ title: kw });
   }
+  // Pre-order listings carry a future release date (and no ratings or installs yet), so they would
+  // top every "newest" sort; they only show when asked for.
+  const now = new Date();
+  if (p.status === 'live') and.push({ OR: [{ releasedAt: null }, { releasedAt: { lte: now } }] });
+  if (p.status === 'preorder') and.push({ releasedAt: { gt: now } });
   if (p.price === 'free') and.push({ OR: [{ price: null }, { price: { lte: 0 } }] });
   if (p.price === 'paid') and.push({ price: { gt: 0 } });
   if (p.iap === 'yes') and.push({ offersIAP: true });
