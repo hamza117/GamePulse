@@ -70,7 +70,7 @@ export default function AppHistoryChart({ history, store }) {
                 labelStyle={{ color: 'var(--text-secondary)' }}
                 formatter={(v) => [metric === 'score' ? Number(v).toFixed(2) + ' ★' : Number(v).toLocaleString('en-US'), m.label]}
               />
-              <Area type="monotone" dataKey="value" stroke="#d4a853" strokeWidth={2} fill="url(#histFill)" />
+              <Area type="monotone" dataKey="value" stroke="#d4a853" strokeWidth={2} fill="url(#histFill)" isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

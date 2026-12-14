@@ -183,3 +183,60 @@ export async function getDeveloperDetail(id) {
     apps,
   };
 }
+
+// Several apps at once for /compare: stats + daily history, no related lists.
+// keys look like "android:com.foo" or "ios:com.foo" (as in the page URL).
+export async function getCompareApps(keys) {
+  await ensureSchema();
+  const parsed = keys
+    .map((k) => {
+      const m = String(k).match(/^(ios|android):(.+)$/);
+      return m ? { store: m[1], key: k, appId: dbKeyFor(m[1], m[2]) } : null;
+    })
+    .filter(Boolean)
+    .slice(0, 4);
+  if (!parsed.length) return [];
+  const games = await prisma.game.findMany({
+    where: { appId: { in: parsed.map((p) => p.appId) }, deletedAt: null },
+    include: { category: { select: { name: true, playStoreId: true } }, developer: { select: { id: true, name: true } } },
+  });
+  const since = new Date(Date.now() - 120 * 864e5);
+  const snaps = await prisma.snapshot.findMany({
+    where: { gameId: { in: games.map((g) => g.id) }, timestamp: { gte: since } },
+    orderBy: { timestamp: 'asc' },
+    select: { gameId: true, timestamp: true, downloads: true, rating: true, reviewCount: true, version: true },
+  });
+  return parsed
+    .map((p) => {
+      const g = games.find((x) => x.appId === p.appId);
+      if (!g) return null;
+      const { store, isGame } = classify(g.category?.playStoreId);
+      if (store !== p.store) return null;
+      return {
+        key: p.key,
+        path: appPath(store, g.appId),
+        store,
+        isGame,
+        title: g.title,
+        icon: g.icon || '/logo.svg',
+        developer: g.developer?.name || '',
+        developerPath: g.developer ? developerPath(g.developer.id) : null,
+        category: g.category?.name || '',
+        score: num(g.score) || 0,
+        ratings: num(g.ratingCount) || 0,
+        installs: store === 'ios' ? num(g.estInstalls) : num(g.realInstalls) || num(g.installs),
+        installsEstimated: store === 'ios',
+        dailyInstalls: g.dailyInstalls ?? null,
+        dailyRatings: g.dailyRatings ?? null,
+        ratingsGrowth7d: g.ratingsGrowth7d ?? null,
+        estMonthlyDownloads: g.estMonthlyDownloads ?? null,
+        estMonthlyRevenue: g.estMonthlyRevenue ?? null,
+        price: num(g.price) || 0,
+        offersIAP: !!g.offersIAP,
+        releasedAt: iso(g.releasedAt),
+        lastUpdated: iso(g.lastUpdated),
+        history: dailySeries(snaps.filter((s) => s.gameId === g.id)),
+      };
+    })
+    .filter(Boolean);
+}

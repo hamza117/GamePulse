@@ -65,6 +65,7 @@ export default async function AppPage({ params }) {
           </div>
         </div>
         <div className={styles.actions}>
+          <Link className={styles.btnGhost} href={`/compare?apps=${encodeURIComponent(`${app.store}:${app.appId}`)}`}>Compare</Link>
           <a className={styles.btn} href={app.storeUrl} target="_blank" rel="noopener noreferrer">
             Open in {ios ? 'App Store' : 'Google Play'} <ExternalLink size={14} />
           </a>

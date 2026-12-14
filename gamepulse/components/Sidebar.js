@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, Database, Radar, Trophy, TrendingUp, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 import GlobalSearch from './GlobalSearch';
 
@@ -25,6 +25,7 @@ const navTree = [
       { id: 'radar', label: 'Release Radar', href: '/release-radar', icon: Radar, color: '#fbbf24' },
       { id: 'charts', label: 'Top Charts', href: '/top-charts', icon: Trophy, color: '#f472b6' },
       { id: 'trending', label: 'Trending', href: '/trending', icon: TrendingUp, color: '#34d399' },
+      { id: 'compare', label: 'Compare', href: '/compare', icon: GitCompare, color: '#60a5fa' },
     ],
   },
 ];
