@@ -380,6 +380,23 @@ function createBulkStore(client = dbClient()) {
     if (updates.length) await client.batch(updates, 'write');
   }
 
+  // Recomputes growth for apps whose numbers look impossible (big apps "growing" by half or more a
+  // week, or gaining over 5% of all their ratings in a day). Fixes values computed before
+  // refreshMetrics learned to skip mixed-up snapshots; the apps' estimates follow in updateEstimates.
+  async function repairMetrics(limit = 3000) {
+    const rs = await client.execute({
+      sql: `SELECT appId FROM "Game" WHERE deletedAt IS NULL AND ratingCount >= 1000
+              AND (ratingsGrowth7d > 50 OR dailyRatings > ratingCount * 0.05) LIMIT ?`,
+      args: [limit],
+    });
+    const ids = rs.rows.map((r) => String(r.appId));
+    for (const part of chunks(ids, CHUNK)) {
+      await refreshMetrics(part);
+      part.forEach((id) => touched.add(id));
+    }
+    return ids.length;
+  }
+
   // Logs apps whose developer account changed since we last saved them
   async function recordTransfers(part, before, now) {
     const unknown = developerIds.get('Unknown Developer');
@@ -608,7 +625,7 @@ function createBulkStore(client = dbClient()) {
     return est;
   }
 
-  return { client, transferCount: () => transfers, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
+  return { client, transferCount: () => transfers, repairMetrics, upsertApps, existingAppIds, saveChartRanks, refreshPage, markRemoved, countApps, updateEstimates, getState, setState, touched, close: () => client.close() };
 }
 
 module.exports = { createBulkStore, sqlDate };
