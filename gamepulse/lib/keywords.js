@@ -165,3 +165,32 @@ export async function getKeywordReport(q) {
   }
   return data;
 }
+
+// "Autocompletes": what Google Play suggests for the keyword followed by each letter a-z
+// (how ASO tools find long-tail searches). 26 suggest calls, cached like the report.
+const azCache = new Map();
+export async function getAutocompletes(q) {
+  const kw = normalizeKeyword(q);
+  if (kw.length < 2) return [];
+  const hit = azCache.get(kw);
+  if (hit && Date.now() - hit.at < TTL) return hit.data;
+  const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+  const lists = await withTimeout(
+    pool(letters, 6, (l) => gplay.suggest({ term: `${kw} ${l}`, country: 'us', lang: 'en' })),
+    20000,
+    []
+  );
+  const seen = new Set([kw]);
+  const data = letters
+    .map((letter, i) => ({
+      letter,
+      terms: (lists[i] || []).filter((t) => {
+        if (seen.has(t)) return false;
+        seen.add(t);
+        return true;
+      }),
+    }))
+    .filter((g) => g.terms.length);
+  if (data.length) azCache.set(kw, { at: Date.now(), data });
+  return data;
+}

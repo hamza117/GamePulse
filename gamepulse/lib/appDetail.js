@@ -240,3 +240,23 @@ export async function getCompareApps(keys) {
     })
     .filter(Boolean);
 }
+
+// Current stats of many apps at once (watchlists). keys: "android:<id>" / "ios:<bundle>", max 200.
+export async function getAppsByKeys(keys) {
+  await ensureSchema();
+  const ids = keys
+    .map((k) => String(k).match(/^(ios|android):(.+)$/))
+    .filter(Boolean)
+    .slice(0, 200)
+    .map((m) => dbKeyFor(m[1], m[2]));
+  if (!ids.length) return [];
+  const games = await prisma.game.findMany({ where: { appId: { in: ids } }, select: { ...ROW_SELECT, deletedAt: true, dailyRatings: true, ratingsGrowth7d: true, lastUpdated: true, version: true } });
+  return games.map((g) => ({
+    ...toRow(g),
+    removed: !!g.deletedAt,
+    dailyRatings: g.dailyRatings ?? null,
+    ratingsGrowth7d: g.ratingsGrowth7d ?? null,
+    lastUpdated: iso(g.lastUpdated),
+    version: g.version && g.version !== '—' ? g.version : null,
+  }));
+}

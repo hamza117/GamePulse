@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 import GlobalSearch from './GlobalSearch';
 
@@ -28,6 +28,8 @@ const navTree = [
       { id: 'compare', label: 'Compare', href: '/compare', icon: GitCompare, color: '#60a5fa' },
       { id: 'keywords', label: 'Keyword Research', href: '/keywords', icon: KeyRound, color: '#a78bfa' },
       { id: 'stats', label: 'Store Statistics', href: '/store-stats', icon: BarChart3, color: '#22d3ee' },
+      { id: 'updates', label: 'Updates Timeline', href: '/updates', icon: History, color: '#fb923c' },
+      { id: 'lists', label: 'My Lists', href: '/lists', icon: ListChecks, color: '#f472b6' },
     ],
   },
 ];

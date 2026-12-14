@@ -1,5 +1,6 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { getKeywordReport, normalizeKeyword } from '@/lib/keywords';
+import { getKeywordReport, getAutocompletes, normalizeKeyword } from '@/lib/keywords';
 import { compact, money } from '@/lib/format';
 import styles from '@/components/detail.module.css';
 
@@ -85,6 +86,32 @@ function StoreBlock({ title, data }) {
   );
 }
 
+async function Autocompletes({ q }) {
+  const groups = await getAutocompletes(q);
+  if (!groups.length) return null;
+  const total = groups.reduce((n, g) => n + g.terms.length, 0);
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionHead}>
+        <h2 className={styles.h2}>Autocompletes A–Z</h2>
+        <span className={styles.muted}>{total} long-tail searches Google Play suggests for “{q} a…z”</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 12 }}>
+        {groups.map((g) => (
+          <div key={g.letter}>
+            <div className={styles.filterLabel} style={{ marginBottom: 6 }}>{q} {g.letter}…</div>
+            {g.terms.map((t) => (
+              <div key={t} style={{ fontSize: 13, padding: '3px 0' }}>
+                <Link href={`/keywords?q=${encodeURIComponent(t)}`}>{t}</Link>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default async function KeywordsPage({ searchParams }) {
   const q = normalizeKeyword((await searchParams).q);
   const report = q ? await getKeywordReport(q) : null;
@@ -125,6 +152,9 @@ export default async function KeywordsPage({ searchParams }) {
           )}
           <StoreBlock title="Google Play" data={report.play} />
           <StoreBlock title="App Store" data={report.ios} />
+          <Suspense fallback={<section className={styles.section}><div className={styles.empty}>Collecting A–Z autocompletes…</div></section>}>
+            <Autocompletes q={report.keyword} />
+          </Suspense>
         </>
       )}
     </div>

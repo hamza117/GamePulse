@@ -6,6 +6,9 @@ import { TAGS } from '@/lib/releaseFeed';
 import { compact, money, fullNumber, shortDate, ago } from '@/lib/format';
 import AppHistoryChart from '@/components/AppHistoryChart';
 import AppRowList from '@/components/AppRowList';
+import { Fragment } from 'react';
+import { analyzeDescription } from '@/lib/textAnalysis';
+import WatchButton from '@/components/WatchButton';
 import styles from '@/components/detail.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -65,6 +68,7 @@ export default async function AppPage({ params }) {
           </div>
         </div>
         <div className={styles.actions}>
+          <WatchButton app={{ key: `${app.store}:${app.appId}`, title: app.title, icon: app.icon, store: app.store, installs: (ios ? app.estInstalls : app.realInstalls || app.installs) || 0, ratings: app.ratings }} />
           <Link className={styles.btnGhost} href={`/compare?apps=${encodeURIComponent(`${app.store}:${app.appId}`)}`}>Compare</Link>
           <a className={styles.btn} href={app.storeUrl} target="_blank" rel="noopener noreferrer">
             Open in {ios ? 'App Store' : 'Google Play'} <ExternalLink size={14} />
@@ -108,6 +112,60 @@ export default async function AppPage({ params }) {
           </dl>
         </section>
       </div>
+
+      {(() => {
+        // Version history: the first day each version showed up in our daily snapshots
+        const versions = [];
+        for (const h of app.history) {
+          if (h.version && h.version !== versions[versions.length - 1]?.version) versions.push({ version: h.version, day: h.day });
+        }
+        const a = analyzeDescription(app.description, app.title);
+        if (!a && versions.length < 2) return null;
+        return (
+          <div className={styles.grid2}>
+            {a && (
+              <section className={styles.section}>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.h2}>Description keywords</h2>
+                  <span className={styles.muted}>{a.words} words · {a.chars} characters</span>
+                </div>
+                {[['Words', a.single], ['2-word phrases', a.double], ['3-word phrases', a.triple]].map(([label, list]) =>
+                  list.length ? (
+                    <div key={label} style={{ marginBottom: 12 }}>
+                      <div className={styles.filterLabel} style={{ marginBottom: 6 }}>{label}</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {list.map((p) => (
+                          <Link key={p.phrase} href={`/keywords?q=${encodeURIComponent(p.phrase)}`} className={styles.tab} title={`${p.density.toFixed(1)}% of the description`}>
+                            {p.phrase} <span className={styles.muted}>×{p.count}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null
+                )}
+                {a.titleWords.length > 0 && (
+                  <div className={styles.muted} style={{ fontSize: 12 }}>
+                    Title words in the description: {a.titleWords.map((t) => `${t.word} ×${t.count}`).join(' · ')}
+                  </div>
+                )}
+              </section>
+            )}
+            {versions.length >= 1 && (
+              <section className={styles.section}>
+                <div className={styles.sectionHead}><h2 className={styles.h2}>Version history</h2><span className={styles.muted}>As seen by GamePulse</span></div>
+                <dl className={styles.facts}>
+                  {versions.slice().reverse().slice(0, 15).map((v) => (
+                    <Fragment key={v.version + v.day}>
+                      <dt>{shortDate(v.day)}</dt>
+                      <dd>{v.version}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              </section>
+            )}
+          </div>
+        );
+      })()}
 
       <section className={styles.section}>
         <div className={styles.sectionHead}>
