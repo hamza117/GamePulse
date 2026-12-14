@@ -115,6 +115,28 @@ function sqlDate(d) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString().replace('Z', '+00:00');
 }
 
+// Text as Turso's HTTP API accepts it: cutting a string can split an emoji and leave half of it
+// (a lone surrogate), which makes Turso reject the whole request with a bare "HTTP status 400".
+function cleanText(value, max = Infinity) {
+  let s = String(value ?? '');
+  if (s.length > max) s = s.slice(0, max);
+  s = typeof s.toWellFormed === 'function' ? s.toWellFormed() : s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD');
+  return s.replace(/\u0000/g, '');
+}
+
+function cleanRecord(r) {
+  return {
+    ...r,
+    title: cleanText(r.title, 300),
+    description: cleanText(r.description || '', MAX_DESCRIPTION),
+    icon: cleanText(r.icon || ''),
+    developer: cleanText(r.developer || 'Unknown Developer', 300) || 'Unknown Developer',
+    version: r.version ? cleanText(r.version, 100) : r.version,
+    contentRating: r.contentRating ? cleanText(r.contentRating, 100) : r.contentRating,
+    genreName: r.genreName ? cleanText(r.genreName, 100) : r.genreName,
+  };
+}
+
 function chunks(arr, size) {
   const out = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
@@ -331,17 +353,17 @@ function createBulkStore(client = dbClient()) {
   }
 
   async function upsertApps(records) {
-    const valid = records.filter((r) => r && r.appId && r.title && r.genreId);
+    const valid = records.filter((r) => r && r.appId && r.title && r.genreId).map(cleanRecord);
     if (valid.length === 0) return { saved: 0, changed: 0 };
     await ensureSchema();
     await ensureCategories(valid);
     await ensureDevelopers(valid.map((r) => ({ ...r, developer: r.developer || 'Unknown Developer' })));
 
     let changed = 0;
+    let saved = 0;
     const now = sqlDate(new Date());
-    for (const part of chunks(valid, CHUNK)) {
-      const results = await client.batch(
-        part.map((r) => {
+    for (const all of chunks(valid, CHUNK)) {
+      const { results, part } = await batchSkippingBad(all, (r) => {
           const price = Number(r.price || 0);
           return {
             sql: UPSERT_SQL,
@@ -369,15 +391,31 @@ function createBulkStore(client = dbClient()) {
               Math.round(Number(r.realInstalls || 0)) || null,
             ],
           };
-        }),
-        'write'
-      );
+        });
       changed += results.reduce((n, rs) => n + (rs.rowsAffected || 0), 0);
+      saved += part.length;
       part.forEach((r) => touched.add(r.appId));
       await writeSnapshots(part);
       await refreshMetrics(part.map((r) => r.appId));
     }
-    return { saved: valid.length, changed };
+    return { saved, changed };
+  }
+
+  // Writes one statement per record in a single batch. If Turso rejects the batch, splits it in
+  // halves to find the record(s) it refuses, skips those (logging their appId) and saves the rest.
+  async function batchSkippingBad(records, toStatement) {
+    try {
+      return { results: await client.batch(records.map(toStatement), 'write'), part: records };
+    } catch (e) {
+      if (records.length === 1) {
+        console.warn(`[store] skipped ${records[0].appId}: ${String(e.message).split(' -- ')[0]}`);
+        return { results: [], part: [] };
+      }
+      const mid = Math.ceil(records.length / 2);
+      const a = await batchSkippingBad(records.slice(0, mid), toStatement);
+      const b = await batchSkippingBad(records.slice(mid), toStatement);
+      return { results: [...a.results, ...b.results], part: [...a.part, ...b.part] };
+    }
   }
 
   // Which of these app IDs are already stored?
