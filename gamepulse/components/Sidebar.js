@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Rocket, Gamepad2, Shapes, Building2, Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { MessageSquareText, Rocket, Gamepad2, Shapes, Building2, Home, Compass, Database, Radar, Trophy, TrendingUp, GitCompare, KeyRound, BarChart3, History, ListChecks, Search, ArrowLeftRight, Type, Crosshair, Wrench, FileText, Languages, Trash2, Moon, Sun, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
 import styles from './Sidebar.module.css';
 import GlobalSearch from './GlobalSearch';
 
@@ -56,6 +56,7 @@ const navTree = [
     children: [
       { id: 'desc', label: 'Description Analyzer', href: '/tools/description-analyzer', icon: FileText, color: '#fbbf24' },
       { id: 'l10n', label: 'Localization Hub', href: '/tools/localization', icon: Languages, color: '#fbbf24' },
+      { id: 'reviews', label: 'Review Insights', href: '/tools/reviews', icon: MessageSquareText, color: '#fbbf24' },
     ],
   },
   {

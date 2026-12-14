@@ -118,6 +118,7 @@ export default async function AppPage({ params }) {
             <dt>Last update</dt><dd>{shortDate(app.lastUpdated)}</dd>
             {app.version && (<><dt>Version</dt><dd>{app.version}</dd></>)}
             {app.contentRating && (<><dt>Content rating</dt><dd>{app.contentRating}</dd></>)}
+            <dt>Reviews</dt><dd><Link href={`/tools/reviews?app=${encodeURIComponent(`${app.store}:${app.appId}`)}`}>Complaints, praise and rating trend →</Link></dd>
             {ios && (<><dt>Languages</dt><dd><Link href={`/tools/localization?app=${encodeURIComponent(`ios:${app.appId}`)}`}>See supported languages →</Link></dd></>)}
             <dt>Tracked since</dt><dd>{shortDate(app.firstSeen)}</dd>
             {app.developer?.appCount != null && (<><dt>Developer apps</dt><dd><Link href={app.developer.path}>{app.developer.appCount} {app.developer.appCount === 1 ? 'app' : 'apps'}</Link></dd></>)}
