@@ -68,6 +68,7 @@ async function main() {
     } catch (e) {
       errors.push(`Play: ${e.message}`);
       console.error('[Play] FAILED:', e.message);
+      console.error(String(e.stack || '').split('\n').slice(1, 6).join('\n'));
     }
   })();
   await Promise.all([ios, play]);

@@ -66,7 +66,46 @@ const MAX_DESCRIPTION = 2000;
 function dbClient() {
   const url = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL;
   if (!url) throw new Error('No TURSO_DATABASE_URL / DATABASE_URL set');
-  return createClient({ url, ...(process.env.TURSO_AUTH_TOKEN ? { authToken: process.env.TURSO_AUTH_TOKEN } : {}) });
+  return withErrorDetails(createClient({ url, ...(process.env.TURSO_AUTH_TOKEN ? { authToken: process.env.TURSO_AUTH_TOKEN } : {}) }));
+}
+
+// Turso answers some rejected requests with a bare "HTTP status 400"; add which statement failed
+// (start of the SQL, how many statements, size of the request and the argument types) so the
+// crawler logs say what to fix. Argument values are not logged.
+function describeStatements(stmts) {
+  const list = (Array.isArray(stmts) ? stmts : [stmts]).map((st) => (typeof st === 'string' ? { sql: st, args: [] } : st));
+  const first = list[0] || { sql: '', args: [] };
+  const argTypes = new Set();
+  let maxText = 0;
+  list.forEach((st) =>
+    (Array.isArray(st.args) ? st.args : Object.values(st.args || {})).forEach((v) => {
+      argTypes.add(v === null ? 'null' : typeof v === 'number' && !Number.isFinite(v) ? 'non-finite' : typeof v);
+      if (typeof v === 'string') maxText = Math.max(maxText, v.length);
+    })
+  );
+  const bytes = JSON.stringify(list).length;
+  return `[${list.length} stmt(s), ~${bytes} bytes, arg types ${Array.from(argTypes).join('/') || 'none'}, longest text ${maxText}] ${String(first.sql).replace(/\s+/g, ' ').trim().slice(0, 120)}`;
+}
+
+function withErrorDetails(client) {
+  const wrap = (fn) => async (stmts, ...rest) => {
+    try {
+      return await fn(stmts, ...rest);
+    } catch (e) {
+      e.message = `${e.message} -- in ${describeStatements(stmts)}`;
+      throw e;
+    }
+  };
+  const execute = wrap(client.execute.bind(client));
+  const batch = wrap(client.batch.bind(client));
+  return new Proxy(client, {
+    get(target, prop) {
+      if (prop === 'execute') return execute;
+      if (prop === 'batch') return batch;
+      const v = target[prop];
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
 }
 
 // Prisma stores DateTime in SQLite as ISO text like 2026-12-13T15:16:32.500+00:00
