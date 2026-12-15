@@ -13,11 +13,23 @@ const NEW_DEV_DAYS = 90;
 // With appIds, only the developers of those apps are recomputed (quick cron runs).
 async function refreshDeveloperTags(client, { appIds = null } = {}) {
   if (appIds && appIds.length === 0) return { changed: 0 };
-  const only = appIds
-    ? ` AND developerId IN (SELECT developerId FROM "Game" WHERE appId IN (${appIds.map(() => '?').join(',')}))`
-    : '';
+  // Quick runs: look the developers up first (appId index), then work on just them (developerId index
+  // and the Developer primary key). Written as one statement with "developerId IN (SELECT ...)" and an
+  // UPDATE ... FROM over the whole Developer table, this read ~210k rows per call on Turso.
+  // "Unknown Developer" is skipped: it collects thousands of unrelated apps and its tags mean nothing.
+  let devIds = null;
+  if (appIds) {
+    const rs = await client.execute({
+      sql: `SELECT DISTINCT g.developerId AS id FROM "Game" g JOIN "Developer" d ON d.id = g.developerId
+            WHERE g.appId IN (${appIds.map(() => '?').join(',')}) AND d.name <> 'Unknown Developer'`,
+      args: appIds,
+    });
+    devIds = rs.rows.map((r) => r.id).filter(Boolean);
+    if (!devIds.length) return { changed: 0 };
+  }
+  const list = devIds ? devIds.map(() => '?').join(',') : '';
   const rs = await client.execute({
-    args: appIds || [],
+    args: devIds ? [...devIds, ...devIds] : [],
     sql: `
     UPDATE "Developer" SET appCount = x.n, bestInstalls = x.best, firstReleasedAt = x.first, tags = x.tags
     FROM (
@@ -30,11 +42,11 @@ async function refreshDeveloperTags(client, { appIds = null } = {}) {
           '') || ',' AS tags
       FROM (
         SELECT developerId AS id, COUNT(*) AS n, MAX(COALESCE(estInstalls, installs, 0)) AS best, MIN(releasedAt) AS first
-        FROM "Game" WHERE deletedAt IS NULL AND developerId IS NOT NULL${only}
+        FROM "Game" WHERE deletedAt IS NULL AND developerId IS NOT NULL${devIds ? ` AND developerId IN (${list})` : ''}
         GROUP BY developerId
       ) a
     ) x
-    WHERE "Developer".id = x.id
+    WHERE "Developer".id = x.id${devIds ? ` AND "Developer".id IN (${list})` : ''}
       AND ("Developer".tags IS NOT x.tags OR "Developer".appCount IS NOT x.n
            OR "Developer".bestInstalls IS NOT x.best OR "Developer".firstReleasedAt IS NOT x.first)`,
   });

@@ -31,7 +31,15 @@ const adapter = new PrismaLibSql({
 
 const globalForPrisma = globalThis;
 
-const prisma = globalForPrisma.prisma || new PrismaClient({ adapter });
+// SQL_LOG=<file>: append every query (for measuring database reads during local tests)
+function createClient() {
+  if (!process.env.SQL_LOG) return new PrismaClient({ adapter });
+  const client = new PrismaClient({ adapter, log: [{ emit: 'event', level: 'query' }] });
+  client.$on('query', (e) => fs.appendFileSync(process.env.SQL_LOG, JSON.stringify({ sql: e.query, params: e.params }) + '\n'));
+  return client;
+}
+
+const prisma = globalForPrisma.prisma || createClient();
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 

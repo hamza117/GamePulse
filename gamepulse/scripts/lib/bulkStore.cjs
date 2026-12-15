@@ -296,9 +296,15 @@ function createBulkStore(client = dbClient()) {
   // One row per app per UTC day (id = d:<appId>:<YYYY-MM-DD>). Re-saving the same day only
   // rewrites the row when a number changed. Apps with no ratings and no install count are skipped:
   // there is nothing to measure yet.
+  // A new day's row is only written when the numbers differ from a row of the past week (so at least
+  // one row a week): most apps don't change from one day to the next, and each Snapshot row costs
+  // about 9 billed row writes on Turso (table + indexes). refreshMetrics reads "no row" as "no change".
   const SNAPSHOT_SQL = `
     INSERT INTO "Snapshot" (id, timestamp, gameId, downloads, rating, reviewCount, version, createdAt, updatedAt)
     SELECT ?, ?, g.id, ?, ?, ?, ?, ?, ? FROM "Game" g WHERE g.appId = ?
+      AND NOT EXISTS (
+        SELECT 1 FROM "Snapshot" s WHERE s.gameId = g.id AND s.timestamp >= ? AND s.id <> ?
+          AND s.reviewCount IS ? AND s.downloads IS ? AND s.version IS ?)
     ON CONFLICT(id) DO UPDATE SET
       timestamp = excluded.timestamp,
       downloads = excluded.downloads,
@@ -314,22 +320,19 @@ function createBulkStore(client = dbClient()) {
     const now = new Date();
     const day = now.toISOString().slice(0, 10);
     const stamp = sqlDate(now);
+    const weekAgo = sqlDate(new Date(now.getTime() - 6.5 * DAY_MS));
     const stmts = records
       .filter((r) => Number(r.ratings) > 0 || Number(r.realInstalls) > 0)
-      .map((r) => ({
-        sql: SNAPSHOT_SQL,
-        args: [
-          `d:${r.appId}:${day}`,
-          stamp,
-          Math.round(Number(r.realInstalls || 0)) || null,
-          Number(r.score || 0),
-          Math.round(Number(r.ratings || 0)),
-          r.version || null,
-          stamp,
-          stamp,
-          r.appId,
-        ],
-      }));
+      .map((r) => {
+        const id = `d:${r.appId}:${day}`;
+        const downloads = Math.round(Number(r.realInstalls || 0)) || null;
+        const reviews = Math.round(Number(r.ratings || 0));
+        const version = r.version || null;
+        return {
+          sql: SNAPSHOT_SQL,
+          args: [id, stamp, downloads, Number(r.score || 0), reviews, version, stamp, stamp, r.appId, weekAgo, id, reviews, downloads, version],
+        };
+      });
     if (stmts.length) await client.batch(stmts, 'write');
   }
 
@@ -354,6 +357,10 @@ function createBulkStore(client = dbClient()) {
     const stamp = sqlDate(new Date());
     const updates = [];
     for (const [gameId, snaps] of byGame) {
+      // These apps were just read from the store. When their numbers matched an earlier row no new
+      // row was written (see SNAPSHOT_SQL), so the last row's numbers still hold now.
+      const lastRow = snaps[snaps.length - 1];
+      if (Date.now() - lastRow.t > 3600 * 1000) snaps.push({ t: Date.now(), d: lastRow.d, r: lastRow.r });
       const last = snaps[snaps.length - 1];
       if (last.t - snaps[0].t < 20 * 3600 * 1000) continue; // first day we see this app: nothing to compare yet
       // Add up the step-by-step changes, skipping steps that cannot be real: a count that went down,
@@ -393,6 +400,10 @@ function createBulkStore(client = dbClient()) {
   // week, or gaining over 5% of all their ratings in a day). Fixes values computed before
   // refreshMetrics learned to skip mixed-up snapshots; the apps' estimates follow in updateEstimates.
   async function repairMetrics(limit = 3000) {
+    // Reads the whole Game table (no index fits), so at most once a day
+    const lastRun = Number((await getState('metrics.repairAt')) || 0);
+    if (Date.now() - lastRun < DAY_MS) return 0;
+    await setState('metrics.repairAt', Date.now());
     const rs = await client.execute({
       sql: `SELECT appId FROM "Game" WHERE deletedAt IS NULL AND ratingCount >= 1000
               AND (ratingsGrowth7d > 50 OR dailyRatings > ratingCount * 0.05) LIMIT ?`,

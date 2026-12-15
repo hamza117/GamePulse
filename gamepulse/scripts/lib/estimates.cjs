@@ -82,11 +82,16 @@ async function refreshEstimates(client, { appIds = null, rowids = null, calibrat
   const ratio = `(CASE WHEN ${IS_GAME} THEN ${cal.iosGame} ELSE ${cal.iosApp} END)`; // only used for iOS rows
   // Whole days only, so the lifetime average changes once a day rather than on every run
   const months = `MAX(1.0, (julianday(date('now')) - julianday(date(g.releasedAt))) / 30.4)`;
-  const update = (col, expr) => `
-    UPDATE "Game" SET ${col} = x.v FROM (
-      SELECT g.id, ${expr} AS v FROM "Game" g JOIN "Category" c ON c.id = g.categoryId WHERE g.deletedAt IS NULL${only}
-    ) x
-    WHERE "Game".id = x.id AND "Game".${col} IS NOT x.v`;
+  // Each statement reads only the rows it updates (found through the appId index or the rowid range).
+  // Do not write this as "UPDATE Game ... FROM (SELECT ... FROM Game ...) x WHERE Game.id = x.id": SQLite
+  // then scans the whole outer Game table for every statement, which on Turso cost ~215k billed row
+  // reads per call, several times a call, every few minutes, and used up the monthly read quota.
+  // The category is looked up per row instead of joined, so the plan can't start from Category either.
+  const cat = '(SELECT playStoreId FROM "Category" WHERE id = g.categoryId)';
+  const update = (col, expr) => {
+    const e = expr.replace(/c\.playStoreId/g, cat);
+    return `UPDATE "Game" AS g SET ${col} = ${e} WHERE g.deletedAt IS NULL${only} AND g.${col} IS NOT (${e})`;
+  };
 
   const installs = update(
     'estInstalls',
