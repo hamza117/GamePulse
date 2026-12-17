@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
 import { bareAppId, appPath } from '@/lib/appKey';
+import { getLiveChart } from '@/lib/liveCharts';
 
 // Store + Games/Apps are encoded in Category.playStoreId: IOS_* = App Store, GAME* / IOS_GAME* = games
 export function classify(playStoreId) {
@@ -148,6 +149,12 @@ export async function getHomeData() {
     };
   } catch (e) {
     console.error('[home] failed to load data:', e.message);
-    return EMPTY;
+    // Database unavailable: show the stores' live top free games instead of empty lists
+    const [ios, play] = await Promise.all([
+      getLiveChart({ store: 'ios', list: 'TOP_FREE_IOS', cat: 'games' }),
+      getLiveChart({ store: 'play', list: 'TOP_FREE', cat: 'GAME' }),
+    ]);
+    const card = (r) => ({ ...r, id: r.key });
+    return { ...EMPTY, live: true, topIosGames: ios.slice(0, 12).map(card), topAndroidGames: play.slice(0, 12).map(card) };
   }
 }

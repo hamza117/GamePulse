@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { ensureSchema } from '@/lib/ensureSchema';
 import { classify } from '@/lib/homeData';
 import { bareAppId, appPath } from '@/lib/appKey';
+import { getLiveChart, LIVE_CATEGORIES } from '@/lib/liveCharts';
 
 // Top charts from the ChartRank table (the crawlers save each store chart's order once per day).
 // Chart keys: "play:<CATEGORY>:<TOP_FREE|TOP_PAID|GROSSING>" and "ios:<games|apps>:<TOP_FREE_IOS|...>".
@@ -47,6 +48,16 @@ export function readChartParams(sp) {
 
 // Which categories have data for this store + list (newest day first)
 export async function getChartCategories(store, list, country = 'us') {
+  const fallback = () => LIVE_CATEGORIES[store].map((key) => ({ key, label: prettyCategory(key), day: null }));
+  try {
+    const found = await dbChartCategories(store, list, country);
+    return found.length ? found : fallback();
+  } catch {
+    return fallback(); // database unavailable: the categories the live charts can show
+  }
+}
+
+async function dbChartCategories(store, list, country) {
   await ensureSchema();
   const rows = country !== 'us'
     ? await prisma.$queryRawUnsafe(`SELECT chart, MAX(day) AS day FROM "ChartList" WHERE chart LIKE ? GROUP BY chart`, `${store}:%:${list}:${country}`)
@@ -112,7 +123,15 @@ const toChartRow = (previousDay) => (r) => {
   };
 };
 
-export async function getChart({ store, list, cat, country = 'us' }) {
+// Saved chart from the database; read live from the store when the database fails or has no reading yet
+export async function getChart(p) {
+  const saved = await dbChart(p).catch(() => null);
+  if (saved?.rows.length) return saved;
+  const rows = await getLiveChart(p);
+  return { chart: `${p.store}:${p.cat}:${p.list}`, day: null, previousDay: null, rows, live: rows.length > 0 };
+}
+
+async function dbChart({ store, list, cat, country = 'us' }) {
   await ensureSchema();
   if (country !== 'us') return getCountryChart({ store, list, cat, country });
   const chart = `${store}:${cat}:${list}`;

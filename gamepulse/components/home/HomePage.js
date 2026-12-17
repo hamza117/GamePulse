@@ -215,6 +215,7 @@ export default function HomePage({ data }) {
         </div>
       </section>
 
+      {data.ok && (
       <div className={styles.stats}>
         {statTiles.map(([label, value]) => (
           <div key={label} className={styles.stat}>
@@ -223,6 +224,7 @@ export default function HomePage({ data }) {
           </div>
         ))}
       </div>
+      )}
 
       <section className={styles.section}>
         <div className={styles.sectionHead}>
@@ -302,24 +304,24 @@ export default function HomePage({ data }) {
         <div className={styles.sectionHead}>
           <div>
             <h2 className={styles.sectionTitle}>Biggest games right now</h2>
-            <div className={styles.sectionSub}>Ranked by real store numbers</div>
+            <div className={styles.sectionSub}>{data.live ? 'Top free games, live from the stores' : 'Ranked by real store numbers'}</div>
           </div>
         </div>
         <div className={styles.twoCol}>
           <TopGrid
             title="App Store"
-            subtitle="Most ratings"
+            subtitle={data.live ? 'Top free' : 'Most ratings'}
             store="ios"
             items={data.topIosGames}
-            metric={(a) => `★ ${a.score.toFixed(1)} · ${compact(a.ratings)}`}
+            metric={(a) => (data.live ? a.developer : `★ ${a.score.toFixed(1)} · ${compact(a.ratings)}`)}
             href={explorer({ store: 'ios', type: 'games', sortBy: 'ratings', sortDir: 'desc' })}
           />
           <TopGrid
             title="Google Play"
-            subtitle="Most installs"
+            subtitle={data.live ? 'Top free' : 'Most installs'}
             store="android"
             items={data.topAndroidGames}
-            metric={(a) => `${compact(a.installs)}+ installs`}
+            metric={(a) => (data.live ? a.developer : `${compact(a.installs)}+ installs`)}
             href={explorer({ store: 'android', type: 'games', sortBy: 'installs', sortDir: 'desc' })}
           />
         </div>

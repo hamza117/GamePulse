@@ -60,7 +60,7 @@ export default async function TopChartsPage({ searchParams }) {
         <div className={styles.sectionHead}>
           <h2 className={styles.h2}>{catOptions.find((c) => c.key === p.cat)?.label} · {LISTS[p.store].find((l) => l.key === p.list)?.label} · {countryName(p.country)}</h2>
           <span className={styles.muted}>
-            {chart.day ? `Chart of ${shortDate(chart.day)}${chart.previousDay ? ` · moves vs ${shortDate(chart.previousDay)}` : ''}` : ''}
+            {chart.live ? 'Live from the store · installs and revenue appear once GamePulse has saved this chart' : chart.day ? `Chart of ${shortDate(chart.day)}${chart.previousDay ? ` · moves vs ${shortDate(chart.previousDay)}` : ''}` : ''}
           </span>
         </div>
         {chart.rows.length === 0 ? (
@@ -92,7 +92,7 @@ export default async function TopChartsPage({ searchParams }) {
                         </span>
                       </Link>
                     </td>
-                    <td>{r.category}</td>
+                    <td>{r.category || '—'}</td>
                     <td className={styles.num}>{r.installs ? `${r.installsEstimated ? '~' : ''}${compact(r.installs)}` : '—'}</td>
                     <td className={styles.num}>{r.dailyInstalls != null ? compact(r.dailyInstalls) : '—'}</td>
                     <td className={styles.num}>{r.score > 0 ? `${r.score.toFixed(1)} ★` : '—'}</td>
